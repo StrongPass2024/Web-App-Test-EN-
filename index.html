@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="lo">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Folio · ຝຶກພາສາອັງກິດ</title>
+  <link rel="stylesheet" href="tailwind.css">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="questions.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="mast"><div class="shell flex items-center justify-between mast-inner">
+    <a href="#library" class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Folio</a>
+    <nav id="nav" aria-label="ເມນູຫຼັກ"></nav>
+    <div class="flex items-center gap-2"><button id="lang" class="tool" type="button">EN</button><button id="theme" class="tool" type="button" aria-label="Dark mode">◐</button></div>
+  </div></header>
+  <main id="app" class="shell" tabindex="-1"></main>
+  <p id="notice" role="status" class="notice" hidden></p>
+  <dialog id="modal"><div id="modal-body"></div></dialog>
+  <noscript>ກະລຸນາເປີດ JavaScript ເພື່ອເຮັດຂໍ້ສອບ.</noscript>
+</body>
+</html>
