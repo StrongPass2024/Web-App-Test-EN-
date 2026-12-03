@@ -34,6 +34,7 @@ export function createPractice(storage) {
   }
   const state = reactive({
     catalog: read('catalog', copy(seed)), session: read('session', { active: null, results: [] }),
+    learning: read('learning', {}),
     lang: read('lang', 'lo') === 'en' ? 'en' : 'lo', dark: read('dark', false), storageIssue,
   })
   function save(key) {
