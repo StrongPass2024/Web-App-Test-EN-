@@ -77,3 +77,4 @@ const FolioSeed = (() => {
   }
   return {questions,sets};
 })();
+export default FolioSeed
