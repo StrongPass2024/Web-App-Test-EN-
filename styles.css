@@ -239,6 +239,79 @@ dialog > button,dialog > .actions { margin-top:.8rem; }
   .page-heading h1 { font-size:2.35rem; }
   .subheading { font-size:1.65rem; }
 }
+/* The balloon and postcard share the colours of the printed landscape. */
+.balloon-delivery {
+  position:absolute; inset:0; display:block; width:100%; height:100%;
+  background:transparent; border:0; border-radius:0; padding:0;
+}
+.balloon-delivery:focus-visible { outline-offset:-5px; }
+.air-balloon {
+  position:absolute; top:8%; left:24%; width:clamp(2.6rem,5.3vw,4.4rem); aspect-ratio:1/1.2;
+  filter:drop-shadow(1px 2px 1px #5b452427); transform:rotate(4deg);
+}
+.air-balloon::before {
+  content:''; position:absolute; inset:0 0 23%; z-index:1; border-radius:50% 50% 47% 47%;
+  background:radial-gradient(ellipse 15% 62% at 50% 48%,#ffe0a0 95%,transparent 100%),
+    radial-gradient(ellipse 33% 65% at 50% 46%,#b85338 97%,transparent 100%),#edb773;
+  box-shadow:inset -4px -5px 0 #96533330;
+}
+.air-balloon i { position:absolute; left:35%; top:69%; width:30%; height:22%; border-inline:2px solid #785c44; }
+.air-balloon::after { content:''; position:absolute; width:27%; height:12%; left:37%; bottom:0; background:#694e36; border-top:3px solid #bf8758; border-radius:1px 1px 4px 4px; }
+.delivery-label {
+  display:inline-flex; align-items:center; gap:.5rem; position:absolute; bottom:1rem; right:1rem;
+  padding:.55rem .95rem; border-radius:2rem; color:#22483e; background:#fff5d9;
+  border:1px solid #eacb9d; box-shadow:0 2px 8px #14382a30;
+}
+.balloon-delivery:hover .delivery-label { background:#fffbed; }
+.example-heading { flex-wrap:wrap; }
+.postcard-meta,.postcard-actions { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:.5rem; }
+.postcard-meta { font-size:.94rem; color:var(--muted); }
+button.postcard { display:block; width:100%; padding:0; border:0; margin:.85rem 0 1.2rem; background:transparent; perspective:65rem; text-align:start; }
+.postcard-inner { display:grid; transform-style:preserve-3d; transition:transform .45s cubic-bezier(.2,.75,.2,1); }
+.postcard-inner.turned { transform:rotateY(180deg); }
+.postcard-face {
+  grid-area:1/1; min-width:0; min-height:13.5rem; display:grid; grid-template-rows:auto 1fr auto;
+  align-items:center; gap:.8rem; padding:clamp(1rem,3.5vw,1.65rem); border:1px solid var(--line);
+  border-top:5px solid var(--tone); border-radius:.9rem; background:var(--tint); color:var(--ink);
+  backface-visibility:hidden; -webkit-backface-visibility:hidden;
+}
+.postcard-back { transform:rotateY(180deg); background:var(--paper); border:1px dashed var(--tone); border-top:5px solid var(--tone); }
+.postcard-face strong { font:600 clamp(1.12rem,3vw,1.55rem)/1.5 var(--display); overflow-wrap:anywhere; }
+.postcard-face small { display:flex; align-items:center; gap:.5rem; color:var(--tone); font-size:.9rem; }
+.postmark { justify-self:end; color:var(--tone); transform:rotate(8deg); }
+.postcard-end { display:grid; justify-items:center; text-align:center; gap:.8rem; padding-block:1rem; }
+.stamp-seal { position:relative; }
+.stamp-spark { display:none; }
+@media (prefers-reduced-motion:no-preference) {
+  .air-balloon { animation:balloon-arrives 3.8s ease-in-out both; }
+  @keyframes balloon-arrives {
+    0% { transform:translate(-3rem,1.7rem) rotate(-8deg); }
+    60% { transform:translate(.2rem,-.4rem) rotate(6deg); }
+    100% { transform:rotate(4deg); }
+  }
+  .hero-copy,.exercise-prompt,.feedback,dialog[open] { animation:unfold .32s ease-out backwards; }
+  @keyframes unfold { from { opacity:.35; transform:translateY(.55rem); } to { opacity:1; transform:translateY(0); } }
+  .path-card { animation:unfold .38s ease-out backwards; }
+  .path-card:nth-child(2) { animation-delay:.08s; }
+  .path-card:nth-child(3) { animation-delay:.16s; }
+  .path-picture canvas { transition:transform .35s ease; }
+  .path-card:is(:hover,:focus-visible) canvas { transform:scale(1.045); }
+  .brand-mark svg,.example summary svg { transition:transform .26s ease; }
+  .brand:is(:hover,:focus-visible) svg { transform:rotate(28deg); }
+  .lesson-choices button,.delivery-label { transition:transform .16s ease,background-color .16s ease; }
+  .lesson-choices button:not(:disabled):active,.balloon-delivery:active .delivery-label { transform:scale(.98); }
+  .stamp-spark {
+    display:block; position:absolute; top:50%; left:50%; width:.32rem; height:.68rem;
+    border-radius:.2rem; background:var(--tone); pointer-events:none; opacity:0;
+    animation:stamp-burst .7s .1s ease-out both;
+  }
+  .stamp-spark:nth-child(even) { background:var(--accent); }
+  @keyframes stamp-burst {
+    from { transform:rotate(var(--angle)) translateY(-2rem) scale(.5); opacity:0; }
+    30% { opacity:1; }
+    to { transform:rotate(var(--angle)) translateY(-4.2rem) scale(.5); opacity:0; }
+  }
+}
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; }
 }

@@ -1,12 +1,14 @@
 <script setup>
-import { computed, inject } from 'vue'
-import { BookOpen, Map, Compass, Stamp, Check, Play, Coffee, TrainFront, Feather, ListChecks } from 'lucide-vue-next'
+import { computed, inject, ref } from 'vue'
+import { BookOpen, Map, Compass, Stamp, Check, Play, Coffee, TrainFront, Feather, ListChecks, Mail } from 'lucide-vue-next'
 import { lessons } from './lessons.js'
 import { paths } from './paths.js'
 import AtlasArt from './AtlasArt.vue'
+import PhraseCards from './PhraseCards.vue'
 
 const props = defineProps({ trackId: String })
 const { state, t } = inject('practice')
+const showCards = ref(false)
 const path = computed(() => paths.find(item => item.id === props.trackId))
 const icons = { everyday: Coffee, travel: TrainFront, stories: Feather }
 const inPath = id => lessons.filter(lesson => lesson.track === id)
@@ -24,7 +26,13 @@ const anyStarted = computed(() => lessons.some(lesson => state.learning[lesson.i
         <p>{{ t('ສຳຫຼວດພາສາອັງກິດຜ່ານບົດຮຽນສັ້ນໆ ຈາກຮ້ານກາເຟ ສູ່ການເດີນທາງ ແລະ ໂລກຂອງເລື່ອງເລົ່າ.', 'Explore English one short lesson at a time, from café conversations to journeys and stories.') }}</p>
         <a class="btn hero-cta" :href="'#lesson/'+next.id"><BookOpen :size="18"/>{{ anyStarted ? t('ກັບໄປຮຽນ','Return to lessons') : t('ເລີ່ມບົດຮຽນທຳອິດ','Start your first lesson') }}</a>
       </div>
-      <div class="hero-landscape"><AtlasArt variant="hero"/></div>
+      <div class="hero-landscape">
+        <AtlasArt variant="hero"/>
+        <button class="balloon-delivery" aria-haspopup="dialog" @click="showCards=true">
+          <span class="air-balloon" aria-hidden="true"><i></i></span>
+          <span class="delivery-label"><Mail :size="17"/>{{t('ເປີດໂປສກາດຝຶກພາສາ','Open phrase postcards')}}</span>
+        </button>
+      </div>
     </section>
     <div v-if="state.session.active" class="resume-strip"><span><ListChecks :size="19"/>{{t('ມີການສອບທີ່ຄ້າງຢູ່','You have a test in progress')}}</span><a class="text-link" href="#exam">{{t('ເຮັດຂໍ້ສອບຕໍ່','Resume test')}}</a></div>
     <section class="path-section">
@@ -39,6 +47,7 @@ const anyStarted = computed(() => lessons.some(lesson => state.learning[lesson.i
         </a>
       </div>
     </section>
+    <PhraseCards v-if="showCards" @close="showCards=false"/>
   </template>
   <template v-else>
     <a class="breadcrumb" href="#learn"><Map :size="16"/>{{t('ເສັ້ນທາງການຮຽນ','Learning paths')}}</a>
