@@ -28,6 +28,7 @@ import {
   Sun,
   Timer,
 } from 'lucide-react-native'
+import { MotionProvider, Reveal } from './Motion'
 import '../global.css'
 import { createPractice } from './practice'
 import { course } from './curriculum'
@@ -200,138 +201,146 @@ export default function PrepApp() {
     </Pressable>
   )
   return (
-    <StudyContext.Provider value={ctx}>
-      <View
-        className="flex-1"
-        style={{
-          backgroundColor: p.page,
-          paddingTop:
-            Platform.OS === 'android' ? StatusBar.currentHeight : Platform.OS === 'ios' ? 50 : 0,
-        }}
-      >
-        <StatusBar barStyle={state.dark ? 'light-content' : 'dark-content'} />
-        <View className="flex-1 flex-row">
-          {wide && (
-            <View
-              style={{
-                width: 216,
-                borderRightWidth: 1,
-                borderColor: p.line,
-                backgroundColor: p.card,
-              }}
-              className="py-6 px-4 gap-6"
-            >
-              {logo}
-              <ScrollView>
-                <View className="gap-1">{nav}</View>
-              </ScrollView>
-              <View className="gap-2 rounded-2xl p-4" style={{ backgroundColor: p.tint }}>
-                <ClipboardCheck color={p.brand} size={19} />
-                <Txt bold size={14}>
-                  {t('ບົດຮຽນທີ່ຈົບ', 'Lessons completed')}
-                </Txt>
-                <Bar value={completed} total={course.length} />
-                <Muted size={12}>
-                  {completed} / {course.length}
-                </Muted>
-              </View>
-            </View>
-          )}
-          <View className="flex-1 min-w-0">
-            <View
-              className="flex-row items-center justify-between px-5 py-3"
-              style={{ backgroundColor: p.card, borderBottomWidth: 1, borderColor: p.line }}
-            >
-              {wide ? (
-                <View className="flex-row items-center gap-2">
-                  <BookOpen size={16} color={p.dim} />
-                  <Muted>English</Muted>
-                  <ChevronRight size={14} color={p.dim} />
-                  <Txt size={14} bold>
-                    {t(current[2], current[3])}
-                  </Txt>
-                </View>
-              ) : (
-                logo
-              )}
-              <View className="flex-row gap-2">
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t('Switch to English', 'ປ່ຽນເປັນພາສາລາວ')}
-                  onPress={changeLang}
-                  className="flex-row gap-1.5 items-center px-3 rounded-full"
-                  style={{ backgroundColor: p.tint, minHeight: 38 }}
-                >
-                  <Languages size={16} color={p.brand} />
-                  <Txt bold size={13} color={p.brand}>
-                    {t('EN', 'ລາວ')}
-                  </Txt>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t('ປ່ຽນໂໝດສີ', 'Change theme')}
-                  onPress={theme}
-                  className="items-center justify-center p-2"
-                >
-                  {state.dark ? <Sun size={19} color={p.ink} /> : <Moon size={19} color={p.ink} />}
-                </Pressable>
-              </View>
-            </View>
-            {!wide && (
-              <View style={{ backgroundColor: p.card, borderBottomWidth: 1, borderColor: p.line }}>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  keyboardShouldPersistTaps="handled"
-                  contentContainerStyle={{ padding: 6, gap: 3 }}
-                >
-                  {nav}
-                </ScrollView>
-              </View>
-            )}
-            <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" style={{ flex: 1 }}>
+    <MotionProvider>
+      <StudyContext.Provider value={ctx}>
+        <View
+          className="flex-1"
+          style={{
+            backgroundColor: p.page,
+            paddingTop:
+              Platform.OS === 'android' ? StatusBar.currentHeight : Platform.OS === 'ios' ? 50 : 0,
+          }}
+        >
+          <StatusBar barStyle={state.dark ? 'light-content' : 'dark-content'} />
+          <View className="flex-1 flex-row">
+            {wide && (
               <View
                 style={{
-                  alignSelf: 'center',
-                  width: '100%',
-                  maxWidth: 1330,
-                  padding: wide ? 30 : 16,
-                  paddingBottom: 60,
-                  gap: 14,
+                  width: 216,
+                  borderRightWidth: 1,
+                  borderColor: p.line,
+                  backgroundColor: p.card,
                 }}
-                key={route}
+                className="py-6 px-4 gap-6"
               >
-                {state.storageIssue && (
-                  <Muted>{t('ບັນທຶກລົງອຸປະກອນບໍ່ໄດ້', 'Device storage is unavailable.')}</Muted>
-                )}
-                {page === 'lesson' ? (
-                  <Lesson id={id} />
-                ) : ['grammar', 'courses', 'path'].includes(page) ? (
-                  <Directory page={page} id={id} />
-                ) : page === 'cards' ? (
-                  <Flashcards id={id} />
-                ) : page === 'library' ? (
-                  <TestLibrary />
-                ) : page === 'exam' ? (
-                  <Exam />
-                ) : page === 'history' || page === 'result' ? (
-                  <Journal id={id} />
-                ) : page === 'mistakes' ? (
-                  <Mistakes />
-                ) : page === 'build' ? (
-                  <SentenceBuilder />
-                ) : page === 'speak' ? (
-                  <Speaking id={id} />
-                ) : page === 'studio' ? (
-                  <Author />
-                ) : (
-                  <Dashboard />
-                )}
+                {logo}
+                <ScrollView>
+                  <View className="gap-1">{nav}</View>
+                </ScrollView>
+                <View className="gap-2 rounded-2xl p-4" style={{ backgroundColor: p.tint }}>
+                  <ClipboardCheck color={p.brand} size={19} />
+                  <Txt bold size={14}>
+                    {t('ບົດຮຽນທີ່ຈົບ', 'Lessons completed')}
+                  </Txt>
+                  <Bar value={completed} total={course.length} />
+                  <Muted size={12}>
+                    {completed} / {course.length}
+                  </Muted>
+                </View>
               </View>
-            </ScrollView>
+            )}
+            <View className="flex-1 min-w-0">
+              <View
+                className="flex-row items-center justify-between px-5 py-3"
+                style={{ backgroundColor: p.card, borderBottomWidth: 1, borderColor: p.line }}
+              >
+                {wide ? (
+                  <View className="flex-row items-center gap-2">
+                    <BookOpen size={16} color={p.dim} />
+                    <Muted>English</Muted>
+                    <ChevronRight size={14} color={p.dim} />
+                    <Txt size={14} bold>
+                      {t(current[2], current[3])}
+                    </Txt>
+                  </View>
+                ) : (
+                  logo
+                )}
+                <View className="flex-row gap-2">
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('Switch to English', 'ປ່ຽນເປັນພາສາລາວ')}
+                    onPress={changeLang}
+                    className="flex-row gap-1.5 items-center px-3 rounded-full"
+                    style={{ backgroundColor: p.tint, minHeight: 38 }}
+                  >
+                    <Languages size={16} color={p.brand} />
+                    <Txt bold size={13} color={p.brand}>
+                      {t('EN', 'ລາວ')}
+                    </Txt>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('ປ່ຽນໂໝດສີ', 'Change theme')}
+                    onPress={theme}
+                    className="items-center justify-center p-2"
+                  >
+                    {state.dark ? (
+                      <Sun size={19} color={p.ink} />
+                    ) : (
+                      <Moon size={19} color={p.ink} />
+                    )}
+                  </Pressable>
+                </View>
+              </View>
+              {!wide && (
+                <View
+                  style={{ backgroundColor: p.card, borderBottomWidth: 1, borderColor: p.line }}
+                >
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    keyboardShouldPersistTaps="handled"
+                    contentContainerStyle={{ padding: 6, gap: 3 }}
+                  >
+                    {nav}
+                  </ScrollView>
+                </View>
+              )}
+              <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" style={{ flex: 1 }}>
+                <Reveal
+                  style={{
+                    alignSelf: 'center',
+                    width: '100%',
+                    maxWidth: 1330,
+                    padding: wide ? 30 : 16,
+                    paddingBottom: 60,
+                    gap: 14,
+                  }}
+                  key={route}
+                >
+                  {state.storageIssue && (
+                    <Muted>{t('ບັນທຶກລົງອຸປະກອນບໍ່ໄດ້', 'Device storage is unavailable.')}</Muted>
+                  )}
+                  {page === 'lesson' ? (
+                    <Lesson id={id} />
+                  ) : ['grammar', 'courses', 'path'].includes(page) ? (
+                    <Directory page={page} id={id} />
+                  ) : page === 'cards' ? (
+                    <Flashcards id={id} />
+                  ) : page === 'library' ? (
+                    <TestLibrary />
+                  ) : page === 'exam' ? (
+                    <Exam />
+                  ) : page === 'history' || page === 'result' ? (
+                    <Journal id={id} />
+                  ) : page === 'mistakes' ? (
+                    <Mistakes />
+                  ) : page === 'build' ? (
+                    <SentenceBuilder />
+                  ) : page === 'speak' ? (
+                    <Speaking id={id} />
+                  ) : page === 'studio' ? (
+                    <Author />
+                  ) : (
+                    <Dashboard />
+                  )}
+                </Reveal>
+              </ScrollView>
+            </View>
           </View>
         </View>
-      </View>
-    </StudyContext.Provider>
+      </StudyContext.Provider>
+    </MotionProvider>
   )
 }

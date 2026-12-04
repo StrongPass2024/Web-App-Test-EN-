@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { View } from 'react-native'
 import { BookOpen, Check, Clock3, Flag, NotebookPen, Timer, Trophy } from 'lucide-react-native'
+import { Achievement, Reveal } from './Motion'
 import { course, grammarBank, missedQuestions, mocks } from './curriculum'
 import { hasAnswer, isCorrect, levels, skills } from './practice'
 import { Bar, Btn, Card, Heading, Input, LinkRow, Muted, Row, Txt, useStudy } from './ui'
@@ -35,40 +36,42 @@ export function TestLibrary() {
         />
       )}
       {pick ? (
-        <Card>
-          <Txt bold size={22}>
-            {title(pick)}
-          </Txt>
-          <Muted>
-            {pick.ids.length} {t('ຂໍ້', 'questions')} · {pick.minutes} min ·{' '}
-            {t('ເກນຜ່ານ', 'Pass mark')} {pick.pass}%
-          </Muted>
-          {!!pick.limit && (
+        <Reveal>
+          <Card>
+            <Txt bold size={22}>
+              {title(pick)}
+            </Txt>
             <Muted>
-              {t('ຈຳນວນຄັ້ງ', 'Attempts')}: {attempts(pick.id)} / {pick.limit}
+              {pick.ids.length} {t('ຂໍ້', 'questions')} · {pick.minutes} min ·{' '}
+              {t('ເກນຜ່ານ', 'Pass mark')} {pick.pass}%
             </Muted>
-          )}
-          {pick.log && (
-            <Muted>
-              {t(
-                'ຊຸດນີ້ນັບຄັ້ງທີ່ອອກຈາກໜ້າສອບ.',
-                'This test counts when you leave the app during the exam.',
-              )}
-            </Muted>
-          )}
-          <Row>
-            <Btn
-              primary
-              disabled={!!a || (!!pick.limit && attempts(pick.id) >= pick.limit)}
-              onPress={() => {
-                if (begin(pick, bank)) go('exam')
-              }}
-            >
-              {t('ເລີ່ມສອບ', 'Begin test')}
-            </Btn>
-            <Btn onPress={() => setPick(null)}>{t('ກັບຄືນ', 'Back to sets')}</Btn>
-          </Row>
-        </Card>
+            {!!pick.limit && (
+              <Muted>
+                {t('ຈຳນວນຄັ້ງ', 'Attempts')}: {attempts(pick.id)} / {pick.limit}
+              </Muted>
+            )}
+            {pick.log && (
+              <Muted>
+                {t(
+                  'ຊຸດນີ້ນັບຄັ້ງທີ່ອອກຈາກໜ້າສອບ.',
+                  'This test counts when you leave the app during the exam.',
+                )}
+              </Muted>
+            )}
+            <Row>
+              <Btn
+                primary
+                disabled={!!a || (!!pick.limit && attempts(pick.id) >= pick.limit)}
+                onPress={() => {
+                  if (begin(pick, bank)) go('exam')
+                }}
+              >
+                {t('ເລີ່ມສອບ', 'Begin test')}
+              </Btn>
+              <Btn onPress={() => setPick(null)}>{t('ກັບຄືນ', 'Back to sets')}</Btn>
+            </Row>
+          </Card>
+        </Reveal>
       ) : (
         <>
           <Card>
@@ -90,9 +93,10 @@ export function TestLibrary() {
           <Muted>
             {sets.length} {t('ຊຸດຝຶກ', 'practice sets')}
           </Muted>
-          {sets.map((s) => (
+          {sets.map((s, i) => (
             <LinkRow
               key={s.id}
+              order={i}
               icon={Clock3}
               title={title(s)}
               detail={
@@ -218,9 +222,11 @@ export function Exam() {
               </Btn>
             </Row>
             {q.passage && <Txt>{q.passage}</Txt>}
-            <Txt bold size={22}>
-              {q.prompt}
-            </Txt>
+            <Reveal kind="slide" replay={q.id}>
+              <Txt bold size={22}>
+                {q.prompt}
+              </Txt>
+            </Reveal>
             <Options
               q={q}
               value={a.answers[q.id]}
@@ -279,7 +285,9 @@ export function Journal({ id }) {
       <>
         <Heading title={title(r)} sub={new Date(r.at).toLocaleDateString()} />
         <Card>
-          <Trophy color="#b8801e" size={28} />
+          <Achievement>
+            <Trophy color="#b8801e" size={28} />
+          </Achievement>
           <Txt size={32} bold>
             {r.score} / {r.rows.length} · {pct}%
           </Txt>
@@ -405,7 +413,7 @@ export function Mistakes() {
           </Txt>
           <Options q={q} t={t} disabled={checked} value={value} change={setValue} />
           {checked ? (
-            <>
+            <Reveal style={{ gap: 12 }}>
               <Txt bold>
                 {isCorrect(q, value)
                   ? t('ຖືກຕ້ອງ', 'Correct')
@@ -429,7 +437,7 @@ export function Mistakes() {
                   </Btn>
                 )}
               </Row>
-            </>
+            </Reveal>
           ) : (
             <Btn primary disabled={!hasAnswer(value)} onPress={() => setChecked(true)}>
               {t('ກວດຄຳຕອບ', 'Check answer')}

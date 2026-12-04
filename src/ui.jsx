@@ -1,5 +1,6 @@
 import React, { createContext, useContext } from 'react'
-import { Pressable, Text, TextInput, View } from 'react-native'
+import { useMotionValue, Reveal } from './Motion'
+import { Animated, Pressable, Text, TextInput, View } from 'react-native'
 import { ArrowRight, ChevronRight } from 'lucide-react-native'
 export const StudyContext = createContext(null)
 export const useStudy = () => useContext(StudyContext)
@@ -139,9 +140,9 @@ export function Input({ label, ...props }) {
     </View>
   )
 }
-export function LinkRow({ title, detail, onPress, icon: Icon = ArrowRight, accent }) {
+export function LinkRow({ title, detail, onPress, icon: Icon = ArrowRight, accent, order }) {
   const { p } = useStudy()
-  return (
+  const row = (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
@@ -164,9 +165,19 @@ export function LinkRow({ title, detail, onPress, icon: Icon = ArrowRight, accen
       <ChevronRight size={16} color={p.dim} />
     </Pressable>
   )
+  return order >= 0 && order < 5 ? (
+    <Reveal kind="slide" delay={order * 36}>
+      {row}
+    </Reveal>
+  ) : (
+    row
+  )
 }
 export function Bar({ value, total }) {
   const { p } = useStudy()
+  const fraction = useMotionValue(Math.min(1, Math.max(0, value / Math.max(1, total))), {
+    layout: true,
+  })
   return (
     <View
       accessibilityRole="progressbar"
@@ -174,9 +185,13 @@ export function Bar({ value, total }) {
       className="h-2 overflow-hidden rounded-full"
       style={{ backgroundColor: p.tint }}
     >
-      <View
-        className="h-full rounded-full bg-iris"
-        style={{ width: (100 * value) / Math.max(1, total) + '%' }}
+      <Animated.View
+        style={{
+          height: '100%',
+          borderRadius: 99,
+          backgroundColor: '#5147cb',
+          width: fraction.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }),
+        }}
       />
     </View>
   )

@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react'
-import { AccessibilityInfo, Animated, Pressable, View, useWindowDimensions } from 'react-native'
+import React, { useEffect, useState } from 'react'
+import { Pressable, View, useWindowDimensions } from 'react-native'
 import {
   ArrowRight,
   BookOpen,
@@ -18,27 +18,8 @@ import { course } from './curriculum'
 import { paths } from './paths'
 import { shuffle } from './practice'
 import { Bar, Btn, Card, Heading, Input, LinkRow, Muted, Row, Txt, useStudy } from './ui'
+import { Achievement, FlipSurface, Reveal } from './Motion'
 import BookArt from './BookArt'
-function Entrance({ children }) {
-  const opacity = useRef(new Animated.Value(1)).current
-  useEffect(() => {
-    let alive = true,
-      animation
-    AccessibilityInfo.isReduceMotionEnabled()
-      .then((reduce) => {
-        if (!alive || reduce) return
-        opacity.setValue(0.55)
-        animation = Animated.timing(opacity, { toValue: 1, duration: 300, useNativeDriver: true })
-        animation.start()
-      })
-      .catch(() => {})
-    return () => {
-      alive = false
-      animation?.stop()
-    }
-  }, [opacity])
-  return <Animated.View style={{ opacity }}>{children}</Animated.View>
-}
 const spaces = [
   ['grammar', BookOpen, 'Grammar lab', 'ໄວຍາກອນ', '#e4ddff', '#5141a4'],
   ['library', Timer, 'Mock exams', 'ຫ້ອງຝຶກສອບ', '#ffebbc', '#87551a'],
@@ -61,60 +42,58 @@ export function Dashboard() {
           'Study a rule, try it under exam conditions, then revisit what you missed.',
         )}
       />
-      <Entrance>
-        <View
-          className="rounded-3xl overflow-hidden"
-          style={{
-            backgroundColor: '#4e43b1',
-            padding: large ? 30 : 21,
-            flexDirection: large ? 'row' : 'column-reverse',
-            alignItems: large ? 'center' : 'stretch',
-          }}
-        >
-          <View style={{ flex: large ? 1 : undefined, gap: 9 }}>
-            <Row>
-              <View
-                className="rounded-full px-3 py-1 flex-row items-center gap-2"
-                style={{ backgroundColor: '#645ac2' }}
-              >
-                <BookmarkCheck size={14} color="#fff0b0" />
-                <Txt bold size={12} color="#fff6cb">
-                  {t('ບົດຮຽນຂອງເຈົ້າ', 'Your next lesson')}
-                </Txt>
-              </View>
-              <Txt size={13} color="#ede8ff">
-                {next.level} · {next.minutes} min
-              </Txt>
-            </Row>
-            <Txt
-              size={large ? 46 : 34}
-              color="#fff"
-              bold
-              style={{ lineHeight: large ? 57 : 44, letterSpacing: -1.2 }}
+      <View
+        className="rounded-3xl overflow-hidden"
+        style={{
+          backgroundColor: '#4e43b1',
+          padding: large ? 30 : 21,
+          flexDirection: large ? 'row' : 'column-reverse',
+          alignItems: large ? 'center' : 'stretch',
+        }}
+      >
+        <View style={{ flex: large ? 1 : undefined, gap: 9 }}>
+          <Row>
+            <View
+              className="rounded-full px-3 py-1 flex-row items-center gap-2"
+              style={{ backgroundColor: '#645ac2' }}
             >
-              {next.title[1]}
-            </Txt>
-            <Txt size={15} color="#eeeaff" style={{ maxWidth: 570 }}>
-              {next.form || t(...next.intro)}
-            </Txt>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => go('lesson/' + next.id)}
-              className="flex-row items-center gap-3 self-start rounded-full px-5 py-3 mt-2 bg-lemon"
-            >
-              <Txt color="#322844" bold size={15}>
-                {state.learning[next.id]
-                  ? t('ຮຽນຕໍ່', 'Continue lesson')
-                  : t('ເລີ່ມບົດຮຽນ', 'Start lesson')}
+              <BookmarkCheck size={14} color="#fff0b0" />
+              <Txt bold size={12} color="#fff6cb">
+                {t('ບົດຮຽນຂອງເຈົ້າ', 'Your next lesson')}
               </Txt>
-              <ArrowRight size={17} color="#322844" />
-            </Pressable>
-          </View>
-          <View style={{ width: large ? '38%' : '100%' }}>
-            <BookArt height={large ? 210 : 144} />
-          </View>
+            </View>
+            <Txt size={13} color="#ede8ff">
+              {next.level} · {next.minutes} min
+            </Txt>
+          </Row>
+          <Txt
+            size={large ? 46 : 34}
+            color="#fff"
+            bold
+            style={{ lineHeight: large ? 57 : 44, letterSpacing: -1.2 }}
+          >
+            {next.title[1]}
+          </Txt>
+          <Txt size={15} color="#eeeaff" style={{ maxWidth: 570 }}>
+            {next.form || t(...next.intro)}
+          </Txt>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => go('lesson/' + next.id)}
+            className="flex-row items-center gap-3 self-start rounded-full px-5 py-3 mt-2 bg-lemon"
+          >
+            <Txt color="#322844" bold size={15}>
+              {state.learning[next.id]
+                ? t('ຮຽນຕໍ່', 'Continue lesson')
+                : t('ເລີ່ມບົດຮຽນ', 'Start lesson')}
+            </Txt>
+            <ArrowRight size={17} color="#322844" />
+          </Pressable>
         </View>
-      </Entrance>
+        <Reveal kind="book" delay={90} style={{ width: large ? '38%' : '100%' }}>
+          <BookArt height={large ? 210 : 144} />
+        </Reveal>
+      </View>
       {state.session.active && (
         <LinkRow
           icon={Timer}
@@ -127,38 +106,39 @@ export function Dashboard() {
       </Txt>
       <View style={{ flexDirection: large ? 'row' : 'column', gap: 12 }}>
         {spaces.map(([to, Icon, en, lo, bg, ink], i) => (
-          <Pressable
-            key={to}
-            accessibilityRole="button"
-            onPress={() => go(to)}
-            className="rounded-3xl p-5 gap-3"
-            style={({ pressed }) => ({
-              flex: large ? 1 : undefined,
-              backgroundColor: bg,
-              opacity: pressed ? 0.8 : 1,
-            })}
-          >
-            <View className="flex-row justify-between items-center">
-              <View className="rounded-2xl p-2.5" style={{ backgroundColor: '#ffffffa0' }}>
-                <Icon color={ink} size={23} />
+          <Reveal key={to} delay={80 + i * 65} style={{ flex: large ? 1 : undefined }}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => go(to)}
+              className="rounded-3xl p-5 gap-3"
+              style={({ pressed }) => ({
+                flex: large ? 1 : undefined,
+                backgroundColor: bg,
+                opacity: pressed ? 0.8 : 1,
+              })}
+            >
+              <View className="flex-row justify-between items-center">
+                <View className="rounded-2xl p-2.5" style={{ backgroundColor: '#ffffffa0' }}>
+                  <Icon color={ink} size={23} />
+                </View>
+                <ChevronRight color={ink} size={18} />
               </View>
-              <ChevronRight color={ink} size={18} />
-            </View>
-            <View>
-              <Txt bold color={ink} size={19}>
-                {t(lo, en)}
-              </Txt>
-              <Txt color={ink} size={13}>
-                {
-                  [
-                    t('24 ບົດ · A1 ຫາ B2', '24 lessons · A1 to B2'),
-                    t('ຈັບເວລາ ແລະ ເບິ່ງຄຳຕອບ', 'Timed sets with answer review'),
-                    t('ຝຶກຄືນຈາກຜົນສອບ', 'Retry questions from your results'),
-                  ][i]
-                }
-              </Txt>
-            </View>
-          </Pressable>
+              <View>
+                <Txt bold color={ink} size={19}>
+                  {t(lo, en)}
+                </Txt>
+                <Txt color={ink} size={13}>
+                  {
+                    [
+                      t('24 ບົດ · A1 ຫາ B2', '24 lessons · A1 to B2'),
+                      t('ຈັບເວລາ ແລະ ເບິ່ງຄຳຕອບ', 'Timed sets with answer review'),
+                      t('ຝຶກຄືນຈາກຜົນສອບ', 'Retry questions from your results'),
+                    ][i]
+                  }
+                </Txt>
+              </View>
+            </Pressable>
+          </Reveal>
         ))}
       </View>
       <View style={{ flexDirection: large ? 'row' : 'column', gap: 12 }}>
@@ -254,9 +234,10 @@ export function Directory({ page, id }) {
       <Muted>
         {list.length} {t('ບົດຮຽນ', 'lessons')}
       </Muted>
-      {list.map((l) => (
+      {list.map((l, i) => (
         <LinkRow
           key={l.id}
+          order={i}
           title={t(...l.title)}
           detail={
             l.level + ' · ' + l.minutes + ' min' + (state.learning[l.id]?.completed ? ' · ✓' : '')
@@ -372,9 +353,11 @@ export function Lesson({ id }) {
             {idx + 1} / {l.checks.length}
           </Muted>
           <Bar value={idx} total={l.checks.length} />
-          <Txt size={22} bold>
-            {q.prompt}
-          </Txt>
+          <Reveal kind="slide" replay={idx}>
+            <Txt size={22} bold>
+              {q.prompt}
+            </Txt>
+          </Reveal>
           {q.options.map((opt, i) => (
             <Btn
               key={opt}
@@ -386,12 +369,14 @@ export function Lesson({ id }) {
             </Btn>
           ))}
           {choice !== null && (
-            <View accessibilityLiveRegion="polite" className="gap-2">
-              <Txt bold color={p.brand}>
-                {choice === q.answer ? t('ຖືກຕ້ອງ', 'Correct') : t('ລອງອີກຄັ້ງ', 'Try again')}
-              </Txt>
-              <Txt>{thai ? q.th : t(...q.why)}</Txt>
-            </View>
+            <Reveal kind="pop" replay={choice}>
+              <View accessibilityLiveRegion="polite" className="gap-2">
+                <Txt bold color={p.brand}>
+                  {choice === q.answer ? t('ຖືກຕ້ອງ', 'Correct') : t('ລອງອີກຄັ້ງ', 'Try again')}
+                </Txt>
+                <Txt>{thai ? q.th : t(...q.why)}</Txt>
+              </View>
+            </Reveal>
           )}
           <Row>
             {choice === q.answer && (
@@ -406,9 +391,11 @@ export function Lesson({ id }) {
           </Row>
         </Card>
       ) : (
-        <Entrance>
+        <Reveal>
           <Card>
-            <FileCheck2 color={p.brand} size={36} />
+            <Achievement>
+              <FileCheck2 color={p.brand} size={36} />
+            </Achievement>
             <Txt size={23} bold>
               {t('ຈົບບົດຮຽນແລ້ວ', 'Lesson complete!')}
             </Txt>
@@ -422,7 +409,7 @@ export function Lesson({ id }) {
               <Btn onPress={() => step('read')}>{t('ອ່ານຄືນ', 'Review')}</Btn>
             </Row>
           </Card>
-        </Entrance>
+        </Reveal>
       )}
     </>
   )
@@ -452,15 +439,33 @@ export function Flashcards({ id }) {
           </Muted>
           <Pressable
             accessibilityRole="button"
-            onPress={() => flip(!back)}
-            className="rounded-3xl p-6 justify-center items-center gap-4"
-            style={{ minHeight: 195, backgroundColor: p.tint }}
+            accessibilityLabel={back ? t(...card.ex.note) : card.ex.text}
+            accessibilityHint={t('ແຕະເພື່ອພິກບັດ', 'Tap to flip')}
+            onPress={() => flip((value) => !value)}
           >
-            <Layers color={p.brand} />
-            <Txt bold size={22} style={{ textAlign: 'center' }}>
-              {back ? t(...card.ex.note) : card.ex.text}
-            </Txt>
-            <Muted>{t('ແຕະເພື່ອພິກບັດ', 'Tap to flip')}</Muted>
+            <FlipSurface
+              key={card.ex.text}
+              back={back}
+              color={p.tint}
+              frontFace={
+                <>
+                  <Layers color={p.brand} />
+                  <Txt bold size={22} style={{ textAlign: 'center' }}>
+                    {card.ex.text}
+                  </Txt>
+                  <Muted>{t('ແຕະເພື່ອພິກບັດ', 'Tap to flip')}</Muted>
+                </>
+              }
+              backFace={
+                <>
+                  <BookOpen color={p.brand} />
+                  <Txt bold size={22} style={{ textAlign: 'center' }}>
+                    {t(...card.ex.note)}
+                  </Txt>
+                  <Muted>{t('ແຕະເພື່ອພິກບັດ', 'Tap to flip')}</Muted>
+                </>
+              }
+            />
           </Pressable>
           <Row>
             <Btn disabled={!back} onPress={() => rate(true)}>

@@ -9,6 +9,7 @@ import {
   useAudioRecorder,
 } from 'expo-audio'
 import { Headphones, Mic, Play, Square, Volume2 } from 'lucide-react-native'
+import { Reveal, VoiceActivity } from './Motion'
 import { course } from './curriculum'
 import { Btn, Card, Heading, Input, LinkRow, Muted, Row, Txt, useStudy } from './ui'
 export default function Speaking({ id }) {
@@ -131,6 +132,7 @@ function Voice({ ex }) {
     const sub = AppState.addEventListener('change', (s) => {
       if (s !== 'active') {
         silence()
+        setPhase((current) => (current === 'speaking' ? 'idle' : current))
         stop()
       }
     })
@@ -200,10 +202,15 @@ function Voice({ ex }) {
   const local = state.lang === 'lo' && lao
   return (
     <Card>
-      <Headphones size={24} color={p.brand} />
-      <Txt bold size={25}>
-        {ex.text}
-      </Txt>
+      <Row>
+        <Headphones size={24} color={p.brand} />
+        <VoiceActivity active={phase === 'recording' || phase === 'speaking'} color={p.brand} />
+      </Row>
+      <Reveal kind="slide">
+        <Txt bold size={25}>
+          {ex.text}
+        </Txt>
+      </Reveal>
       <Row>
         <Btn disabled={busy || !canSpeak} icon={Volume2} onPress={() => speak(ex.text, 0.95)}>
           {t('ຟັງສຽງ', 'Listen')}

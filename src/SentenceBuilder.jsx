@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { View } from 'react-native'
 import { ArrowRight, Check, RotateCcw } from 'lucide-react-native'
+import { Achievement, Reveal } from './Motion'
 import { grammar } from './grammar'
 import { shuffle } from './practice'
 import { Bar, Btn, Card, Heading, Muted, Row, Txt, useStudy } from './ui'
@@ -52,14 +53,15 @@ export default function SentenceBuilder() {
             <Muted size={12}>{t('ປະໂຫຍກຂອງເຈົ້າ', 'Your sentence')}</Muted>
             <Row>
               {chosen.map((id) => (
-                <Btn
-                  key={id}
-                  disabled={completed}
-                  selected
-                  onPress={() => choose(chosen.filter((v) => v !== id))}
-                >
-                  {round.words[id]}
-                </Btn>
+                <Reveal key={id} kind="pop">
+                  <Btn
+                    disabled={completed}
+                    selected
+                    onPress={() => choose(chosen.filter((v) => v !== id))}
+                  >
+                    {round.words[id]}
+                  </Btn>
+                </Reveal>
               ))}
             </Row>
           </View>
@@ -75,14 +77,18 @@ export default function SentenceBuilder() {
             ))}
           </Row>
           {feedback !== '' && (
-            <View accessibilityLiveRegion="polite">
-              <Txt bold>
-                {completed
-                  ? t('ຖືກຕ້ອງ', 'Correct!')
-                  : t('ລອງກວດລຳດັບຄຳອີກຄັ້ງ', 'Check the word order and try again.')}
-              </Txt>
-              <Muted>{state.notesLang === 'th' ? round.lesson.th : t(...round.lesson.intro)}</Muted>
-            </View>
+            <Reveal kind="slide">
+              <View accessibilityLiveRegion="polite">
+                <Txt bold>
+                  {completed
+                    ? t('ຖືກຕ້ອງ', 'Correct!')
+                    : t('ລອງກວດລຳດັບຄຳອີກຄັ້ງ', 'Check the word order and try again.')}
+                </Txt>
+                <Muted>
+                  {state.notesLang === 'th' ? round.lesson.th : t(...round.lesson.intro)}
+                </Muted>
+              </View>
+            </Reveal>
           )}
           <Row>
             {completed ? (
@@ -117,6 +123,9 @@ export default function SentenceBuilder() {
         </Card>
       ) : (
         <Card>
+          <Achievement>
+            <Check size={32} color={p.brand} />
+          </Achievement>
           <Txt bold size={24}>
             {t('ຮຽງປະໂຫຍກຄົບແລ້ວ', 'All sentences complete!')}
           </Txt>

@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { Reveal } from './Motion'
 import { randomUUID } from 'expo-crypto'
 import { Btn, Card, Heading, Input, LinkRow, Muted, Row, Txt, useStudy } from './ui'
 import { skills, levels, shuffle } from './practice'
@@ -14,9 +15,13 @@ export default function Author() {
     [tab, setTab] = useState('sets')
   if (editor)
     return editor.kind === 'q' ? (
-      <Question item={editor.item} close={() => setEditor(null)} />
+      <Reveal style={{ gap: 14 }}>
+        <Question item={editor.item} close={() => setEditor(null)} />
+      </Reveal>
     ) : (
-      <SetForm item={editor.item} close={() => setEditor(null)} />
+      <Reveal style={{ gap: 14 }}>
+        <SetForm item={editor.item} close={() => setEditor(null)} />
+      </Reveal>
     )
   const qview = tab === 'questions'
   return (
@@ -51,8 +56,9 @@ export default function Author() {
             .toLowerCase()
             .includes(search.toLowerCase()),
         )
-        .map((v) => (
+        .map((v, i) => (
           <LinkRow
+            order={i}
             key={v.id}
             title={qview ? v.prompt : title(v)}
             detail={v.level + ' · ' + v.skill}
