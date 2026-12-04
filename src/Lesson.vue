@@ -1,6 +1,7 @@
 <script setup>
 import { computed, inject, ref, onMounted } from 'vue'
-import { BookOpen, Clock3, Map, Stamp, RotateCcw, Lightbulb, ChevronDown, Mail } from 'lucide-vue-next'
+import { BookOpen, Clock3, Map, Stamp, RotateCcw, Mail } from 'lucide-vue-next'
+import SpeakingRoom from './SpeakingRoom.vue'
 import PhraseCards from './PhraseCards.vue'
 import { lessons } from './lessons.js'
 import { paths } from './paths.js'
@@ -16,7 +17,7 @@ const showCards = ref(false)
 const earnedStamp = ref(false)
 const question = computed(() => lesson?.checks[index.value])
 const correct = computed(() => choice.value !== null && choice.value === question.value?.answer)
-const nextLesson = computed(() => lessons.slice(lessons.indexOf(lesson)+1).find(item => !state.learning[item.id]?.completed))
+const nextLesson = computed(() => lessons.find(item => item.track===lesson?.track && item.id!==lesson?.id && !state.learning[item.id]?.completed) || lessons.find(item => item.id!==lesson?.id && !state.learning[item.id]?.completed))
 function persist() {
   state.learning[lesson.id] = { stage: stage.value, index: index.value, completed: Boolean(state.learning[lesson.id]?.completed || stage.value === 'done') }
   save('learning')
@@ -43,8 +44,8 @@ onMounted(() => { if (lesson && !initial) persist() })
       <div class="lesson-content">
         <template v-if="stage==='read'">
           <p class="lesson-intro">{{t(...lesson.intro)}}</p>
-          <div class="between example-heading"><h2>{{t('ຕົວຢ່າງ','Examples')}}</h2><button aria-haspopup="dialog" @click="showCards=true"><Mail :size="16"/>{{t('ຝຶກດ້ວຍໂປສກາດ','Practise with postcards')}}</button></div>
-          <details v-for="example in lesson.examples" :key="example.text" class="example"><summary><span lang="en">{{example.text}}</span><ChevronDown :size="18"/></summary><p><Lightbulb :size="17"/>{{t(...example.note)}}</p></details>
+          <div class="between example-heading"><h2>{{t('ຟັງ ແລະ ເວົ້າຕາມ','Listen and repeat')}}</h2><button aria-haspopup="dialog" @click="showCards=true"><Mail :size="16"/>{{t('ຝຶກດ້ວຍໂປສກາດ','Practise with postcards')}}</button></div>
+          <SpeakingRoom v-if="!showCards" :lesson-id="lesson.id" embedded/>
           <button class="primary" @click="practice"><BookOpen :size="17"/>{{t('ລອງເຮັດແບບຝຶກ','Try the exercises')}}</button>
         </template>
         <template v-else-if="stage==='quiz'">

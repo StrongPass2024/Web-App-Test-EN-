@@ -1,11 +1,12 @@
 <script setup>
 import { ref, computed, provide, watchEffect, onMounted, onUnmounted } from 'vue'
-import { Compass, Map, ListChecks, BookMarked, GraduationCap, Languages, Sun, Moon } from 'lucide-vue-next'
+import { AudioLines, LayoutGrid, Mic, ListChecks, BookMarked, GraduationCap, Languages, Sun, Moon, BookOpen, ChevronRight } from 'lucide-vue-next'
 import { createPractice } from './practice.js'
 import Library from './Library.vue'
 import Exam from './Exam.vue'
 import Reports from './Reports.vue'
 import Studio from './Studio.vue'
+import SpeakingRoom from './SpeakingRoom.vue'
 import Guide from './Guide.vue'
 import Lesson from './Lesson.vue'
 let storage
@@ -17,7 +18,8 @@ const page = computed(() => route.value.split('/')[0] || 'learn')
 const resultId = computed(() => route.value.split('/')[1])
 const now = ref(Date.now())
 const nav = computed(() => [
-  ['learn', Map, t('ບົດຮຽນ','Field guide')],
+  ['learn', LayoutGrid, t('ໜ້າການຮຽນ','My learning')],
+  ['speak', Mic, t('ຝຶກເວົ້າ','Speaking room')],
   ['library', ListChecks, t('ຝຶກສອບ','Practice')],
   ['history', BookMarked, t('ປຶ້ມບັນທຶກ','Journal')],
   ['studio', GraduationCap, t('ຫ້ອງຄູ','Teacher studio')]
@@ -58,16 +60,22 @@ onUnmounted(() => {
 })
 </script>
 <template>
-  <header class="mast"><div class="shell mast-inner">
-    <a class="brand" href="#learn" aria-label="Folio"><span class="brand-mark"><Compass :size="27" /></span><span>Folio<span class="brand-period">.</span></span></a>
-    <nav :aria-label="t('ເມນູຫຼັກ','Main navigation')"><a v-for="[key, icon, label] in nav" :key="key" :href="'#'+key" :aria-current="section===key ? 'page' : undefined"><component :is="icon" :size="17"/>{{ label }}</a></nav>
-    <div class="tools"><button class="lang-button" @click="language" :aria-label="t('Switch to English','ປ່ຽນເປັນພາສາລາວ')"><Languages :size="17"/>{{ t('EN','ລາວ') }}</button><button class="icon-button" @click="theme" :aria-label="t('ສະຫຼັບໂໝດສີ','Toggle theme')" :aria-pressed="state.dark"><component :is="state.dark ? Sun : Moon" :size="18"/></button></div>
-  </div></header>
-  <main class="shell"><p v-if="state.storageIssue" role="status" class="panel">{{ t('ບຣາວເຊີບັນທຶກຂໍ້ມູນບໍ່ໄດ້.','Storage unavailable. This session is in memory only.') }}</p>
-    <Studio v-if="page==='studio'"/><Exam v-else-if="page==='exam'"/>
+  <aside class="rail">
+    <a class="wordmark" href="#learn" aria-label="Folio"><span class="logo-tile"><AudioLines :size="23"/></span>folio<span class="logo-dot">.</span></a>
+    <nav class="rail-nav" :aria-label="t('ເມນູຫຼັກ','Main navigation')">
+      <a v-for="[key, icon, label] in nav" :key="key" :href="'#'+key" :aria-current="section===key ? 'page' : undefined"><component :is="icon" :size="19"/><span>{{ label }}</span></a>
+    </nav>
+    <div class="rail-course"><span class="course-icon"><BookOpen :size="19"/></span><div><strong>English</strong><small>{{t('ຫຼັກສູດຂອງຂ້ອຍ','My course')}}</small></div></div>
+  </aside>
+  <div class="desk"><header class="desk-bar">
+    <div class="desk-crumb"><BookOpen :size="16"/> English <ChevronRight :size="13"/> <strong>{{nav.find(item=>item[0]===section)?.[2] || nav[0][2]}}</strong></div>
+    <div class="tools"><button @click="language" :aria-label="t('Switch to English','ປ່ຽນເປັນພາສາລາວ')"><Languages :size="16"/>{{ t('EN','ລາວ') }}</button><button class="icon-button" @click="theme" :aria-label="t('ສະຫຼັບໂໝດສີ','Toggle theme')" :aria-pressed="state.dark"><component :is="state.dark ? Sun : Moon" :size="17"/></button></div>
+  </header>
+  <main class="workspace"><p v-if="state.storageIssue" role="status" class="panel">{{ t('ບຣາວເຊີບັນທຶກຂໍ້ມູນບໍ່ໄດ້.','Storage unavailable. This session is in memory only.') }}</p>
+    <SpeakingRoom v-if="page==='speak'" :key="route" :lesson-id="resultId"/><Studio v-else-if="page==='studio'"/><Exam v-else-if="page==='exam'"/>
     <Reports v-else-if="page==='result' || page==='history'" :key="route" :page="page" :id="resultId"/>
     <Library v-else-if="page==='library'"/>
     <Lesson v-else-if="page==='lesson'" :key="route" :id="resultId"/>
     <Guide v-else :track-id="page==='path' ? resultId : ''"/>
-  </main>
+  </main></div>
 </template>

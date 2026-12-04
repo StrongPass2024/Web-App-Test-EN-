@@ -1,3 +1,5 @@
+import { moreLessons } from './moreLessons.js'
+
 const example = (text, lo, en) => ({ text, note: [lo, en] })
 const check = (prompt, options, answer, lo, en) => ({ prompt, options, answer, why: [lo, en] })
 
@@ -158,4 +160,5 @@ export const lessons = [
       check('On Thursday, Dao said, “I will visit tomorrow.” You report this a week later. Which day did Dao mean?', ['Wednesday', 'Saturday', 'Friday'], 2, '“Tomorrow” ຂອງວັນພະຫັດແມ່ນວັນສຸກ ເຖິງວ່າຈະເລົ່າຕໍ່ໃນອາທິດຖັດໄປ.', 'Dao spoke on Thursday, so her “tomorrow” was Friday regardless of when you retell it.'),
     ],
   },
+  ...moreLessons,
 ]
