@@ -2,6 +2,9 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
   AppState,
   BackHandler,
+  Modal,
+  SafeAreaView,
+  StyleSheet,
   Platform,
   Pressable,
   ScrollView,
@@ -23,6 +26,8 @@ import {
   Headphones,
   Languages,
   Layers,
+  Menu,
+  X,
   Moon,
   NotebookPen,
   Sun,
@@ -55,6 +60,8 @@ export default function PrepApp() {
   const [practice, setPractice] = useState(null),
     [, redraw] = useState(0),
     [route, setRoute] = useState(initialRoute)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const closeMenu = () => setMenuOpen(false)
   const refresh = useCallback(() => redraw((v) => v + 1), [])
   const web = Platform.OS === 'web',
     stack = useRef([]),
@@ -64,8 +71,12 @@ export default function PrepApp() {
     FolioBold: require('../fonts/PhetsarathOT-Bold.ttf'),
   })
   const wide = useWindowDimensions().width >= 990
+  useEffect(() => {
+    if (wide) setMenuOpen(false)
+  }, [wide])
   const go = useCallback(
     (to) => {
+      setMenuOpen(false)
       if (!web && to !== route) stack.current.push(route)
       pushRoute(to)
       setRoute(to)
@@ -95,6 +106,7 @@ export default function PrepApp() {
   }, [refresh])
   useEffect(() => listenRoute(setRoute), [])
   useEffect(() => {
+    setMenuOpen(false)
     scroll.current?.scrollTo({ y: 0, animated: false })
     if (web) window.scrollTo(0, 0)
   }, [route, web])
@@ -176,6 +188,7 @@ export default function PrepApp() {
       onPress={() => go(key)}
       className="flex-row items-center gap-3 px-3 py-2.5 rounded-xl"
       style={({ pressed }) => ({
+        minHeight: 44,
         backgroundColor: selected === key || pressed ? p.tint : 'transparent',
       })}
     >
@@ -211,6 +224,55 @@ export default function PrepApp() {
               Platform.OS === 'android' ? StatusBar.currentHeight : Platform.OS === 'ios' ? 50 : 0,
           }}
         >
+          {!wide && menuOpen && (
+            <Modal
+              transparent
+              visible
+              animationType="none"
+              onRequestClose={closeMenu}
+              supportedOrientations={['portrait', 'landscape', 'landscape-left', 'landscape-right']}
+            >
+              <View style={{ flex: 1, backgroundColor: 'rgba(18,18,38,0.44)' }}>
+                <Pressable
+                  accessible={false}
+                  focusable={false}
+                  tabIndex={-1}
+                  aria-hidden
+                  importantForAccessibility="no-hide-descendants"
+                  style={StyleSheet.absoluteFill}
+                  onPress={closeMenu}
+                />
+                <SafeAreaView
+                  style={{ flex: 1, width: '86%', maxWidth: 340, backgroundColor: p.card }}
+                >
+                  <View
+                    style={{ padding: 16, borderBottomWidth: 1, borderColor: p.line }}
+                    className="flex-row items-center justify-between"
+                  >
+                    <Txt bold size={20}>
+                      {t('ເມນູ', 'Menu')}
+                    </Txt>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={t('ປິດເມນູ', 'Close menu')}
+                      onPress={closeMenu}
+                      className="items-center justify-center rounded-xl"
+                      style={{ width: 44, height: 44, backgroundColor: p.tint }}
+                    >
+                      <X size={20} color={p.brand} />
+                    </Pressable>
+                  </View>
+                  <ScrollView
+                    style={{ flex: 1 }}
+                    keyboardShouldPersistTaps="handled"
+                    contentContainerStyle={{ padding: 12, paddingBottom: 28, gap: 4 }}
+                  >
+                    {nav}
+                  </ScrollView>
+                </SafeAreaView>
+              </View>
+            </Modal>
+          )}
           <StatusBar barStyle={state.dark ? 'light-content' : 'dark-content'} />
           <View className="flex-1 flex-row">
             {wide && (
@@ -254,7 +316,23 @@ export default function PrepApp() {
                     </Txt>
                   </View>
                 ) : (
-                  logo
+                  <View className="flex-row items-center gap-2">
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={t('ເປີດເມນູ', 'Open menu')}
+                      accessibilityState={{ expanded: menuOpen }}
+                      onPress={() => setMenuOpen(true)}
+                      className="items-center justify-center rounded-xl"
+                      style={({ pressed }) => ({
+                        width: 44,
+                        height: 44,
+                        backgroundColor: pressed ? p.tint : p.page,
+                      })}
+                    >
+                      <Menu size={22} color={p.ink} />
+                    </Pressable>
+                    {logo}
+                  </View>
                 )}
                 <View className="flex-row gap-2">
                   <Pressable
@@ -283,20 +361,6 @@ export default function PrepApp() {
                   </Pressable>
                 </View>
               </View>
-              {!wide && (
-                <View
-                  style={{ backgroundColor: p.card, borderBottomWidth: 1, borderColor: p.line }}
-                >
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    keyboardShouldPersistTaps="handled"
-                    contentContainerStyle={{ padding: 6, gap: 3 }}
-                  >
-                    {nav}
-                  </ScrollView>
-                </View>
-              )}
               <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" style={{ flex: 1 }}>
                 <Reveal
                   style={{
