@@ -1,0 +1,137 @@
+import React, { useState } from 'react'
+import { View } from 'react-native'
+import { ArrowRight, Check, RotateCcw } from 'lucide-react-native'
+import { grammar } from './grammar'
+import { shuffle } from './practice'
+import { Bar, Btn, Card, Heading, Muted, Row, Txt, useStudy } from './ui'
+
+function makeRound(lesson) {
+  const words = lesson.contrast[1].split(/\s+/)
+  const ids = shuffle(words.map((_, i) => i))
+  if (ids.every((id, i) => words[id] === words[i])) ids.push(ids.shift())
+  return { lesson, words, ids }
+}
+export default function SentenceBuilder() {
+  const { p, t, state, go } = useStudy()
+  const [deck, setDeck] = useState(() => shuffle(grammar).map(makeRound))
+  const [index, setIndex] = useState(0),
+    [chosen, setChosen] = useState([]),
+    [feedback, setFeedback] = useState('')
+  const round = deck[index]
+  const completed = feedback === 'correct'
+  function choose(next) {
+    setChosen(next)
+    setFeedback('')
+  }
+  function advance() {
+    setIndex(index + 1)
+    choose([])
+  }
+  return (
+    <>
+      <Heading
+        title={t('ຮຽງປະໂຫຍກ', 'Sentence builder')}
+        sub={t(
+          'ແຕະຄຳຕາມລຳດັບເພື່ອສ້າງປະໂຫຍກ. ແຕະຄຳໃນແຖວຄຳຕອບເພື່ອເອົາອອກ.',
+          'Tap the words in sentence order. Tap a word in your answer to remove it.',
+        )}
+      />
+      {round ? (
+        <Card>
+          <Muted>
+            {index + 1} / {deck.length} · {round.lesson.level}
+          </Muted>
+          <Bar value={index} total={deck.length} />
+          <Txt bold size={20}>
+            {t(...round.lesson.title)}
+          </Txt>
+          <View
+            className="rounded-2xl p-4 gap-2"
+            style={{ backgroundColor: p.tint, minHeight: 82 }}
+          >
+            <Muted size={12}>{t('ປະໂຫຍກຂອງເຈົ້າ', 'Your sentence')}</Muted>
+            <Row>
+              {chosen.map((id) => (
+                <Btn
+                  key={id}
+                  disabled={completed}
+                  selected
+                  onPress={() => choose(chosen.filter((v) => v !== id))}
+                >
+                  {round.words[id]}
+                </Btn>
+              ))}
+            </Row>
+          </View>
+          <Row>
+            {round.ids.map((id) => (
+              <Btn
+                key={id}
+                disabled={chosen.includes(id) || completed}
+                onPress={() => choose([...chosen, id])}
+              >
+                {round.words[id]}
+              </Btn>
+            ))}
+          </Row>
+          {feedback !== '' && (
+            <View accessibilityLiveRegion="polite">
+              <Txt bold>
+                {completed
+                  ? t('ຖືກຕ້ອງ', 'Correct!')
+                  : t('ລອງກວດລຳດັບຄຳອີກຄັ້ງ', 'Check the word order and try again.')}
+              </Txt>
+              <Muted>{state.notesLang === 'th' ? round.lesson.th : t(...round.lesson.intro)}</Muted>
+            </View>
+          )}
+          <Row>
+            {completed ? (
+              <Btn primary icon={ArrowRight} onPress={advance}>
+                {t('ຕໍ່ໄປ', 'Next sentence')}
+              </Btn>
+            ) : (
+              <>
+                <Btn
+                  primary
+                  icon={Check}
+                  disabled={chosen.length !== round.words.length}
+                  onPress={() =>
+                    setFeedback(
+                      chosen.every((id, i) => round.words[id] === round.words[i])
+                        ? 'correct'
+                        : 'retry',
+                    )
+                  }
+                >
+                  {t('ກວດຄຳຕອບ', 'Check sentence')}
+                </Btn>
+                <Btn disabled={!chosen.length} icon={RotateCcw} onPress={() => choose([])}>
+                  {t('ເລີ່ມຄືນ', 'Clear')}
+                </Btn>
+              </>
+            )}
+            <Btn onPress={() => go('lesson/' + round.lesson.id)}>
+              {t('ອ່ານບົດຮຽນ', 'Read the rule')}
+            </Btn>
+          </Row>
+        </Card>
+      ) : (
+        <Card>
+          <Txt bold size={24}>
+            {t('ຮຽງປະໂຫຍກຄົບແລ້ວ', 'All sentences complete!')}
+          </Txt>
+          <Btn
+            primary
+            onPress={() => {
+              setDeck(shuffle(grammar).map(makeRound))
+              setIndex(0)
+              choose([])
+            }}
+          >
+            {t('ຝຶກອີກຮອບ', 'Practise again')}
+          </Btn>
+        </Card>
+      )}
+    </>
+  )
+}

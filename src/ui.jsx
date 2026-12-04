@@ -1,0 +1,183 @@
+import React, { createContext, useContext } from 'react'
+import { Pressable, Text, TextInput, View } from 'react-native'
+import { ArrowRight, ChevronRight } from 'lucide-react-native'
+export const StudyContext = createContext(null)
+export const useStudy = () => useContext(StudyContext)
+export const light = {
+  page: '#f7f7fc',
+  card: '#ffffff',
+  ink: '#25263f',
+  dim: '#62647b',
+  line: '#dedfeb',
+  brand: '#5044c5',
+  tint: '#eceaff',
+  input: '#fafaff',
+}
+export const night = {
+  page: '#181928',
+  card: '#222337',
+  ink: '#f5f3ff',
+  dim: '#b8b7cc',
+  line: '#434358',
+  brand: '#bbb3ff',
+  tint: '#35304c',
+  input: '#2b2b41',
+}
+export function Txt({ children, size = 16, bold = false, color, style, ...rest }) {
+  const { p, state } = useStudy()
+  return (
+    <Text
+      {...rest}
+      style={[
+        {
+          fontSize: size,
+          lineHeight: Math.ceil(size * 1.52),
+          fontFamily: state.lang === 'lo' ? (bold ? 'FolioBold' : 'Folio') : undefined,
+          color: color || p.ink,
+          fontWeight: bold ? '700' : '400',
+        },
+        style,
+      ]}
+    >
+      {children}
+    </Text>
+  )
+}
+export function Heading({ title, sub }) {
+  return (
+    <View className="gap-1 mb-3">
+      <Txt accessibilityRole="header" size={31} bold>
+        {title}
+      </Txt>
+      {sub && <Muted>{sub}</Muted>}
+    </View>
+  )
+}
+export function Muted({ children, ...rest }) {
+  const { p } = useStudy()
+  return (
+    <Txt color={p.dim} size={14} {...rest}>
+      {children}
+    </Txt>
+  )
+}
+export function Card({ children, style, className = '' }) {
+  const { p } = useStudy()
+  return (
+    <View
+      className={'rounded-3xl p-5 gap-3 ' + className}
+      style={[{ borderWidth: 1, borderColor: p.line, backgroundColor: p.card }, style]}
+    >
+      {children}
+    </View>
+  )
+}
+export function Btn({
+  children,
+  onPress,
+  primary = false,
+  selected = false,
+  disabled = false,
+  icon: Icon,
+  style,
+  label,
+}) {
+  const { p } = useStudy()
+  const ink = primary ? '#fff' : selected ? p.brand : p.ink
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled, selected }}
+      disabled={disabled}
+      onPress={onPress}
+      className="flex-row gap-2 items-center justify-center rounded-2xl px-4 py-2.5"
+      style={({ pressed }) => [
+        {
+          minHeight: 43,
+          borderWidth: 1,
+          borderColor: primary ? '#5147c7' : selected ? p.brand : p.line,
+          backgroundColor: primary ? '#5147c7' : selected ? p.tint : p.card,
+          opacity: disabled ? 0.45 : pressed ? 0.72 : 1,
+        },
+        style,
+      ]}
+    >
+      {Icon && <Icon size={17} color={ink} />}
+      <Txt size={14} color={ink} bold>
+        {children}
+      </Txt>
+    </Pressable>
+  )
+}
+export function Row({ children }) {
+  return <View className="flex-row flex-wrap items-center gap-2">{children}</View>
+}
+export function Input({ label, ...props }) {
+  const { p } = useStudy()
+  return (
+    <View className="gap-1">
+      <Txt bold size={14}>
+        {label}
+      </Txt>
+      <TextInput
+        accessibilityLabel={label}
+        placeholderTextColor={p.dim}
+        {...props}
+        style={{
+          color: p.ink,
+          backgroundColor: p.input,
+          borderWidth: 1,
+          borderColor: p.line,
+          borderRadius: 13,
+          fontFamily: 'Folio',
+          fontSize: 16,
+          padding: 12,
+          minHeight: 43,
+        }}
+      />
+    </View>
+  )
+}
+export function LinkRow({ title, detail, onPress, icon: Icon = ArrowRight, accent }) {
+  const { p } = useStudy()
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      className="flex-row items-center gap-3 p-4 rounded-2xl"
+      style={({ pressed }) => ({
+        backgroundColor: pressed ? p.tint : p.card,
+        borderWidth: 1,
+        borderColor: p.line,
+      })}
+    >
+      <View className="rounded-xl p-2" style={{ backgroundColor: p.tint }}>
+        <Icon color={accent || p.brand} size={19} />
+      </View>
+      <View className="flex-1">
+        <Txt bold size={16}>
+          {title}
+        </Txt>
+        {detail && <Muted size={13}>{detail}</Muted>}
+      </View>
+      <ChevronRight size={16} color={p.dim} />
+    </Pressable>
+  )
+}
+export function Bar({ value, total }) {
+  const { p } = useStudy()
+  return (
+    <View
+      accessibilityRole="progressbar"
+      accessibilityValue={{ min: 0, max: total, now: value }}
+      className="h-2 overflow-hidden rounded-full"
+      style={{ backgroundColor: p.tint }}
+    >
+      <View
+        className="h-full rounded-full bg-iris"
+        style={{ width: (100 * value) / Math.max(1, total) + '%' }}
+      />
+    </View>
+  )
+}

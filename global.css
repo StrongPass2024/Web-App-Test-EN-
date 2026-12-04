@@ -1,0 +1,17 @@
+@import 'tailwindcss';
+@import 'uniwind';
+@source './src';
+@theme {
+  --color-indigo-ink: #22254b;
+  --color-iris: #5147cb;
+  --color-lilac: #e8e5ff;
+  --color-lemon: #ffe390;
+  --color-cloud: #f7f7fc;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
+}

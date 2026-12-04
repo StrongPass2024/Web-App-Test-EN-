@@ -1,0 +1,20 @@
+{
+  "expo": {
+    "name": "Folio Study Club",
+    "slug": "folio-study-club",
+    "version": "2.0.0",
+    "userInterfaceStyle": "automatic",
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Use the microphone to practise a phrase and listen to your recording."
+        }
+      ]
+    ]
+  }
+}

@@ -1,0 +1,294 @@
+import React, { useEffect, useRef, useState } from 'react'
+import { AppState, Platform, View } from 'react-native'
+import * as Speech from 'expo-speech'
+import {
+  RecordingPresets,
+  requestRecordingPermissionsAsync,
+  setAudioModeAsync,
+  useAudioPlayer,
+  useAudioRecorder,
+} from 'expo-audio'
+import { Headphones, Mic, Play, Square, Volume2 } from 'lucide-react-native'
+import { course } from './curriculum'
+import { Btn, Card, Heading, Input, LinkRow, Muted, Row, Txt, useStudy } from './ui'
+export default function Speaking({ id }) {
+  const { t, go } = useStudy(),
+    [l, choose] = useState(
+      () => course.find((s) => s.id === id) || course.find((s) => s.id === 'at-the-cafe'),
+    ),
+    [idx, setIdx] = useState(0),
+    [picker, setPicker] = useState(false),
+    [query, setQuery] = useState('')
+  return (
+    <>
+      <Heading
+        title={t('ຫ້ອງຝຶກອອກສຽງ', 'Speaking studio')}
+        sub={t(
+          'ຟັງປະໂຫຍກ ແລ້ວອັດສຽງຂອງເຈົ້າເພື່ອຟັງທຽບ.',
+          'Listen to a phrase, record your turn and compare the rhythm.',
+        )}
+      />
+      <Row>
+        <Btn onPress={() => setPicker(!picker)}>
+          {picker ? t('ປິດລາຍການ', 'Close list') : t('ເລືອກບົດຮຽນ', 'Choose lesson')}
+        </Btn>
+        <Btn onPress={() => go('lesson/' + l.id)}>{t('ອ່ານບົດຮຽນ', 'Read lesson')}</Btn>
+      </Row>
+      {picker ? (
+        <Card>
+          <Input label={t('ຄົ້ນຫາ', 'Search')} value={query} onChangeText={setQuery} />
+          {course
+            .filter((s) => s.title.join(' ').toLowerCase().includes(query.toLowerCase()))
+            .map((s) => (
+              <LinkRow
+                key={s.id}
+                title={t(...s.title)}
+                onPress={() => {
+                  choose(s)
+                  setIdx(0)
+                  setPicker(false)
+                }}
+              />
+            ))}
+        </Card>
+      ) : (
+        <>
+          <Muted>
+            {t(...l.title)} · {idx + 1}/{l.examples.length}
+          </Muted>
+          <Voice key={l.id + idx} ex={l.examples[idx]} />
+          <Row>
+            <Btn disabled={idx === 0} onPress={() => setIdx(idx - 1)}>
+              {t('ກ່ອນໜ້າ', 'Previous')}
+            </Btn>
+            <Btn disabled={idx + 1 === l.examples.length} onPress={() => setIdx(idx + 1)}>
+              {t('ປະໂຫຍກຕໍ່ໄປ', 'Next phrase')}
+            </Btn>
+          </Row>
+        </>
+      )}
+    </>
+  )
+}
+function Voice({ ex }) {
+  const { t, state, p } = useStudy(),
+    [phase, setPhase] = useState('idle'),
+    [note, setNote] = useState(''),
+    [clip, setClip] = useState(''),
+    [words, setWords] = useState(false),
+    [voices, setVoices] = useState([])
+  const player = useAudioPlayer(null),
+    recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY)
+  const active = useRef(true),
+    recording = useRef(false),
+    working = useRef(false),
+    timer = useRef(null),
+    url = useRef(null),
+    generation = useRef(0)
+  const canSpeak = Platform.OS !== 'web' || typeof speechSynthesis !== 'undefined',
+    canRecord =
+      Platform.OS !== 'web' ||
+      (!!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined')
+  const lao = voices.find((v) => /^lo\b/i.test(v.language)),
+    busy = ['waiting', 'recording', 'saving'].includes(phase)
+  const revoke = () => {
+    if (Platform.OS === 'web' && url.current?.startsWith('blob:')) URL.revokeObjectURL(url.current)
+    url.current = null
+  }
+  function silence() {
+    generation.current++
+    Speech.stop().catch(() => {})
+    player.pause()
+  }
+  async function stop() {
+    if (!recording.current) return
+    recording.current = false
+    clearTimeout(timer.current)
+    if (active.current) setPhase('saving')
+    try {
+      await recorder.stop()
+      const uri = recorder.uri
+      if (active.current && uri) {
+        player.replace(uri)
+        revoke()
+        url.current = uri
+        setClip(uri)
+      } else if (Platform.OS === 'web' && uri?.startsWith('blob:')) URL.revokeObjectURL(uri)
+    } catch {
+      if (active.current) setNote(t('ອັດສຽງບໍ່ສຳເລັດ', 'Recording failed. Try another take.'))
+    } finally {
+      working.current = false
+      await setAudioModeAsync({ allowsRecording: false }).catch(() => {})
+      if (active.current) setPhase('idle')
+    }
+  }
+  useEffect(() => {
+    active.current = true
+    if (canSpeak)
+      Speech.getAvailableVoicesAsync()
+        .then((v) => active.current && setVoices(v))
+        .catch(() => {})
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s !== 'active') {
+        silence()
+        stop()
+      }
+    })
+    return () => {
+      active.current = false
+      clearTimeout(timer.current)
+      sub.remove()
+      generation.current++
+      Speech.stop().catch(() => {})
+      stop()
+      revoke()
+    }
+  }, [])
+  async function record() {
+    if (working.current) return
+    working.current = true
+    setPhase('waiting')
+    setNote('')
+    silence()
+    try {
+      const perm = await requestRecordingPermissionsAsync()
+      if (!perm.granted) throw Error('mic')
+      if (!active.current || AppState.currentState === 'background') return
+      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true })
+      await recorder.prepareToRecordAsync()
+      recorder.record()
+      recording.current = true
+      if (!active.current || AppState.currentState === 'background') {
+        await stop()
+        return
+      }
+      setPhase('recording')
+      timer.current = setTimeout(stop, 30000)
+    } catch {
+      if (active.current)
+        setNote(t('ກວດສິດໄມໂຄຣໂຟນ ແລະ ລອງອີກຄັ້ງ.', 'Check microphone permission and try again.'))
+      await setAudioModeAsync({ allowsRecording: false }).catch(() => {})
+    } finally {
+      if (!recording.current) {
+        working.current = false
+        if (active.current) setPhase('idle')
+      }
+    }
+  }
+  async function speak(text, rate, voice) {
+    silence()
+    const token = generation.current
+    setNote('')
+    await Speech.stop().catch(() => {})
+    if (!active.current || token !== generation.current) return
+    const end = () => {
+      if (active.current && generation.current === token) setPhase('idle')
+    }
+    setPhase('speaking')
+    Speech.speak(text, {
+      language: voice?.language || 'en-US',
+      voice: voice?.identifier,
+      rate,
+      onDone: end,
+      onStopped: end,
+      onError: () => {
+        end()
+        if (active.current) setNote(t('ເປີດສຽງອ່ານບໍ່ໄດ້', 'Speech playback is unavailable.'))
+      },
+    })
+  }
+  const local = state.lang === 'lo' && lao
+  return (
+    <Card>
+      <Headphones size={24} color={p.brand} />
+      <Txt bold size={25}>
+        {ex.text}
+      </Txt>
+      <Row>
+        <Btn disabled={busy || !canSpeak} icon={Volume2} onPress={() => speak(ex.text, 0.95)}>
+          {t('ຟັງສຽງ', 'Listen')}
+        </Btn>
+        <Btn disabled={busy || !canSpeak} onPress={() => speak(ex.text, 0.68)}>
+          {t('ຟັງຊ້າ', 'Play slowly')}
+        </Btn>
+        <Btn onPress={() => setWords(!words)}>{t('ຝຶກແຍກຄຳ', 'Word practice')}</Btn>
+        {phase === 'speaking' && (
+          <Btn
+            onPress={() => {
+              silence()
+              setPhase('idle')
+            }}
+          >
+            {t('ຢຸດສຽງ', 'Stop audio')}
+          </Btn>
+        )}
+      </Row>
+      {words && (
+        <Row>
+          {[...new Set(ex.text.match(/[A-Za-z]+(?:['’-][A-Za-z]+)*/g) || [])].map((w) => (
+            <Btn disabled={busy || !canSpeak} key={w} onPress={() => speak(w, 0.75)}>
+              {w}
+            </Btn>
+          ))}
+        </Row>
+      )}
+      <View className="rounded-2xl p-4 gap-2" style={{ backgroundColor: p.tint }}>
+        <Txt>{t(...ex.note)}</Txt>
+        <Btn
+          disabled={busy || !canSpeak}
+          onPress={() => speak(ex.note[local ? 0 : 1], 0.88, local)}
+        >
+          {t('ຟັງຄຳອະທິບາຍ', 'Hear explanation')}
+          {state.lang === 'lo' && !local ? ' (EN)' : ''}
+        </Btn>
+      </View>
+      <Muted>
+        {t(
+          'ອັດໄດ້ສູງສຸດ 30 ວິນາທີ. ລອງຟັງທຽບຄຳທີ່ເນັ້ນສຽງ.',
+          'Record up to 30 seconds. Compare the stressed words with the model.',
+        )}
+      </Muted>
+      <Row>
+        {phase === 'recording' ? (
+          <Btn primary icon={Square} onPress={stop}>
+            {t('ຢຸດອັດສຽງ', 'Stop recording')}
+          </Btn>
+        ) : (
+          <Btn primary disabled={busy || !canRecord} icon={Mic} onPress={record}>
+            {phase === 'waiting'
+              ? t('ລໍຖ້າໄມ…', 'Waiting for microphone…')
+              : t('ອັດສຽງ', 'Record my voice')}
+          </Btn>
+        )}
+        {!!clip && (
+          <Btn
+            disabled={busy}
+            icon={Play}
+            onPress={async () => {
+              try {
+                silence()
+                setPhase('idle')
+                await player.seekTo(0)
+                player.play()
+              } catch {
+                setNote(t('ເປີດສຽງບໍ່ໄດ້', 'Playback failed.'))
+              }
+            }}
+          >
+            {t('ຟັງສຽງຂອງຂ້ອຍ', 'Play my recording')}
+          </Btn>
+        )}
+      </Row>
+      {!canRecord && (
+        <Muted>
+          {t(
+            'ໃຊ້ HTTPS ຫຼື localhost ທີ່ຮອງຮັບໄມໂຄຣໂຟນ.',
+            'Use HTTPS or localhost in a browser with microphone support.',
+          )}
+        </Muted>
+      )}
+      {!canSpeak && <Muted>{t('ອຸປະກອນນີ້ບໍ່ມີສຽງອ່ານ.', 'This device has no speech playback.')}</Muted>}
+      {!!note && <Muted accessibilityLiveRegion="polite">{note}</Muted>}
+    </Card>
+  )
+}

@@ -1,4 +1,3 @@
-import { reactive } from 'vue'
 import seed from '../questions.js'
 
 const copy = value => JSON.parse(JSON.stringify(value))
@@ -24,7 +23,7 @@ export function shuffle(values) {
   return result
 }
 
-export function createPractice(storage) {
+export function createPractice(storage, makeId = () => crypto.randomUUID()) {
   let storageIssue = false
   function read(key, fallback) {
     try {
@@ -32,11 +31,12 @@ export function createPractice(storage) {
       return raw === null ? fallback : JSON.parse(raw)
     } catch { storageIssue = true; return fallback }
   }
-  const state = reactive({
+  const state = {
     catalog: read('catalog', copy(seed)), session: read('session', { active: null, results: [] }),
     learning: read('learning', {}),
     lang: read('lang', 'lo') === 'en' ? 'en' : 'lo', dark: read('dark', false), storageIssue,
-  })
+    notesLang: read('notesLang', 'auto'),
+  }
   function save(key) {
     try { storage.setItem(prefix + key, JSON.stringify(state[key])) }
     catch { state.storageIssue = true }
@@ -54,12 +54,12 @@ export function createPractice(storage) {
     return q.explanationLo || (original?.explanation === q.explanation ? original?.explanationLo : '') || q.explanation
   }
   const attempts = id => state.session.results.filter(r => r.setId === id).length
-  function begin(set) {
+  function begin(set, bank = state.catalog.questions) {
     if (state.session.active || (set.limit && attempts(set.id) >= set.limit)) return false
-    const items = set.ids.map(id => state.catalog.questions.find(q => q.id === id)).filter(Boolean).map(copy)
+    const items = set.ids.map(id => bank.find(q => q.id === id)).filter(Boolean).map(copy)
     if (!items.length) return false
     for (const q of items) q.options = shuffle(q.options)
-    state.session.active = { id: crypto.randomUUID(), set: copy(set), items: set.shuffle ? shuffle(items) : items,
+    state.session.active = { id: makeId(), set: copy(set), items: set.shuffle ? shuffle(items) : items,
       index: 0, answers: {}, flags: {}, deadline: Date.now() + set.minutes * 60000, exits: 0 }
     save('session')
     return true
