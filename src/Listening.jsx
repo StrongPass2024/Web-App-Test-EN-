@@ -3,28 +3,36 @@ import { Platform, View } from 'react-native'
 import * as Speech from 'expo-speech'
 import { Headphones, Square } from 'lucide-react-native'
 import { Btn, Card, Heading, Muted, Row, Txt, useStudy } from './ui'
+import { levels } from './practice'
 import { listeningLessons } from './listening'
 import { audioEntry } from './audioCatalog'
 import { audioUrl, useAudioManifest } from './useAudioManifest'
 
-export default function Listening() {
-  const { t } = useStudy()
-  const [index, setIndex] = useState(0)
+export default function Listening({ id }) {
+  const { t, state, go } = useStudy()
+  const [selected, setSelected] = useState(() => listeningLessons.find(l => l.id === id) || listeningLessons[0])
+  const list = listeningLessons.filter(l => l.level === selected.level)
+  const index = list.indexOf(selected)
   const manifest = useAudioManifest()
   return <>
     <Heading title={t('ຝຶກຟັງ', 'Listening studio')} sub={t('ຟັງ ແລ້ວຕອບຄຳຖາມ. ລອງຟັງກ່ອນເປີດຂໍ້ຄວາມ.', 'Listen and answer. Try listening before revealing the transcript.')} />
-    <Row>{listeningLessons.map((lesson, i) => <Btn key={lesson.id} selected={i === index} onPress={() => setIndex(i)}>{i + 1}. {t(...lesson.title)}</Btn>)}</Row>
-    <Exercise key={index} lesson={listeningLessons[index]} entry={audioEntry(manifest, listeningLessons[index].id, listeningLessons[index].text)} />
+    <Row>{levels.map(level => <Btn key={level} selected={selected.level === level}
+      onPress={() => setSelected(listeningLessons.find(l => l.level === level))}>{level}</Btn>)}</Row>
+    <Muted>{list.filter(l => state.listening[l.id]).length} / {list.length} · {t('ຕອບຖືກແລ້ວ', 'Answered correctly')}</Muted>
+    <Row>{list.map((lesson, i) => <Btn key={lesson.id} selected={i === index} label={t(...lesson.title)}
+      onPress={() => setSelected(lesson)}>{i + 1}{state.listening[lesson.id] ? ' ✓' : ''}</Btn>)}</Row>
+    <Exercise key={selected.id} lesson={selected} entry={audioEntry(manifest, selected.id, selected.text)} />
     <Row>
-      <Btn disabled={index === 0} onPress={() => setIndex(index - 1)}>{t('ກ່ອນໜ້າ', 'Previous')}</Btn>
-      <Muted>{index + 1} / {listeningLessons.length}</Muted>
-      <Btn disabled={index === listeningLessons.length - 1} onPress={() => setIndex(index + 1)}>{t('ຕໍ່ໄປ', 'Next')}</Btn>
+      <Btn disabled={index === 0} onPress={() => setSelected(list[index - 1])}>{t('ກ່ອນໜ້າ', 'Previous')}</Btn>
+      <Muted>{index + 1} / {list.length}</Muted>
+      <Btn disabled={index === list.length - 1} onPress={() => setSelected(list[index + 1])}>{t('ຕໍ່ໄປ', 'Next')}</Btn>
+      {selected.lessonId && <Btn onPress={() => go('lesson/' + selected.lessonId)}>{t('ອ່ານແລະຂຽນ', 'Read & write')}</Btn>}
     </Row>
   </>
 }
 
 function Exercise({ lesson, entry }) {
-  const { t, p } = useStudy()
+  const { t, p, state, save } = useStudy()
   const [reveal, setReveal] = useState(false)
   const [answer, setAnswer] = useState(null)
   const [checked, setChecked] = useState(false)
@@ -55,7 +63,7 @@ function Exercise({ lesson, entry }) {
     <Txt bold size={22}>{t('ຟັງຢ່າງຕັ້ງໃຈ', 'Listen closely')}</Txt>
     <Muted>{ready
       ? t('ສຽງສ້າງໂດຍ AI ຈາກ OpenAI', 'AI-generated voice by OpenAI')
-      : t('ສຽງຈາກອຸປະກອນ — ສຽງ OpenAI ຍັງບໍ່ພ້ອມ', 'Device voice — OpenAI audio is not available yet.')}</Muted>
+      : t('ສຽງຈາກອຸປະກອນ', 'Device voice')}</Muted>
     {ready ? <audio controls preload="metadata" aria-label="OpenAI listening audio"
       ref={attachAudio}
       src={audioUrl(entry.file)}
@@ -67,8 +75,15 @@ function Exercise({ lesson, entry }) {
     {reveal && <Txt>{lesson.text}</Txt>}
     <Txt bold>{lesson.question}</Txt>
     <View style={{ gap: 8 }}>{lesson.options.map((option, i) => <Btn key={option} selected={answer === i} disabled={checked} onPress={() => setAnswer(i)}>{option}</Btn>)}</View>
-    <Row><Btn primary disabled={answer === null || checked} onPress={() => setChecked(true)}>{t('ກວດຄຳຕອບ', 'Check answer')}</Btn>
+    <Row><Btn primary disabled={answer === null || checked} onPress={() => {
+      setChecked(true)
+      if (answer === lesson.answer) {
+        state.listening[lesson.id] = true
+        save('listening')
+      }
+    }}>{t('ກວດຄຳຕອບ', 'Check answer')}</Btn>
       {checked && <Btn onPress={() => { setChecked(false); setAnswer(null); setReveal(false) }}>{t('ລອງອີກຄັ້ງ', 'Try again')}</Btn>}</Row>
     {checked && <Txt accessibilityLiveRegion="polite" color={p.brand}>{answer === lesson.answer ? t('ຖືກຕ້ອງ!', 'Correct!') : t('ຄຳຕອບທີ່ຖືກ: ', 'Correct answer: ') + lesson.options[lesson.answer]}</Txt>}
+    {checked && lesson.evidence && <Muted>{t(...lesson.evidence)}</Muted>}
   </Card>
 }

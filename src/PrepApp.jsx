@@ -18,6 +18,7 @@ import {
   BookOpen,
   BookOpenCheck,
   BookMarked,
+  BookA,
   ListChecks,
   ChevronRight,
   ClipboardCheck,
@@ -43,12 +44,15 @@ import { Dashboard, Directory, Lesson, Flashcards } from './Study'
 import { TestLibrary, Exam, Journal, Mistakes } from './Tests'
 import Speaking from './Speaking'
 import Listening from './Listening'
+import Words from './Words'
 import SentenceBuilder from './SentenceBuilder'
 import Author from './Author'
 const navigation = [
   ['learn', Grid2X2, 'ໜ້າຫຼັກ', 'Overview'],
   ['grammar', BookOpenCheck, 'ໄວຍາກອນ', 'Grammar lab'],
   ['courses', BookOpen, 'ບົດຮຽນ', 'Lesson library'],
+  ['path/reading', NotebookPen, 'ອ່ານແລະຂຽນ', 'Read & write'],
+  ['words', BookA, 'ຄັງຄຳສັບ', 'Word bank'],
   ['library', Timer, 'ຝຶກສອບ', 'Mock exams'],
   ['mistakes', NotebookPen, 'ຂໍ້ທີ່ພາດ', 'Mistake notebook'],
   ['cards', Layers, 'ບັດຄຳ', 'Flashcards'],
@@ -162,8 +166,8 @@ export default function PrepApp() {
     [page, id] = route.split('/')
   const selected =
     {
-      path: 'courses',
-      lesson: course.find((l) => l.id === id)?.track === 'grammar' ? 'grammar' : 'courses',
+      path: id === 'reading' ? 'path/reading' : 'courses',
+      lesson: ({ grammar: 'grammar', reading: 'path/reading' })[course.find(l => l.id === id)?.track] || 'courses',
       exam: 'library',
       result: 'history',
     }[page] || page
@@ -384,6 +388,8 @@ export default function PrepApp() {
                     <Directory page={page} id={id} />
                   ) : page === 'cards' ? (
                     <Flashcards id={id} />
+                  ) : page === 'words' ? (
+                    <Words />
                   ) : page === 'library' ? (
                     <TestLibrary />
                   ) : page === 'exam' ? (
@@ -395,7 +401,7 @@ export default function PrepApp() {
                   ) : page === 'build' ? (
                     <SentenceBuilder />
                   ) : page === 'listen' ? (
-                    <Listening />
+                    <Listening id={id} />
                   ) : page === 'speak' ? (
                     <Speaking id={id} />
                   ) : page === 'studio' ? (

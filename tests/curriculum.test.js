@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { course, grammarBank, mocks, missedQuestions } from '../src/curriculum.js'
 import { createPractice } from '../src/practice.js'
 test('each level tests six distinct grammar rules with new contexts as well as recall', () => {
-  assert.equal(new Set(course.map((l) => l.id)).size, 48)
+  assert.equal(new Set(course.map((l) => l.id)).size, course.length)
+  assert.equal(course.length, 96)
   const storage = new Map()
   const p = createPractice({
     getItem: (k) => storage.get(k) ?? null,

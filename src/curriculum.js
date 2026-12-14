@@ -1,7 +1,8 @@
 import { lessons } from './lessons.js'
 import { grammar } from './grammar.js'
 import { transferItems } from './transferItems.js'
-export const course = [...grammar, ...lessons]
+import { readings } from './reading.js'
+export const course = [...grammar, ...lessons, ...readings]
 export const grammarBank = grammar.flatMap((unit) =>
   unit.checks.map((q, i) => ({
     id: unit.id + '-' + i,

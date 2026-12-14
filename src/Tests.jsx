@@ -3,6 +3,7 @@ import { View } from 'react-native'
 import { BookOpen, Check, Clock3, Flag, NotebookPen, Timer, Trophy } from 'lucide-react-native'
 import { Achievement, Reveal } from './Motion'
 import { course, grammarBank, missedQuestions, mocks } from './curriculum'
+import { readingBank, readingSets } from './reading'
 import { hasAnswer, isCorrect, levels, skills } from './practice'
 import { Bar, Btn, Card, Heading, Input, LinkRow, Muted, Row, Txt, useStudy } from './ui'
 export function TestLibrary() {
@@ -10,12 +11,14 @@ export function TestLibrary() {
     [lev, setLev] = useState(''),
     [skill, setSkill] = useState(''),
     [pick, setPick] = useState(null)
-  const bank = [...state.catalog.questions, ...grammarBank],
-    all = [...mocks, ...state.catalog.sets]
+  const bank = [...state.catalog.questions, ...grammarBank, ...readingBank],
+    all = [...mocks, ...readingSets, ...state.catalog.sets]
+  const questions = new Map(bank.map(q => [q.id, q]))
   const sets = all.filter((s) =>
-    s.ids.some((id) =>
-      bank.some((q) => q.id === id && (!lev || q.level === lev) && (!skill || q.skill === skill)),
-    ),
+    s.ids.some(id => {
+      const q = questions.get(id)
+      return q && (!lev || q.level === lev) && (!skill || q.skill === skill)
+    }),
   )
   const a = state.session.active
   return (
@@ -336,7 +339,7 @@ export function Journal({ id }) {
               <Muted>{state.notesLang === 'th' && q.th ? q.th : explanation(q)}</Muted>
               {q.lessonId && (
                 <Btn onPress={() => go('lesson/' + q.lessonId)}>
-                  {t('ທົບທວນກົດ', 'Review the rule')}
+                  {t('ທົບທວນບົດຮຽນ', 'Review lesson')}
                 </Btn>
               )}
             </Card>
@@ -433,7 +436,7 @@ export function Mistakes() {
                 </Btn>
                 {q.lessonId && (
                   <Btn onPress={() => go('lesson/' + q.lessonId)}>
-                    {t('ອ່ານກົດ', 'Read the rule')}
+                    {t('ອ່ານບົດຮຽນ', 'Read lesson')}
                   </Btn>
                 )}
               </Row>

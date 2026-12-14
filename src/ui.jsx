@@ -105,7 +105,7 @@ export function Btn({
       ]}
     >
       {Icon && <Icon size={17} color={ink} />}
-      <Txt size={14} color={ink} bold>
+      <Txt size={14} color={ink} bold style={{ flexShrink: 1 }}>
         {children}
       </Txt>
     </Pressable>
@@ -134,7 +134,8 @@ export function Input({ label, ...props }) {
           fontFamily: 'Folio',
           fontSize: 16,
           padding: 12,
-          minHeight: 43,
+          minHeight: props.multiline ? 136 : 43,
+          textAlignVertical: props.multiline ? 'top' : 'center',
         }}
       />
     </View>

@@ -34,6 +34,9 @@ export function createPractice(storage, makeId = () => crypto.randomUUID()) {
   const state = {
     catalog: read('catalog', copy(seed)), session: read('session', { active: null, results: [] }),
     learning: read('learning', {}),
+    drafts: read('drafts', {}),
+    words: read('words', {}),
+    listening: read('listening', {}),
     lang: read('lang', 'lo') === 'en' ? 'en' : 'lo', dark: read('dark', false), storageIssue,
     notesLang: read('notesLang', 'auto'),
   }
