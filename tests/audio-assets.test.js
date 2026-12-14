@@ -61,3 +61,16 @@ test('API failure preserves the published manifest and explicit preview allows f
   assert.equal(await readFile(new URL('manifest.json', directory), 'utf8'), '{"previous":true}')
   assert.deepEqual(await prepareAudio({ directory, items, allowDeviceVoice: true }), { ready: 0, missing: 2 })
 })
+
+test('device voice fills only missing clips without a key and never masks API errors', async () => {
+  const directory = await temporaryDirectory()
+  const options = { directory, items, allowDeviceVoice: true }
+  await writeFile(new URL(audioFile(items[0].text), directory), wav(Buffer.alloc(4)))
+  assert.deepEqual(await prepareAudio(options), { ready: 1, missing: 1 })
+  const manifest = JSON.parse(await readFile(new URL('manifest.json', directory), 'utf8'))
+  assert.ok(audioEntry(manifest, 'one', items[0].text))
+  assert.equal(manifest.two, undefined)
+  await assert.rejects(prepareAudio({
+    ...options, apiKey: 'test', generate: async () => { throw Error('API unavailable') },
+  }), /API unavailable/)
+})

@@ -33,15 +33,16 @@
 
 ## Deploy ไป GitHub Pages
 
-1. Push การเปลี่ยนแปลงไป branch `main` ของ GitHub repository
-2. ใน repository ไปที่ **Settings → Pages → Source → GitHub Actions**
-3. หากยังไม่มีไฟล์เสียง OpenAI ครบ ให้ไป **Settings → Secrets and variables → Actions → New repository secret**
+1. ใน repository ไปที่ **Settings → Pages → Source → GitHub Actions**
+2. หากต้องการเสียง OpenAI และยังไม่มีไฟล์ครบ ให้ไป **Settings → Secrets and variables → Actions → New repository secret**
    ตั้งชื่อ `OPENAI_API_KEY` แล้วใส่ API key ของคุณเป็นค่า secret
-4. เปิด **Actions → Deploy Folio to GitHub Pages → Run workflow**
-5. เมื่อสำเร็จ เปิด https://StrongPass2024.github.io/Web-App-Test-EN-/ แล้วเลือก Listening studio
+3. Push โค้ดเข้า `main` เพื่อ deploy อัตโนมัติ หรือเปิด **Actions → Deploy Folio to GitHub Pages → Run workflow** แล้วเลือก `main`
+4. เมื่อสำเร็จ เปิด https://StrongPass2024.github.io/Web-App-Test-EN-/ แล้วเลือก Listening studio
 
 Workflow จะทดสอบ สร้างเสียงที่ยังไม่มี สร้างเว็บ และ deploy โดยไม่ส่ง API key ไปยังเบราว์เซอร์
-หากไม่ใส่ secret และไม่มีไฟล์เสียงครบ workflow จะหยุดก่อน deploy เพื่อไม่ให้รายงานสำเร็จทั้งที่ยังใช้เสียงเดิม
+ทั้งสองวิธีใช้ `npm run audio:generate -- --allow-device-voice` หากไม่มีคีย์ เว็บจะใช้ไฟล์ OpenAI ที่มีอยู่
+และใช้เสียงอุปกรณ์เฉพาะรายการที่ขาด โดย Actions จะแจ้งเตือนและ deploy ต่อได้
+หากมีคีย์ ระบบจะสร้างเสียงที่ขาดตามปกติ และจะหยุดเมื่อ API เกิดข้อผิดพลาด
 ไฟล์เสียงเก็บใน GitHub Actions cache จึงอาจมีการสร้างใหม่และคิดค่า API อีกเมื่อ cache หมดอายุ
 การ deploy ครั้งแรกต้องฟังตรวจคุณภาพของเสียงจริงด้วย
 ถ้าเปลี่ยนชื่อ repository ให้แก้ base path ใน `app.config.js` หรือกำหนด `FOLIO_BASE_PATH`

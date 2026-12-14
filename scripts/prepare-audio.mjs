@@ -18,7 +18,7 @@ export async function prepareAudio({ directory, items, apiKey, generate, allowDe
   }
   const missing = items.filter(item => !cachedFiles.has(audioFile(item.text)))
   if (missing.length && !apiKey && !allowDeviceVoice) {
-    throw new Error(`OpenAI audio is missing for ${missing.length} items. Set OPENAI_API_KEY in your environment or GitHub Actions repository secrets, then run npm run audio:generate again. Use --allow-device-voice only for an intentional device-voice preview.`)
+    throw new Error(`OpenAI audio is missing for ${missing.length} items. Set OPENAI_API_KEY in your environment and rerun, or use npm run audio:generate -- --allow-device-voice to allow device voice for missing clips.`)
   }
   for (const item of items) {
     const file = audioFile(item.text)
