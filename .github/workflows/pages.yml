@@ -31,9 +31,9 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: public/audio/listening/*.wav
-          key: listening-audio-v1-${{ hashFiles('src/listening.js', 'scripts/listening-audio.mjs') }}
+          key: listening-audio-v1-${{ hashFiles('src/listening.js', 'src/audioCatalog.js', 'src/lessons.js', 'src/moreLessons.js', 'src/grammar.js', 'scripts/listening-audio.mjs') }}
           restore-keys: listening-audio-v1-
-      - name: Prepare OpenAI listening audio
+      - name: Require OpenAI listening and speaking audio
         run: npm run audio:generate
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
