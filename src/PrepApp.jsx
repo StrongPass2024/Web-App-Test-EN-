@@ -42,6 +42,7 @@ import { StudyContext, Txt, Muted, Bar, light, night } from './ui'
 import { Dashboard, Directory, Lesson, Flashcards } from './Study'
 import { TestLibrary, Exam, Journal, Mistakes } from './Tests'
 import Speaking from './Speaking'
+import Listening from './Listening'
 import SentenceBuilder from './SentenceBuilder'
 import Author from './Author'
 const navigation = [
@@ -53,6 +54,7 @@ const navigation = [
   ['cards', Layers, 'ບັດຄຳ', 'Flashcards'],
   ['build', ListChecks, 'ຮຽງປະໂຫຍກ', 'Sentence builder'],
   ['speak', Headphones, 'ຝຶກເວົ້າ', 'Speaking studio'],
+  ['listen', Headphones, 'ຝຶກຟັງ', 'Listening studio'],
   ['history', BookMarked, 'ຜົນການຮຽນ', 'My progress'],
   ['studio', GraduationCap, 'ຫ້ອງຄູ', 'Teacher studio'],
 ]
@@ -392,6 +394,8 @@ export default function PrepApp() {
                     <Mistakes />
                   ) : page === 'build' ? (
                     <SentenceBuilder />
+                  ) : page === 'listen' ? (
+                    <Listening />
                   ) : page === 'speak' ? (
                     <Speaking id={id} />
                   ) : page === 'studio' ? (

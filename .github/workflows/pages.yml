@@ -28,6 +28,15 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - uses: actions/cache@v4
+        with:
+          path: public/audio/listening/*.wav
+          key: listening-audio-v1-${{ hashFiles('src/listening.js', 'scripts/listening-audio.mjs') }}
+          restore-keys: listening-audio-v1-
+      - name: Prepare OpenAI listening audio
+        run: npm run audio:generate
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       - run: npm run build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
