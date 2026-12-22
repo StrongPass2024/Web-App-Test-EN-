@@ -1,3 +1,5 @@
+import { advancedGrammar } from './advancedGrammar.js'
+
 export const grammar = [
   {
     id: 'g-be',
@@ -1250,4 +1252,5 @@ export const grammar = [
       },
     ],
   },
+  ...advancedGrammar,
 ]

@@ -2,6 +2,8 @@ import React, { useState } from 'react'
 import { View } from 'react-native'
 import { ArrowRight, Check, RotateCcw } from 'lucide-react-native'
 import { Achievement, Reveal } from './Motion'
+import DeckFilters, { filterDeck } from './DeckFilters'
+import { course } from './curriculum'
 import { grammar } from './grammar'
 import { shuffle } from './practice'
 import { Bar, Btn, Card, Heading, Muted, Row, Txt, useStudy } from './ui'
@@ -13,8 +15,12 @@ function makeRound(lesson) {
   return { lesson, words, ids }
 }
 export default function SentenceBuilder() {
-  const { p, t, state, go } = useStudy()
-  const [deck, setDeck] = useState(() => shuffle(grammar).map(makeRound))
+  const { p, t, state, go, activity } = useStudy()
+  const inProgress = Object.keys(state.learning).reverse().find(id => !state.learning[id].completed)
+  const current = course.find(l => l.id === inProgress)
+  const [filters, setFilters] = useState({ level: state.level || current?.level || grammar.find(l => !state.learning[l.id]?.completed)?.level || 'A1', topic: '' })
+  const rounds = selection => shuffle(filterDeck(grammar, selection)).map(makeRound)
+  const [deck, setDeck] = useState(() => rounds(filters))
   const [index, setIndex] = useState(0),
     [chosen, setChosen] = useState([]),
     [feedback, setFeedback] = useState('')
@@ -37,6 +43,12 @@ export default function SentenceBuilder() {
           'Tap the words in sentence order. Tap a word in your answer to remove it.',
         )}
       />
+      <DeckFilters lessons={grammar} value={filters} onChange={selection => {
+        setFilters(selection)
+        setDeck(rounds(selection))
+        setIndex(0)
+        choose([])
+      }} />
       {round ? (
         <Card>
           <Muted>
@@ -85,7 +97,7 @@ export default function SentenceBuilder() {
                     : t('ລອງກວດລຳດັບຄຳອີກຄັ້ງ', 'Check the word order and try again.')}
                 </Txt>
                 <Muted>
-                  {state.notesLang === 'th' ? round.lesson.th : t(...round.lesson.intro)}
+                  {t(...round.lesson.intro)}
                 </Muted>
               </View>
             </Reveal>
@@ -101,13 +113,11 @@ export default function SentenceBuilder() {
                   primary
                   icon={Check}
                   disabled={chosen.length !== round.words.length}
-                  onPress={() =>
-                    setFeedback(
-                      chosen.every((id, i) => round.words[id] === round.words[i])
-                        ? 'correct'
-                        : 'retry',
-                    )
-                  }
+                  onPress={() => {
+                    const correct = chosen.every((id, i) => round.words[id] === round.words[i])
+                    if (!feedback) activity('Grammar', Number(correct))
+                    setFeedback(correct ? 'correct' : 'retry')
+                  }}
                 >
                   {t('ກວດຄຳຕອບ', 'Check sentence')}
                 </Btn>
@@ -132,7 +142,7 @@ export default function SentenceBuilder() {
           <Btn
             primary
             onPress={() => {
-              setDeck(shuffle(grammar).map(makeRound))
+              setDeck(rounds(filters))
               setIndex(0)
               choose([])
             }}

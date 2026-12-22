@@ -10,6 +10,7 @@ import {
 } from 'expo-audio'
 import { Headphones, Mic, Play, Square, Volume2 } from 'lucide-react-native'
 import { Reveal, VoiceActivity } from './Motion'
+import { wordsOf, compareSpeech, recognize, pronunciation } from './speechPractice'
 import { course } from './curriculum'
 import { audioEntry, speakingAudioId } from './audioCatalog'
 import { audioUrl, useAudioManifest } from './useAudioManifest'
@@ -60,7 +61,7 @@ export default function Speaking({ id }) {
           <Muted>
             {t(...l.title)} · {idx + 1}/{l.examples.length}
           </Muted>
-          <Voice key={l.id + idx} ex={l.examples[idx]} entry={audioEntry(manifest, speakingAudioId(l.id, idx), l.examples[idx].text)} />
+          <Voice phraseId={l.id + '-' + idx} key={l.id + idx} ex={l.examples[idx]} entry={audioEntry(manifest, speakingAudioId(l.id, idx), l.examples[idx].text)} />
           <Row>
             <Btn disabled={idx === 0} onPress={() => setIdx(idx - 1)}>
               {t('ກ່ອນໜ້າ', 'Previous')}
@@ -74,13 +75,18 @@ export default function Speaking({ id }) {
     </>
   )
 }
-function Voice({ ex, entry }) {
-  const { t, state, p } = useStudy(),
+function Voice({ phraseId, ex, entry }) {
+  const { t, state, p, activity, persist } = useStudy(),
     [phase, setPhase] = useState('idle'),
     [note, setNote] = useState(''),
     [clip, setClip] = useState(''),
     [words, setWords] = useState(false),
     [voices, setVoices] = useState([])
+  const [heard, setHeard] = useState('')
+  const [unavailable, setUnavailable] = useState(false)
+  const cancelRecognition = useRef(null)
+  const Engine = Platform.OS === 'web' && (window.SpeechRecognition || window.webkitSpeechRecognition)
+  const matches = compareSpeech(ex.text, heard)
   const player = useAudioPlayer(null),
     recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY)
   const active = useRef(true),
@@ -94,9 +100,10 @@ function Voice({ ex, entry }) {
     canRecord =
       Platform.OS !== 'web' ||
       (!!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined')
-  const hasModelAudio = Platform.OS === 'web' && !!entry
+  const selectedVoice = voices.find(v => v.identifier === state.voice && /^en\b/i.test(v.language))
+  const hasModelAudio = Platform.OS === 'web' && !!entry && !selectedVoice
   const lao = voices.find((v) => /^lo\b/i.test(v.language)),
-    busy = ['waiting', 'recording', 'saving'].includes(phase)
+    busy = ['waiting', 'recording', 'saving', 'recognizing'].includes(phase)
   const revoke = () => {
     if (Platform.OS === 'web' && url.current?.startsWith('blob:')) URL.revokeObjectURL(url.current)
     url.current = null
@@ -109,6 +116,30 @@ function Voice({ ex, entry }) {
     }
     Speech.stop().catch(() => {})
     player.pause()
+  }
+  function cancelCheck() {
+    cancelRecognition.current?.()
+    cancelRecognition.current = null
+    if (active.current) setPhase('idle')
+  }
+  function checkSpeech() {
+    if (busy || !Engine) return
+    silence()
+    setNote('')
+    setHeard('')
+    setUnavailable(false)
+    setPhase('recognizing')
+    cancelRecognition.current = recognize(Engine, transcript => {
+      cancelRecognition.current = null
+      setHeard(transcript)
+      setPhase('idle')
+      const result = compareSpeech(ex.text, transcript)
+      activity('Speaking', result.filter(v => v.matched).length, result.length)
+    }, () => {
+      cancelRecognition.current = null
+      setUnavailable(true)
+      setPhase('idle')
+    })
   }
   async function stop() {
     if (!recording.current) return
@@ -123,6 +154,9 @@ function Voice({ ex, entry }) {
         revoke()
         url.current = uri
         setClip(uri)
+        state.spoken[phraseId] = true
+        persist('spoken')
+        activity()
       } else if (Platform.OS === 'web' && uri?.startsWith('blob:')) URL.revokeObjectURL(uri)
     } catch {
       if (active.current) setNote(t('ອັດສຽງບໍ່ສຳເລັດ', 'Recording failed. Try another take.'))
@@ -141,12 +175,14 @@ function Voice({ ex, entry }) {
     const sub = AppState.addEventListener('change', (s) => {
       if (s !== 'active') {
         silence()
+        if (cancelRecognition.current) cancelCheck()
         setPhase((current) => (current === 'speaking' ? 'idle' : current))
         stop()
       }
     })
     return () => {
       active.current = false
+      cancelCheck()
       clearTimeout(timer.current)
       sub.remove()
       generation.current++
@@ -188,7 +224,7 @@ function Voice({ ex, entry }) {
       }
     }
   }
-  async function speak(text, rate, voice, useModel = false) {
+  async function speak(text, rate, voice = selectedVoice, useModel = false) {
     silence()
     const token = generation.current
     setNote('')
@@ -236,6 +272,7 @@ function Voice({ ex, entry }) {
           {ex.text}
         </Txt>
       </Reveal>
+      <Txt color={p.brand}>IPA · {pronunciation(ex.text)}</Txt>
       <Muted>{hasModelAudio
         ? t('ສຽງປະໂຫຍກສ້າງໂດຍ AI ຈາກ OpenAI', 'Phrase voice: AI-generated by OpenAI')
         : t('ສຽງຈາກອຸປະກອນ', 'Device voice')}</Muted>
@@ -262,9 +299,9 @@ function Voice({ ex, entry }) {
         <>
           <Muted>{t('ຝຶກແຍກຄຳ: ສຽງຈາກອຸປະກອນ', 'Word practice: device voice')}</Muted>
           <Row>
-            {[...new Set(ex.text.match(/[A-Za-z]+(?:['’-][A-Za-z]+)*/g) || [])].map((w) => (
+            {[...new Set(wordsOf(ex.text))].map((w) => (
               <Btn disabled={busy || !canSpeak} key={w} onPress={() => speak(w, 0.75)}>
-                {w}
+                {w} {pronunciation(w)}
               </Btn>
             ))}
           </Row>
@@ -281,6 +318,22 @@ function Voice({ ex, entry }) {
           {state.lang === 'lo' && !local ? ' (EN)' : ''}
         </Btn>
       </View>
+      {!!Engine && <Row>
+        {phase === 'recognizing'
+          ? <Btn icon={Square} onPress={cancelCheck}>{t('ກຳລັງຟັງ… ຍົກເລີກ', 'Listening… Cancel')}</Btn>
+          : <Btn icon={Mic} disabled={busy} onPress={checkSpeech}>{t('ກວດຄຳທີ່ເວົ້າ', 'Check my speech')}</Btn>}
+      </Row>}
+      {!!Engine && <Muted>{t('ບຣາວເຊີອາດສົ່ງສຽງໄປປະມວນຜົນອອນລາຍ. ກວດສະເພາະຄຳທີ່ໄດ້ຍິນ.', 'Your browser may process speech online. Feedback compares recognised words only.')}</Muted>}
+      {(!Engine || unavailable) && <Muted accessibilityLiveRegion="polite">{unavailable
+        ? t('ຈັບຄຳເວົ້າບໍ່ໄດ້. ກວດໄມ ຫຼື ລອງອັດສຽງ.', 'No speech recognised. Check your microphone or try recording.')
+        : t('ບໍ່ຮອງຮັບການຈັບຄຳເວົ້າ. ລອງອັດສຽງແລ້ວຟັງທຽບ.', 'Speech recognition unavailable. Record and compare instead.')}</Muted>}
+      {!!heard && <>
+        <Muted accessibilityLiveRegion="polite">{t('ໄດ້ຍິນ', 'Heard')} · {heard}</Muted>
+        <Txt bold>{t('✓ ກົງກັນ   ↻ ຝຶກອີກ', '✓ Matched   ↻ Practise again')} · {matches.filter(v => v.matched).length}/{matches.length}</Txt>
+        <Row>{matches.map(({ word, matched }, i) => <View key={i} style={{
+          paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, backgroundColor: matched ? '#d5efe5' : '#ffebbc',
+        }}><Txt bold color={matched ? '#21523d' : '#784111'}>{matched ? '✓ ' : '↻ '}{word}</Txt></View>)}</Row>
+      </>}
       <Muted>
         {t(
           'ອັດໄດ້ສູງສຸດ 30 ວິນາທີ. ລອງຟັງທຽບຄຳທີ່ເນັ້ນສຽງ.',

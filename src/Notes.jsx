@@ -5,7 +5,7 @@ import {
   ArrowLeft, ArrowUpRight, BookA, BookOpen, Check, CheckCheck, ChevronRight,
   ListChecks, NotebookPen, Pin, Plus, RotateCcw, Search, Tag, Trash2, X,
 } from 'lucide-react-native'
-import { Btn, Card, Heading, Muted, Row, Txt, useStudy } from './ui'
+import { font, Btn, Card, Heading, Muted, Row, Txt, useStudy } from './ui'
 import { course } from './curriculum'
 import { blankNote, hasContent, noteTags, removeFromTrash, updateNotebook, visibleNotes } from './notebook'
 import NoteArt from './NoteArt'
@@ -24,7 +24,7 @@ const colors = [
 ]
 
 function Field({ inputRef, label, style, ...props }) {
-  const { p, state } = useStudy()
+  const { p } = useStudy()
   return (
     <TextInput
       ref={inputRef}
@@ -34,7 +34,7 @@ function Field({ inputRef, label, style, ...props }) {
       selectionColor={p.brand}
       style={[{
         color: p.ink, fontSize: 16, padding: 0, minWidth: 0,
-        fontFamily: state.lang === 'lo' ? 'Folio' : undefined,
+        fontFamily: font(),
       }, style]}
       {...props}
     />
@@ -107,7 +107,7 @@ export function LessonNote({ lesson }) {
     <>
       <View className="flex-row flex-wrap items-center justify-between gap-2">
         <View style={{ flexGrow: 1, flexBasis: 260 }}>
-          <Heading title={t(...lesson.title)} sub={lesson.level + ' · ' + lesson.minutes + ' min'} />
+          <Heading title={t(...lesson.title)} sub={lesson.level + ' · ' + lesson.minutes + t(' ນາທີ', ' min')} />
         </View>
         <Btn icon={NotebookPen} selected={open} onPress={() => setOpen(!open)}>
           {open ? t('ປິດບັນທຶກ', 'Close note') : linked ? t('ບັນທຶກຂອງຂ້ອຍ', 'My note') : t('ຈົດບັນທຶກ', 'Take a note')}
@@ -359,7 +359,7 @@ function Editor({ note, change, move, purge, titleRef, split }) {
         <Field inputRef={titleRef} label={t('ຊື່ບັນທຶກ', 'Note title')} value={note.title}
           editable={!readOnly} onChangeText={title => change({ title })}
           style={{ fontSize: split ? 28 : 23, fontWeight: '700', minHeight: 42,
-            fontFamily: state.lang === 'lo' ? 'FolioBold' : undefined }} />
+            fontFamily: font(true) }} />
         <View className="flex-row items-center gap-2 pb-3" style={{ borderBottomWidth: 1, borderColor: p.line }}>
           <Tag size={16} color={p.dim} />
           <Field label={t('ເພີ່ມແທັກ ເຊັ່ນ #ຄຳສັບ #A2', 'Add tags, e.g. #verbs #A2')}

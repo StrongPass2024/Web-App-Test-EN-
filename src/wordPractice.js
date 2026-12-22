@@ -1,12 +1,9 @@
 import { shuffle } from './practice.js'
+import { studyDay } from './progress.js'
+export { studyDay }
 
 export const wordCount = 7298
 const intervals = [1, 3, 7, 14, 30, 60]
-
-// Use local calendar days so an evening session can be reviewed next morning.
-export function studyDay(now = new Date()) {
-  return Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000
-}
 
 export function wordStats(records, day = studyDay()) {
   const all = Object.values(records)

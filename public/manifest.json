@@ -1,0 +1,14 @@
+{
+  "name": "Folio Study Club",
+  "short_name": "Folio",
+  "description": "English practice from A1 to C2",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#5147cb",
+  "background_color": "#f7f7fc",
+  "icons": [
+    { "src": "folio-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "folio-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any maskable" }
+  ]
+}

@@ -4,8 +4,8 @@ import { transferItems } from './transferItems.js'
 import { readings } from './reading.js'
 export const course = [...grammar, ...lessons, ...readings]
 export const grammarBank = grammar.flatMap((unit) =>
-  unit.checks.map((q, i) => ({
-    id: unit.id + '-' + i,
+  (unit.transfer ? [...unit.checks, unit.transfer] : unit.checks).map((q, i) => ({
+    id: unit.id + '-' + (q === unit.transfer ? 'exam' : i),
     lessonId: unit.id,
     skill: 'Grammar',
     type: 'single',
@@ -36,7 +36,7 @@ for (const [slug, prompt, choices, explanation, th] of transferItems) {
     th,
   })
 }
-export const mocks = ['A1', 'A2', 'B1', 'B2'].map((level) => ({
+export const mocks = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].map((level) => ({
   id: 'mock-' + level,
   title: 'ຝຶກໄວຍາກອນ ' + level,
   en: level + ' Grammar checkpoint',
@@ -53,5 +53,5 @@ export function missedQuestions(results) {
   const latest = new Map()
   for (const result of results)
     for (const row of result.rows) if (!latest.has(row.q.id)) latest.set(row.q.id, row)
-  return [...latest.values()].filter((row) => !row.ok)
+  return [...latest.values()].filter((row) => row.q.type !== 'writing' && !row.ok)
 }

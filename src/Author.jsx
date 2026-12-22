@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import DataBackup, { ExportTest } from './DataBackup'
 import { Reveal } from './Motion'
 import { randomUUID } from 'expo-crypto'
 import { Btn, Card, Heading, Input, LinkRow, Muted, Row, Txt, useStudy } from './ui'
@@ -9,7 +10,7 @@ const lines = (s) =>
     .map((x) => x.trim())
     .filter(Boolean)
 export default function Author() {
-  const { state, title, t } = useStudy(),
+  const { state, title, t, skillName } = useStudy(),
     [editor, setEditor] = useState(null),
     [search, setSearch] = useState(''),
     [tab, setTab] = useState('sets')
@@ -39,6 +40,7 @@ export default function Author() {
         </Btn>
         <Btn onPress={() => setEditor({ kind: 's' })}>{t('ສ້າງຊຸດຝຶກ', 'Build test')}</Btn>
       </Row>
+      <DataBackup testsOnly />
       <Card>
         <Input label={t('ຄົ້ນຫາ', 'Search')} value={search} onChangeText={setSearch} />
         <Row>
@@ -56,12 +58,11 @@ export default function Author() {
             .toLowerCase()
             .includes(search.toLowerCase()),
         )
-        .map((v, i) => (
+        .map(v => (
           <LinkRow
-            order={i}
             key={v.id}
             title={qview ? v.prompt : title(v)}
-            detail={v.level + ' · ' + v.skill}
+            detail={v.level + ' · ' + skillName(v.skill)}
             onPress={() => setEditor({ kind: qview ? 'q' : 's', item: v })}
           />
         ))}
@@ -69,7 +70,7 @@ export default function Author() {
   )
 }
 function Question({ item, close }) {
-  const { state, t, save, setMeta, explanation } = useStudy()
+  const { state, t, save, setMeta, explanation, skillName } = useStudy()
   const [d, set] = useState(() => ({
       skill: 'Grammar',
       level: 'A1',
@@ -139,7 +140,7 @@ function Question({ item, close }) {
           <Row key={k}>
             {values.map((v) => (
               <Btn key={v} selected={d[k] === v} onPress={() => put(k, v)}>
-                {v}
+                {k === 'skill' ? skillName(v) : k === 'type' ? t({ single: 'ເລືອກໜຶ່ງຂໍ້', multiple: 'ເລືອກຫຼາຍຂໍ້', fill: 'ຕື່ມຄຳ' }[v], v) : v}
               </Btn>
             ))}
           </Row>
@@ -218,6 +219,7 @@ function SetForm({ item, close }) {
   return (
     <>
       <Heading title={t('ສ້າງຊຸດຝຶກ', 'Test editor')} />
+      {item && <ExportTest item={item} />}
       <Card>
         {[
           ['title', t('ຊື່ຊຸດຝຶກ', 'Test title')],

@@ -3,6 +3,7 @@ import { Linking, Pressable, View } from 'react-native'
 import { Bookmark, BookmarkCheck, ChevronDown, ChevronUp, Headphones, ListChecks, Pencil } from 'lucide-react-native'
 import * as Speech from 'expo-speech'
 import { Bar, Btn, Card, Heading, Input, Muted, Row, Txt, useStudy } from './ui'
+import { wordGoal } from './progress'
 import { levels } from './practice'
 import { loadWords } from './wordData'
 import { choicesFor, markWord, practiceDeck, selectWords, spellingMatches, wordStats } from './wordPractice'
@@ -81,7 +82,7 @@ function Entry({ word: w }) {
 }
 
 function Round({ session, close }) {
-  const { state, t, p, save } = useStudy()
+  const { state, t, p, save, activity } = useStudy()
   const [index, setIndex] = useState(0)
   const [value, setValue] = useState('')
   const [result, setResult] = useState(null)
@@ -104,6 +105,7 @@ function Round({ session, close }) {
     setResult(correct)
     if (!correct) setMissed([...missed, w])
     state.words[w.id] = markWord(state.words[w.id], correct)
+    activity('Vocabulary', Number(correct), 1, true)
     save('words')
   }
   return <Card>
@@ -179,10 +181,10 @@ export default function Words() {
     <Heading title={t('ຄັງຄຳສັບ', 'Word bank')} sub={t('ແຕະຄຳເພື່ອຟັງສຽງ ເບິ່ງຕົວຢ່າງ ຫຼື ບັນທຶກ.', 'Open a word for examples, pronunciation and bookmarks.')} />
     <Card>
       <Row>
-        <Txt size={20} bold color={p.brand}>{stats.today} / 10</Txt>
+        <Txt size={20} bold color={p.brand}>{stats.today} / {wordGoal}</Txt>
         <Muted>{t('ເປົ້າໝາຍຄຳສັບມື້ນີ້', 'Daily word goal')}</Muted>
       </Row>
-      <Bar value={Math.min(stats.today, 10)} total={10} />
+      <Bar value={Math.min(stats.today, wordGoal)} total={wordGoal} />
       <Input label={t('ຄົ້ນຫາຄຳ ຫຼື ວະລີ', 'Find a word or phrase')} value={filters.query}
         autoCapitalize="none" onChangeText={query => update({ query })} />
       <Row>{['', ...levels].map(level => <Btn key={level} selected={level === filters.level}

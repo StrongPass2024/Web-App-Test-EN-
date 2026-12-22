@@ -3,16 +3,20 @@ import { View } from 'react-native'
 import { BookOpen, Check, Clock3, Flag, NotebookPen, Timer, Trophy } from 'lucide-react-native'
 import { Achievement, Reveal } from './Motion'
 import { course, grammarBank, missedQuestions, mocks } from './curriculum'
+import Progress from './Progress'
+import DataBackup from './DataBackup'
+import WritingReview from './WritingReview'
+import { writingBank, writingSets } from './writing'
 import { readingBank, readingSets } from './reading'
 import { hasAnswer, isCorrect, levels, skills } from './practice'
 import { Bar, Btn, Card, Heading, Input, LinkRow, Muted, Row, Txt, useStudy } from './ui'
 export function TestLibrary() {
-  const { t, go, state, title, begin, attempts } = useStudy(),
+  const { t, go, state, title, begin, attempts, skillName } = useStudy(),
     [lev, setLev] = useState(''),
     [skill, setSkill] = useState(''),
     [pick, setPick] = useState(null)
-  const bank = [...state.catalog.questions, ...grammarBank, ...readingBank],
-    all = [...mocks, ...readingSets, ...state.catalog.sets]
+  const bank = [...state.catalog.questions, ...grammarBank, ...readingBank, ...writingBank],
+    all = [...mocks, ...readingSets, ...writingSets, ...state.catalog.sets]
   const questions = new Map(bank.map(q => [q.id, q]))
   const sets = all.filter((s) =>
     s.ids.some(id => {
@@ -45,8 +49,8 @@ export function TestLibrary() {
               {title(pick)}
             </Txt>
             <Muted>
-              {pick.ids.length} {t('ຂໍ້', 'questions')} · {pick.minutes} min ·{' '}
-              {t('ເກນຜ່ານ', 'Pass mark')} {pick.pass}%
+              {pick.ids.length} {t('ຂໍ້', 'questions')} · {pick.minutes} {t('ນາທີ', 'min')} ·{' '}
+              {pick.skill === 'Writing' ? t('ກວດດ້ວຍຕົນເອງຫຼັງສົ່ງ', 'Self-assessed after submission') : t('ເກນຜ່ານ', 'Pass mark') + ' ' + pick.pass + '%'}
             </Muted>
             {!!pick.limit && (
               <Muted>
@@ -86,9 +90,9 @@ export function TestLibrary() {
               ))}
             </Row>
             <Row>
-              {['', ...skills].map((n) => (
+              {['', ...skills, 'Writing'].map((n) => (
                 <Btn key={n} selected={skill === n} onPress={() => setSkill(n)}>
-                  {n || t('ທຸກທັກສະ', 'All skills')}
+                  {n ? skillName(n) : t('ທຸກທັກສະ', 'All skills')}
                 </Btn>
               ))}
             </Row>
@@ -110,7 +114,7 @@ export function TestLibrary() {
                 t('ຂໍ້', 'questions') +
                 ' · ' +
                 s.minutes +
-                ' min'
+                t(' ນາທີ', ' min')
               }
               onPress={() => setPick(s)}
             />
@@ -121,6 +125,7 @@ export function TestLibrary() {
   )
 }
 function Options({ q, value, change, disabled, t }) {
+  if (q.type === 'writing') return <Input multiline label={t('ຂຽນຄຳຕອບ', 'Write your response')} value={value || ''} onChangeText={change} />
   if (q.type === 'fill')
     return (
       <Input
@@ -152,7 +157,7 @@ function Options({ q, value, change, disabled, t }) {
   )
 }
 export function Exam() {
-  const { state, go, t, title, save, finish, checkDeadline } = useStudy(),
+  const { state, go, t, title, save, finish, checkDeadline, activity } = useStudy(),
     [now, setNow] = useState(Date.now),
     [confirm, setConfirm] = useState(false)
   useEffect(() => {
@@ -236,6 +241,7 @@ export function Exam() {
               t={t}
               change={(v) =>
                 current(() => {
+                  activity()
                   a.answers[q.id] = v
                   save('session')
                 })
@@ -277,12 +283,23 @@ export function Exam() {
   )
 }
 export function Journal({ id }) {
-  const { t, title, state, completed, go, explanation } = useStudy(),
+  const { t, title, state, completed, go, explanation, skillName } = useStudy(),
     [wrong, setWrong] = useState(false)
   const r = state.session.results.find((x) => x.id === id)
   if (id && !r)
     return <LinkRow title={t('ເບິ່ງຜົນສອບ', 'View results')} onPress={() => go('history')} />
   if (r) {
+    if (r.rows[0].q.type === 'writing') return <>
+      <Heading title={title(r)} sub={t('ກວດວຽກຂຽນດ້ວຍຕົນເອງ', 'Self-assessment · no automatic grade')} />
+      {r.timedOut && <Muted>{t('ສົ່ງເມື່ອໝົດເວລາ', 'Submitted when time expired')}</Muted>}
+      {r.rows.map(({ q, value }) => <Card key={q.id}>
+        <Muted>{q.passage}</Muted>
+        <Txt bold>{q.prompt}</Txt>
+        <Txt>{value || t('ບໍ່ໄດ້ຕອບ', 'Unanswered')}</Txt>
+        <WritingReview lessonId={q.lessonId} reviewId={r.id + '-' + q.id} value={value} />
+      </Card>)}
+      <Btn onPress={() => go('history')}>{t('ຜົນການຮຽນ', 'My progress')}</Btn>
+    </>
     const pct = Math.round((r.score * 100) / r.rows.length)
     return (
       <>
@@ -310,7 +327,7 @@ export function Journal({ id }) {
             const rows = r.rows.filter((v) => v.q.skill === skill)
             return rows.length ? (
               <Muted key={skill}>
-                {skill} · {rows.filter((v) => v.ok).length}/{rows.length}
+                {skillName(skill)} · {rows.filter((v) => v.ok).length}/{rows.length}
               </Muted>
             ) : null
           })}
@@ -336,7 +353,7 @@ export function Journal({ id }) {
               <Txt>
                 {t('ຄຳຕອບທີ່ຖືກ', 'Correct answer')} · {q.key.join(' / ')}
               </Txt>
-              <Muted>{state.notesLang === 'th' && q.th ? q.th : explanation(q)}</Muted>
+              <Muted>{explanation(q)}</Muted>
               {q.lessonId && (
                 <Btn onPress={() => go('lesson/' + q.lessonId)}>
                   {t('ທົບທວນບົດຮຽນ', 'Review lesson')}
@@ -357,6 +374,8 @@ export function Journal({ id }) {
         <Bar value={completed} total={course.length} />
         <Muted>{t('ບົດຮຽນທີ່ຈົບ', 'Lessons completed')}</Muted>
       </Card>
+      <Progress key={Object.keys(state.daily).length} />
+      <DataBackup />
       <Txt bold size={21}>
         {t('ຜົນສອບ', 'Exam history')}
       </Txt>
@@ -371,7 +390,7 @@ export function Journal({ id }) {
         <LinkRow
           key={r.id}
           title={title(r)}
-          detail={r.score + '/' + r.rows.length + ' · ' + new Date(r.at).toLocaleDateString()}
+          detail={(r.rows[0].q.type === 'writing' ? t('ຕອບແລ້ວ', 'Answered') + ' ' : '') + r.score + '/' + r.rows.length + ' · ' + new Date(r.at).toLocaleDateString()}
           onPress={() => go('result/' + r.id)}
         />
       ))}
@@ -389,7 +408,7 @@ export function Journal({ id }) {
   )
 }
 export function Mistakes() {
-  const { state, t, go, explanation } = useStudy(),
+  const { state, t, go, explanation, activity } = useStudy(),
     rows = missedQuestions(state.session.results),
     [index, setIndex] = useState(0),
     [value, setValue] = useState(''),
@@ -422,7 +441,7 @@ export function Mistakes() {
                   ? t('ຖືກຕ້ອງ', 'Correct')
                   : t('ຄຳຕອບທີ່ຖືກ', 'Correct answer') + ' · ' + q.key.join(' / ')}
               </Txt>
-              <Muted>{state.notesLang === 'th' && q.th ? q.th : explanation(q)}</Muted>
+              <Muted>{explanation(q)}</Muted>
               <Row>
                 <Btn
                   primary
@@ -442,7 +461,7 @@ export function Mistakes() {
               </Row>
             </Reveal>
           ) : (
-            <Btn primary disabled={!hasAnswer(value)} onPress={() => setChecked(true)}>
+            <Btn primary disabled={!hasAnswer(value)} onPress={() => { activity(q.skill, Number(isCorrect(q, value))); setChecked(true) }}>
               {t('ກວດຄຳຕອບ', 'Check answer')}
             </Btn>
           )}

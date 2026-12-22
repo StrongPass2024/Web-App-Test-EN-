@@ -1,6 +1,6 @@
 import React, { createContext, useContext } from 'react'
 import { useMotionValue, Reveal } from './Motion'
-import { Animated, Pressable, Text, TextInput, View } from 'react-native'
+import { Animated, Platform, Pressable, Text, TextInput, View } from 'react-native'
 import { ArrowRight, ChevronRight } from 'lucide-react-native'
 export const StudyContext = createContext(null)
 export const useStudy = () => useContext(StudyContext)
@@ -24,8 +24,11 @@ export const night = {
   tint: '#35304c',
   input: '#2b2b41',
 }
+export const font = (bold = false) => Platform.OS === 'web'
+  ? '"Noto Sans Lao", "Noto Sans Thai", Folio, sans-serif'
+  : bold ? 'FolioBold' : 'Folio'
 export function Txt({ children, size = 16, bold = false, color, style, ...rest }) {
-  const { p, state } = useStudy()
+  const { p } = useStudy()
   return (
     <Text
       {...rest}
@@ -33,7 +36,7 @@ export function Txt({ children, size = 16, bold = false, color, style, ...rest }
         {
           fontSize: size,
           lineHeight: Math.ceil(size * 1.52),
-          fontFamily: state.lang === 'lo' ? (bold ? 'FolioBold' : 'Folio') : undefined,
+          fontFamily: font(bold),
           color: color || p.ink,
           fontWeight: bold ? '700' : '400',
         },
@@ -131,7 +134,7 @@ export function Input({ label, ...props }) {
           borderWidth: 1,
           borderColor: p.line,
           borderRadius: 13,
-          fontFamily: 'Folio',
+          fontFamily: font(),
           fontSize: 16,
           padding: 12,
           minHeight: props.multiline ? 136 : 43,

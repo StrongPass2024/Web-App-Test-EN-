@@ -31,7 +31,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: public/audio/listening/*.wav
-          key: listening-audio-v1-${{ hashFiles('src/listening.js', 'src/audioCatalog.js', 'src/lessons.js', 'src/moreLessons.js', 'src/grammar.js', 'src/reading*.js', 'scripts/listening-audio.mjs') }}
+          key: listening-audio-v1-${{ hashFiles('src/listening.js', 'src/audioCatalog.js', 'src/lessons.js', 'src/moreLessons.js', 'src/grammar.js', 'src/advancedGrammar.js', 'src/reading*.js', 'scripts/listening-audio.mjs') }}
           restore-keys: listening-audio-v1-
       - name: Prepare audio with device voice fallback when no API key is available
         run: npm run audio:generate -- --allow-device-voice

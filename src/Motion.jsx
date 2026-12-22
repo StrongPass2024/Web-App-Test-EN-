@@ -52,8 +52,8 @@ export function useMotionValue(
   return value
 }
 
-export function Reveal({ children, replay, delay, kind = 'rise', style }) {
-  const v = useMotionValue(1, { from: 0, replay, delay })
+export function Reveal({ children, replay, delay, kind = 'rise', style, immediate = false }) {
+  const v = useMotionValue(1, { from: immediate ? 1 : 0, replay, delay })
   const range = (a, b) => v.interpolate({ inputRange: [0, 1], outputRange: [a, b] })
   const transform =
     kind === 'pop'

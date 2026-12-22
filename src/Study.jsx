@@ -24,6 +24,8 @@ import { listeningLessons } from './listening'
 import { wordStats, wordCount } from './wordPractice'
 import { Bar, Btn, Card, Heading, Input, LinkRow, Muted, Row, Txt, useStudy } from './ui'
 import { Achievement, FlipSurface, Reveal } from './Motion'
+import WritingReview from './WritingReview'
+import DeckFilters, { filterDeck } from './DeckFilters'
 import BookArt from './BookArt'
 import { LessonNote } from './Notes'
 const spaces = [
@@ -35,7 +37,8 @@ export function Dashboard() {
   const { state, t, go, p, completed } = useStudy(),
     large = useWindowDimensions().width >= 730
   const next =
-    course.find((l) => state.learning[l.id] && !state.learning[l.id].completed) ||
+    course.find(l => state.learning[l.id] && !state.learning[l.id].completed && (!state.level || l.level === state.level)) ||
+    course.find(l => l.level === state.level && !state.learning[l.id]?.completed) ||
     course.find((l) => !state.learning[l.id]?.completed) ||
     course[0]
   const recent = state.session.results[0]
@@ -77,7 +80,7 @@ export function Dashboard() {
               </Txt>
             </View>
             <Txt size={13} color="#ede8ff">
-              {next.level} · {next.minutes} min
+              {next.level} · {next.minutes} {t('ນາທີ', 'min')}
             </Txt>
           </Row>
           <Txt
@@ -86,7 +89,7 @@ export function Dashboard() {
             bold
             style={{ lineHeight: large ? 57 : 44, letterSpacing: -1.2 }}
           >
-            {next.title[1]}
+            {t(...next.title)}
           </Txt>
           <Txt size={15} color="#eeeaff" style={{ maxWidth: 570 }}>
             {next.form || t(...next.intro)}
@@ -108,6 +111,9 @@ export function Dashboard() {
           <BookArt height={large ? 210 : 144} />
         </Reveal>
       </View>
+      <LinkRow icon={GraduationCap} title={t('ທົດສອບວັດລະດັບ', 'Placement test')}
+        detail={'12 ' + t('ຂໍ້', 'questions') + ' · CEFR A1–C2' + (state.level ? ' · ' + t('ລະດັບຂອງເຈົ້າ', 'Your level') + ' ' + state.level : '')}
+        onPress={() => go('placement')} />
       {state.session.active && (
         <LinkRow
           icon={Timer}
@@ -155,7 +161,7 @@ export function Dashboard() {
                 <Txt color={ink} size={13}>
                   {
                     [
-                      t('24 ບົດ · A1 ຫາ B2', '24 lessons · A1 to B2'),
+                      course.filter(l => l.track === 'grammar').length + t(' ບົດ · A1 ຫາ C2', ' lessons · A1 to C2'),
                       t('ຈັບເວລາ ແລະ ເບິ່ງຄຳຕອບ', 'Timed sets with answer review'),
                       t('ຝຶກຄືນຈາກຜົນສອບ', 'Retry questions from your results'),
                     ][i]
@@ -194,7 +200,7 @@ export function Dashboard() {
           </Row>
           {recent && (
             <Muted>
-              {t('ຄະແນນຫຼ້າສຸດ', 'Latest score')} · {recent.score}/{recent.rows.length}
+              {recent.rows[0].q.type === 'writing' ? t('ຕອບແລ້ວ', 'Writing responses') : t('ຄະແນນຫຼ້າສຸດ', 'Latest score')} · {recent.score}/{recent.rows.length}
             </Muted>
           )}
         </Card>
@@ -267,10 +273,10 @@ export function Directory({ page, id }) {
       {list.map((l, i) => (
         <LinkRow
           key={l.id}
-          order={i}
+          order={isGrammar ? undefined : i}
           title={t(...l.title)}
           detail={
-            l.level + ' · ' + l.minutes + ' min' + (state.learning[l.id]?.completed ? ' · ✓' : '') +
+            l.level + ' · ' + l.minutes + ' ' + t('ນາທີ', 'min') + (state.learning[l.id]?.completed ? ' · ✓' : '') +
             (state.drafts[l.id]?.trim() ? t(' · ມີຮ່າງ', ' · Draft') : '')
           }
           icon={l.track === 'grammar' ? GraduationCap : BookOpen}
@@ -281,7 +287,7 @@ export function Directory({ page, id }) {
   )
 }
 function Writing({ lesson }) {
-  const { state, save, t } = useStudy()
+  const { state, save, t, persist, activity } = useStudy()
   const value = state.drafts[lesson.id] || ''
   const count = value.match(/[A-Za-z]+(?:['’-][A-Za-z]+)*/g)?.length || 0
   return <Card>
@@ -290,13 +296,19 @@ function Writing({ lesson }) {
     <Input multiline label={t('ຂຽນເປັນພາສາອັງກິດ', 'Write in English')} value={value}
       onChangeText={text => {
         state.drafts[lesson.id] = text
+        if (text.trim() && (!state.rubrics[lesson.id] || state.rubrics[lesson.id].length)) {
+          state.rubrics[lesson.id] = []
+          persist('rubrics')
+        }
+        if (text.trim()) activity()
         save('drafts')
       }} />
     <Muted>{count} {t('ຄຳ', 'words')}{!state.storageIssue && t(' · ບັນທຶກໃນອຸປະກອນອັດຕະໂນມັດ', ' · Autosaved on this device')}</Muted>
+    <WritingReview lessonId={lesson.id} value={value} />
   </Card>
 }
 export function Lesson({ id }) {
-  const { state, p, t, go, save } = useStudy(),
+  const { state, p, t, go, save, activity, setLanguage } = useStudy(),
     l = course.find((x) => x.id === id),
     [choice, setChoice] = useState(null)
   useEffect(() => {
@@ -309,8 +321,7 @@ export function Lesson({ id }) {
   const entry = state.learning[id] || {},
     stage = entry.stage || 'read',
     idx = entry.index || 0,
-    q = l.checks[idx] || l.checks[0],
-    thai = state.notesLang === 'th' && l.th
+    q = l.checks[idx] || l.checks[0]
   const step = (stage, index = 0) => {
     state.learning[id] = { stage, index, completed: !!entry.completed || stage === 'done' }
     setChoice(null)
@@ -326,28 +337,10 @@ export function Lesson({ id }) {
         <Btn icon={BookOpen} onPress={() => go('path/reading')}>{t('ທຸກເລື່ອງ', 'All texts')}</Btn>
         <Btn icon={Headphones} onPress={() => go('listen/' + id)}>{t('ຟັງເລື່ອງນີ້', 'Listen to this text')}</Btn>
       </Row>}
-      {l.th && (
-        <Row>
-          <Btn
-            selected={!thai}
-            onPress={() => {
-              state.notesLang = 'auto'
-              save('notesLang')
-            }}
-          >
-            {t('ອະທິບາຍລາວ', 'English notes')}
-          </Btn>
-          <Btn
-            selected={!!thai}
-            onPress={() => {
-              state.notesLang = 'th'
-              save('notesLang')
-            }}
-          >
-            คำอธิบายไทย
-          </Btn>
-        </Row>
-      )}
+      {(l.passage || l.track === 'grammar') && <Row>
+        <Btn selected={state.lang === 'lo'} onPress={() => setLanguage('lo')}>ຄຳອະທິບາຍລາວ</Btn>
+        <Btn selected={state.lang === 'en'} onPress={() => setLanguage('en')}>English notes</Btn>
+      </Row>}
       {stage === 'read' ? (
         <>
           <Card>
@@ -361,17 +354,17 @@ export function Lesson({ id }) {
                 </Txt>
               </View>
             )}
-            <Txt>{l.passage || (thai ? l.th : t(...l.intro))}</Txt>
-            {l.passage && thai && <Muted>{l.th}</Muted>}
+            <Txt>{l.passage || t(...l.intro)}</Txt>
+            {l.passage && <Muted>{t('ອ່ານເລື່ອງ ສັງເກດຄຳສັບໃນຕົວຢ່າງ ແລ້ວຕອບຄຳຖາມ ແລະ ຝຶກຂຽນດ້ວຍຄຳຂອງເຈົ້າເອງ.', 'Notice the words in the examples, answer the questions and write a response in your own words.')}</Muted>}
           </Card>
           <Card>
             <Txt bold size={20}>
-              {t('ຕົວຢ່າງ', 'Worked examples')}
+              {t('ຄຳອະທິບາຍ ແລະ ຕົວຢ່າງ', 'Explanations and examples')}
             </Txt>
             {l.examples.map((ex, i) => (
               <View key={ex.text} className="gap-1 py-2">
                 <Txt bold>{ex.text}</Txt>
-                <Muted>{thai ? l.checks[l.passage ? i + 1 : i].th : t(...ex.note)}</Muted>
+                <Muted>{t(...ex.note)}</Muted>
               </View>
             ))}
             {l.contrast && (
@@ -415,7 +408,10 @@ export function Lesson({ id }) {
               key={opt}
               selected={choice === i}
               disabled={choice === q.answer}
-              onPress={() => setChoice(i)}
+              onPress={() => {
+                if (choice === null) activity(l.track === 'grammar' ? 'Grammar' : idx === 0 ? 'Reading' : 'Vocabulary', Number(i === q.answer))
+                setChoice(i)
+              }}
             >
               {opt}
             </Btn>
@@ -426,7 +422,7 @@ export function Lesson({ id }) {
                 <Txt bold color={p.brand}>
                   {choice === q.answer ? t('ຖືກຕ້ອງ', 'Correct') : t('ລອງອີກຄັ້ງ', 'Try again')}
                 </Txt>
-                <Txt>{thai ? q.th : t(...q.why)}</Txt>
+                <Txt>{t(...q.why)}</Txt>
               </View>
             </Reveal>
           )}
@@ -468,10 +464,12 @@ export function Lesson({ id }) {
   )
 }
 export function Flashcards({ id }) {
-  const { t, p, go } = useStudy()
-  const deck = () =>
+  const { t, p, activity } = useStudy()
+  const lesson = course.find(l => l.id === id)
+  const [filters, setFilters] = useState({ level: lesson?.level || '', topic: lesson?.id || '' })
+  const deck = (selection = filters) =>
     shuffle(
-      (id ? course.filter((l) => l.id === id) : course).flatMap((l) =>
+      filterDeck(course, selection).flatMap((l) =>
         l.examples.map((ex) => ({ l, ex })),
       ),
     )
@@ -479,12 +477,18 @@ export function Flashcards({ id }) {
     [back, flip] = useState(false),
     card = queue[0]
   const rate = (again) => {
+    activity()
     setQueue(again ? [...queue.slice(1), card] : queue.slice(1))
     flip(false)
   }
   return (
     <>
       <Heading title={t('ບັດທົບທວນ', 'Flashcards')} />
+      <DeckFilters lessons={course} value={filters} onChange={selection => {
+        setFilters(selection)
+        setQueue(deck(selection))
+        flip(false)
+      }} />
       {card ? (
         <Card>
           <Muted>

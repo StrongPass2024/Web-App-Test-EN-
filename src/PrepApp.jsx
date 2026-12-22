@@ -43,6 +43,7 @@ import { deviceStore, initialRoute, pushRoute, listenRoute } from './deviceStore
 import { StudyContext, Txt, Muted, Bar, light, night } from './ui'
 import { Dashboard, Directory, Lesson, Flashcards } from './Study'
 import { TestLibrary, Exam, Journal, Mistakes } from './Tests'
+import Placement from './Placement'
 import Speaking from './Speaking'
 import Listening from './Listening'
 import Words from './Words'
@@ -156,6 +157,13 @@ export default function PrepApp() {
       changed.remove()
     }
   }, [practice, route, go, refresh])
+  const dark = practice?.state.dark
+  useEffect(() => {
+    if (!web || dark === undefined) return
+    const color = dark ? night.page : light.page
+    document.querySelectorAll('meta[name="theme-color"]').forEach(meta => { meta.content = color })
+    document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
+  }, [web, dark])
   const lang = practice?.state.lang
   useEffect(() => {
     if (web && lang) {
@@ -169,6 +177,7 @@ export default function PrepApp() {
     [page, id] = route.split('/')
   const selected =
     {
+      placement: 'learn',
       path: id === 'reading' ? 'path/reading' : 'courses',
       lesson: ({ grammar: 'grammar', reading: 'path/reading' })[course.find(l => l.id === id)?.track] || 'courses',
       exam: 'library',
@@ -180,11 +189,11 @@ export default function PrepApp() {
     refresh()
   }
   const completed = course.filter((l) => state.learning[l.id]?.completed).length
-  const ctx = { ...practice, p, go, refresh, save, persist: practice.save, completed, wide }
-  const changeLang = () => {
-    state.lang = lang === 'lo' ? 'en' : 'lo'
+  const setLanguage = value => {
+    state.lang = value
     save('lang')
   }
+  const ctx = { ...practice, p, go, refresh, save, setLanguage, persist: practice.save, completed, wide }
   const theme = () => {
     state.dark = !state.dark
     save('dark')
@@ -318,7 +327,7 @@ export default function PrepApp() {
                 {wide ? (
                   <View className="flex-row items-center gap-2">
                     <BookOpen size={16} color={p.dim} />
-                    <Muted>English</Muted>
+                    <Muted>{t('ພາສາອັງກິດ', 'English')}</Muted>
                     <ChevronRight size={14} color={p.dim} />
                     <Txt size={14} bold>
                       {t(current[2], current[3])}
@@ -347,7 +356,7 @@ export default function PrepApp() {
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={t('Switch to English', 'ປ່ຽນເປັນພາສາລາວ')}
-                    onPress={changeLang}
+                    onPress={() => setLanguage(lang === 'lo' ? 'en' : 'lo')}
                     className="flex-row gap-1.5 items-center px-3 rounded-full"
                     style={{ backgroundColor: p.tint, minHeight: 38 }}
                   >
@@ -372,6 +381,7 @@ export default function PrepApp() {
               </View>
               <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets style={{ flex: 1 }}>
                 <Reveal
+                  immediate={page === 'studio' || page === 'grammar'}
                   style={{
                     alignSelf: 'center',
                     width: '100%',
@@ -387,6 +397,8 @@ export default function PrepApp() {
                   )}
                   {page === 'lesson' ? (
                     <Lesson id={id} />
+                  ) : page === 'placement' ? (
+                    <Placement />
                   ) : page === 'notes' ? (
                     <Notes id={id} scrollToTop={() => scroll.current?.scrollTo({ y: 0, animated: false })} />
                   ) : ['grammar', 'courses', 'path'].includes(page) ? (

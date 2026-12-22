@@ -1,3 +1,4 @@
+import { studyDay, previousDays } from './progress.js'
 import seed from '../questions.js'
 
 const copy = value => JSON.parse(JSON.stringify(value))
@@ -40,13 +41,60 @@ export function createPractice(storage, makeId = () => crypto.randomUUID()) {
     listening: read('listening', {}),
     lang: read('lang', 'lo') === 'en' ? 'en' : 'lo', dark: read('dark', false), storageIssue,
     notesLang: read('notesLang', 'auto'),
+    voice: read('voice', ''),
+    spoken: read('spoken', {}),
+    level: read('level', ''),
+    rubrics: read('rubrics', {}),
+    scores: read('scores', {}),
+  }
+  state.daily = read('daily', null) ?? previousDays(state.words, state.session.results)
+  state.storageIssue = storageIssue
+
+  // Stage validated imports first. Roll back earlier writes if localStorage runs out of room.
+  function commit(changes) {
+    const written = []
+    try {
+      const pending = Object.entries(changes).map(([key, value]) => ({
+        name: prefix + key, before: storage.getItem(prefix + key), after: JSON.stringify(value),
+      }))
+      pending.sort((a, b) => (a.after.length - (a.before?.length || 0)) - (b.after.length - (b.before?.length || 0)))
+      for (const item of pending) {
+        if (item.after === item.before) continue
+        storage.setItem(item.name, item.after)
+        written.push(item)
+      }
+      Object.assign(state, changes)
+      return true
+    } catch {
+      for (const { name, before } of written.reverse()) {
+        try {
+          if (before === null) storage.removeItem(name)
+          else storage.setItem(name, before)
+        } catch { state.storageIssue = true }
+      }
+      return false
+    }
+  }
+
+  function activity(skill, correct, total = 1, word = false) {
+    const day = studyDay()
+    if (state.daily[day] === undefined || word) {
+      state.daily[day] = word ? Object.values(state.words).filter(w => w.last === day).length : 0
+      save('daily')
+    }
+    if (skill && total) {
+      const score = state.scores[skill] ??= { correct: 0, total: 0 }
+      score.correct += correct
+      score.total += total
+      save('scores')
+    }
   }
   function save(key) {
     try { storage.setItem(prefix + key, JSON.stringify(state[key])) }
     catch { state.storageIssue = true }
   }
   const t = (lo, en) => state.lang === 'lo' ? lo : en
-  const skillName = skill => t(({ Grammar: 'ໄວຍາກອນ', Vocabulary: 'ຄຳສັບ', Reading: 'ການອ່ານ', Listening: 'ການຟັງ', Mixed: 'ຫຼາຍທັກສະ' })[skill], skill)
+  const skillName = skill => t(({ Grammar: 'ໄວຍາກອນ', Vocabulary: 'ຄຳສັບ', Reading: 'ການອ່ານ', Listening: 'ການຟັງ', Writing: 'ການຂຽນ', Speaking: 'ການເວົ້າ', Mixed: 'ຫຼາຍທັກສະ' })[skill], skill)
   function laoTitle(set) {
     const original = seed.sets.find(item => item.id === (set.setId || set.id))
     return original && original.legacyTitle === set.title ? original.title : set.title
@@ -71,9 +119,9 @@ export function createPractice(storage, makeId = () => crypto.randomUUID()) {
   function finish(timedOut = false) {
     const a = state.session.active
     if (!a) return
-    const rows = a.items.map(q => ({ q, value: a.answers[q.id] ?? '', ok: isCorrect(q, a.answers[q.id]) }))
+    const rows = a.items.map(q => ({ q, value: a.answers[q.id] ?? '', ok: q.type === 'writing' ? null : isCorrect(q, a.answers[q.id]) }))
     const result = { id: a.id, setId: a.set.id, title: a.set.title, en: a.set.en, level: a.set.level,
-      pass: a.set.pass, at: Date.now(), score: rows.filter(row => row.ok).length, rows, timedOut, exits: a.set.log ? a.exits : null }
+      pass: a.set.pass, at: Date.now(), score: rows.filter(row => row.ok ?? hasAnswer(row.value)).length, rows, timedOut, exits: a.set.log ? a.exits : null }
     state.session = { active: null, results: [result, ...state.session.results] }
     save('session')
     return result.id
@@ -87,5 +135,5 @@ export function createPractice(storage, makeId = () => crypto.randomUUID()) {
     const distinct = new Set(selected.map(q => q.skill))
     return { skill: distinct.size === 1 ? selected[0].skill : 'Mixed', level: ranges.length > 1 ? ranges[0] + '–' + ranges.at(-1) : ranges[0] }
   }
-  return { state, save, t, skillName, title, laoTitle, explanation, attempts, begin, finish, checkDeadline, setMeta }
+  return { state, save, activity, commit, t, skillName, title, laoTitle, explanation, attempts, begin, finish, checkDeadline, setMeta }
 }

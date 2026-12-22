@@ -3,6 +3,7 @@ import { Platform, View } from 'react-native'
 import * as Speech from 'expo-speech'
 import { Headphones, Square } from 'lucide-react-native'
 import { Btn, Card, Heading, Muted, Row, Txt, useStudy } from './ui'
+import { VoiceSelector, useEnglishVoice } from './VoiceSelector'
 import { levels } from './practice'
 import { listeningLessons } from './listening'
 import { audioEntry } from './audioCatalog'
@@ -32,7 +33,7 @@ export default function Listening({ id }) {
 }
 
 function Exercise({ lesson, entry }) {
-  const { t, p, state, save } = useStudy()
+  const { t, p, state, save, activity } = useStudy()
   const [reveal, setReveal] = useState(false)
   const [answer, setAnswer] = useState(null)
   const [checked, setChecked] = useState(false)
@@ -45,7 +46,10 @@ function Exercise({ lesson, entry }) {
     if (!element) audio.current?.pause()
     audio.current = element
   }, [])
-  const ready = Platform.OS === 'web' && !!entry && !audioFailed
+  const { voices, voice } = useEnglishVoice()
+  const hasClip = Platform.OS === 'web' && !!entry && !audioFailed
+  const ready = hasClip && !voice
+  const stop = () => Speech.stop().catch(() => {})
   useEffect(() => { if (audio.current) audio.current.playbackRate = slow ? 0.75 : 1 }, [slow, ready])
   useEffect(() => () => {
     Speech.stop().catch(() => {})
@@ -54,13 +58,14 @@ function Exercise({ lesson, entry }) {
   function speak() {
     setError('')
     Speech.stop().then(() => Speech.speak(lesson.text, {
-      language: 'en-US', rate: slow ? 0.7 : 0.9,
+      language: voice?.lang || 'en-US', voice: voice?.voiceURI, rate: slow ? 0.7 : 0.9,
       onError: () => setError(t('ບໍ່ສາມາດຫຼິ້ນສຽງໄດ້', 'Audio is unavailable on this device.')),
     })).catch(() => setError(t('ບໍ່ສາມາດຫຼິ້ນສຽງໄດ້', 'Audio is unavailable on this device.')))
   }
   return <Card>
     <Muted>{lesson.level} · {t(...lesson.title)}</Muted>
     <Txt bold size={22}>{t('ຟັງຢ່າງຕັ້ງໃຈ', 'Listen closely')}</Txt>
+    <VoiceSelector voices={voices} voice={voice} stop={stop} hasClip={hasClip} />
     <Muted>{ready
       ? t('ສຽງສ້າງໂດຍ AI ຈາກ OpenAI', 'AI-generated voice by OpenAI')
       : t('ສຽງຈາກອຸປະກອນ', 'Device voice')}</Muted>
@@ -68,8 +73,8 @@ function Exercise({ lesson, entry }) {
       ref={attachAudio}
       src={audioUrl(entry.file)}
       onError={() => setAudioFailed(true)} style={{ width: '100%' }} />
-      : <Row><Btn primary icon={Headphones} onPress={speak}>{t('ຟັງ', 'Listen / replay')}</Btn><Btn icon={Square} onPress={() => Speech.stop()}>{t('ຢຸດ', 'Stop')}</Btn></Row>}
-    <Row><Btn selected={slow} onPress={() => { Speech.stop(); setSlow(!slow) }}>{slow ? t('ຊ້າ', 'Slow') : t('ປົກກະຕິ', 'Normal speed')}</Btn>
+      : <Row><Btn primary icon={Headphones} onPress={speak}>{t('ຟັງ', 'Listen / replay')}</Btn><Btn icon={Square} onPress={stop}>{t('ຢຸດ', 'Stop')}</Btn></Row>}
+    <Row><Btn selected={slow} onPress={() => { stop(); setSlow(!slow) }}>{slow ? t('ຊ້າ', 'Slow') : t('ປົກກະຕິ', 'Normal speed')}</Btn>
       <Btn selected={reveal} onPress={() => setReveal(!reveal)}>{reveal ? t('ເຊື່ອງຂໍ້ຄວາມ', 'Hide transcript') : t('ເບິ່ງຂໍ້ຄວາມ', 'Show transcript')}</Btn></Row>
     {!!error && <Txt accessibilityRole="alert">{error}</Txt>}
     {reveal && <Txt>{lesson.text}</Txt>}
@@ -77,6 +82,7 @@ function Exercise({ lesson, entry }) {
     <View style={{ gap: 8 }}>{lesson.options.map((option, i) => <Btn key={option} selected={answer === i} disabled={checked} onPress={() => setAnswer(i)}>{option}</Btn>)}</View>
     <Row><Btn primary disabled={answer === null || checked} onPress={() => {
       setChecked(true)
+      activity('Listening', Number(answer === lesson.answer))
       if (answer === lesson.answer) {
         state.listening[lesson.id] = true
         save('listening')

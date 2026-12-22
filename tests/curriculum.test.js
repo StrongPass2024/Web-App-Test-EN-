@@ -4,7 +4,8 @@ import { course, grammarBank, mocks, missedQuestions } from '../src/curriculum.j
 import { createPractice } from '../src/practice.js'
 test('each level tests six distinct grammar rules with new contexts as well as recall', () => {
   assert.equal(new Set(course.map((l) => l.id)).size, course.length)
-  assert.equal(course.length, 96)
+  assert.equal(course.length, 108)
+  assert.equal(mocks.length, 6)
   const storage = new Map()
   const p = createPractice({
     getItem: (k) => storage.get(k) ?? null,
@@ -15,7 +16,8 @@ test('each level tests six distinct grammar rules with new contexts as well as r
     assert.equal(mock.ids.filter((id) => id.endsWith('-exam')).length, 6)
     assert.ok(p.begin(mock, grammarBank))
     for (const q of p.state.session.active.items) {
-      assert.ok(q.options.includes(q.key[0]) && q.th && q.explanation)
+      assert.ok(q.options.includes(q.key[0]) && q.explanationLo && q.explanation)
+      if (!q.level.startsWith("C")) assert.ok(q.th)
       assert.ok(course.some((l) => l.id === q.lessonId))
       p.state.session.active.answers[q.id] = q.key[0]
     }
