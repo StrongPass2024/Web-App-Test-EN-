@@ -13,6 +13,7 @@ import {
   Layers,
   ListChecks,
   NotebookPen,
+  NotebookTabs,
   Timer,
 } from 'lucide-react-native'
 import { course } from './curriculum'
@@ -24,6 +25,7 @@ import { wordStats, wordCount } from './wordPractice'
 import { Bar, Btn, Card, Heading, Input, LinkRow, Muted, Row, Txt, useStudy } from './ui'
 import { Achievement, FlipSurface, Reveal } from './Motion'
 import BookArt from './BookArt'
+import { LessonNote } from './Notes'
 const spaces = [
   ['grammar', BookOpen, 'Grammar lab', 'ໄວຍາກອນ', '#e4ddff', '#5141a4'],
   ['library', Timer, 'Mock exams', 'ຫ້ອງຝຶກສອບ', '#ffebbc', '#87551a'],
@@ -40,13 +42,20 @@ export function Dashboard() {
   const stats = wordStats(state.words)
   return (
     <>
-      <Heading
-        title={t('ຫ້ອງຮຽນກ່ອນສອບ', 'Your study desk')}
-        sub={t(
-          'ທົບທວນກົດໄວຍາກອນ ລອງເຮັດຂໍ້ສອບ ແລ້ວກັບມາແກ້ຈຸດທີ່ພາດ.',
-          'Study a rule, try it under exam conditions, then revisit what you missed.',
-        )}
-      />
+      <View className="flex-row flex-wrap items-center justify-between gap-2">
+        <View style={{ flexGrow: 1, flexBasis: large ? 420 : '100%' }}>
+          <Heading
+            title={t('ຫ້ອງຮຽນກ່ອນສອບ', 'Your study desk')}
+            sub={t(
+              'ທົບທວນກົດໄວຍາກອນ ລອງເຮັດຂໍ້ສອບ ແລ້ວກັບມາແກ້ຈຸດທີ່ພາດ.',
+              'Study a rule, try it under exam conditions, then revisit what you missed.',
+            )}
+          />
+        </View>
+        <Btn icon={NotebookTabs} onPress={() => go('notes')}>
+          {t('ບັນທຶກຂອງຂ້ອຍ', 'My notes')}
+        </Btn>
+      </View>
       <View
         className="rounded-3xl overflow-hidden"
         style={{
@@ -312,7 +321,7 @@ export function Lesson({ id }) {
   )
   return (
     <>
-      <Heading title={t(...l.title)} sub={l.level + ' · ' + l.minutes + ' min'} />
+      <LessonNote lesson={l} />
       {l.passage && <Row>
         <Btn icon={BookOpen} onPress={() => go('path/reading')}>{t('ທຸກເລື່ອງ', 'All texts')}</Btn>
         <Btn icon={Headphones} onPress={() => go('listen/' + id)}>{t('ຟັງເລື່ອງນີ້', 'Listen to this text')}</Btn>

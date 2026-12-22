@@ -31,6 +31,7 @@ import {
   X,
   Moon,
   NotebookPen,
+  NotebookTabs,
   Sun,
   Timer,
 } from 'lucide-react-native'
@@ -47,8 +48,10 @@ import Listening from './Listening'
 import Words from './Words'
 import SentenceBuilder from './SentenceBuilder'
 import Author from './Author'
+import Notes from './Notes'
 const navigation = [
   ['learn', Grid2X2, 'ໜ້າຫຼັກ', 'Overview'],
+  ['notes', NotebookTabs, 'ບັນທຶກຂອງຂ້ອຍ', 'My notes'],
   ['grammar', BookOpenCheck, 'ໄວຍາກອນ', 'Grammar lab'],
   ['courses', BookOpen, 'ບົດຮຽນ', 'Lesson library'],
   ['path/reading', NotebookPen, 'ອ່ານແລະຂຽນ', 'Read & write'],
@@ -177,7 +180,7 @@ export default function PrepApp() {
     refresh()
   }
   const completed = course.filter((l) => state.learning[l.id]?.completed).length
-  const ctx = { ...practice, p, go, refresh, save, completed, wide }
+  const ctx = { ...practice, p, go, refresh, save, persist: practice.save, completed, wide }
   const changeLang = () => {
     state.lang = lang === 'lo' ? 'en' : 'lo'
     save('lang')
@@ -367,7 +370,7 @@ export default function PrepApp() {
                   </Pressable>
                 </View>
               </View>
-              <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" style={{ flex: 1 }}>
+              <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets style={{ flex: 1 }}>
                 <Reveal
                   style={{
                     alignSelf: 'center',
@@ -384,6 +387,8 @@ export default function PrepApp() {
                   )}
                   {page === 'lesson' ? (
                     <Lesson id={id} />
+                  ) : page === 'notes' ? (
+                    <Notes id={id} scrollToTop={() => scroll.current?.scrollTo({ y: 0, animated: false })} />
                   ) : ['grammar', 'courses', 'path'].includes(page) ? (
                     <Directory page={page} id={id} />
                   ) : page === 'cards' ? (
