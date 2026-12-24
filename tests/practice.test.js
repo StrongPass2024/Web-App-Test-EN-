@@ -1,7 +1,7 @@
 ﻿// เรียกจากโฟลเดอร์โปรเจกต์ด้วย node --test tests/practice.test.js
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createPractice, isCorrect } from '../src/practice.js'
+import { createPractice, examDate, isCorrect } from '../src/practice.js'
 
 function makeStorage() {
   const values = new Map()
@@ -74,4 +74,41 @@ test('editing the bank does not change an active test snapshot', () => {
   const originalPrompt = question.prompt
   practice.state.catalog.questions.find(q => q.id === question.id).prompt = 'New wording'
   assert.equal(question.prompt, originalPrompt)
+})
+
+test('only the confirmed active attempt is discarded, without a grade or loss of history', () => {
+  const storage = makeStorage()
+  const p = createPractice(storage)
+  const [first, next] = p.state.catalog.sets
+  p.begin(first)
+  p.finish()
+  const history = p.state.session.results
+  p.begin(first)
+  const active = p.state.session.active
+  active.flags[active.items[0].id] = true
+  p.save('session')
+  assert.equal(p.begin(next), false)
+  assert.equal(p.begin(next, undefined, 'stale'), false)
+  assert.equal(p.begin({ ...first, limit: 1 }, undefined, active.id), false)
+  assert.equal(p.begin({ ...next, ids: ['missing'] }, undefined, active.id), false)
+  const write = storage.setItem
+  storage.setItem = () => { throw Error('quota') }
+  assert.equal(p.begin(next, undefined, active.id), false)
+  assert.equal(p.state.session.active, active)
+  assert.deepEqual(createPractice(storage).state.session.active, active)
+  storage.setItem = write
+  assert.equal(p.begin(next, undefined, active.id), true)
+  const session = createPractice(storage).state.session
+  assert.deepEqual(session.results, history)
+  assert.equal(session.active.set.id, next.id)
+  assert.deepEqual(session.active.flags, {})
+  assert.deepEqual(session.active.answers, {})
+  p.state.session.active.deadline = Date.now() - 1
+  assert.equal(p.begin(first, undefined, session.active.id), false)
+  assert.equal(p.checkDeadline(), session.active.id)
+})
+
+test('exam dates use the Gregorian year in both languages', () => {
+  const at = new Date(2026, 11, 24).getTime()
+  for (const lang of ['lo', 'en']) assert.match(examDate(at, lang), /2026/)
 })

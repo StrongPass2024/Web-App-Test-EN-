@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { View } from 'react-native'
+import { Modal, View } from 'react-native'
 import { BookOpen, Check, Clock3, Flag, NotebookPen, Timer, Trophy } from 'lucide-react-native'
 import { Achievement, Reveal } from './Motion'
 import { course, missedQuestions } from './curriculum'
@@ -7,18 +7,29 @@ import Progress from './Progress'
 import DataBackup from './DataBackup'
 import WritingReview from './WritingReview'
 import { examLibrary, examSkills } from './mockExams'
+import ExamFilters from './ExamFilters'
 import { ListeningPlayer } from './Listening'
 import { Voice } from './Speaking'
 import { pronunciation } from './speechPractice'
-import { hasAnswer, isCorrect, levels } from './practice'
+import { examDate, hasAnswer, isCorrect } from './practice'
 import { Bar, Btn, Card, Heading, Input, LinkRow, Muted, Row, Txt, useStudy } from './ui'
 export function TestLibrary() {
-  const { t, go, state, title, begin, attempts, skillName } = useStudy(),
+  const { t, go, state, title, begin, attempts, checkDeadline } = useStudy(),
     [lev, setLev] = useState(''),
     [skill, setSkill] = useState(''),
-    [pick, setPick] = useState(null)
+    [pick, setPick] = useState(null),
+    [replaceId, setReplaceId] = useState(null),
+    [failed, setFailed] = useState(false)
   const { bank, sets } = examLibrary(state.catalog, lev, skill)
   const a = state.session.active
+  const limited = !!pick?.limit && attempts(pick.id) >= pick.limit
+  function start(id) {
+    setReplaceId(null)
+    const expired = checkDeadline()
+    if (expired) return go('result/' + expired)
+    if (begin(pick, bank, id)) go('exam')
+    else setFailed(true)
+  }
   return (
     <>
       <Heading
@@ -59,37 +70,44 @@ export function TestLibrary() {
                 )}
               </Muted>
             )}
+            {limited ? <Muted>{t('ເຈົ້າສອບຄົບຈຳນວນຄັ້ງແລ້ວ.', 'Attempt limit reached.')}</Muted> : a && (
+              <Muted accessibilityLiveRegion="polite">{t(
+                'ເຈົ້າມີຊຸດສອບທີ່ຍັງເຮັດບໍ່ແລ້ວ. ເຮັດຕໍ່ ຫຼື ຍົກເລີກຊຸດເດີມກ່ອນເລີ່ມຊຸດໃໝ່.',
+                'You have a test in progress. Resume or discard it before starting a new one.',
+              )}</Muted>
+            )}
+            {failed && <Muted accessibilityRole="alert">{t('ເລີ່ມຊຸດໃໝ່ບໍ່ໄດ້. ກວດພື້ນທີ່ເກັບຂໍ້ມູນ.', 'Could not start the test. Check device storage.')}</Muted>}
             <Row>
-              <Btn
-                primary
-                disabled={!!a || (!!pick.limit && attempts(pick.id) >= pick.limit)}
-                onPress={() => {
-                  if (begin(pick, bank)) go('exam')
-                }}
-              >
-                {t('ເລີ່ມສອບ', 'Begin test')}
-              </Btn>
-              <Btn onPress={() => setPick(null)}>{t('ກັບຄືນ', 'Back to sets')}</Btn>
+              {a && !limited ? (
+                <Btn onPress={() => setReplaceId(a.id)}>{t('ຍົກເລີກຊຸດເດີມ ແລະ ເລີ່ມຊຸດໃໝ່', 'Discard & start new')}</Btn>
+              ) : (
+                <Btn primary disabled={limited} onPress={() => start()}>{t('ເລີ່ມສອບ', 'Begin test')}</Btn>
+              )}
+              <Btn onPress={() => { setPick(null); setFailed(false) }}>{t('ກັບຄືນ', 'Back to sets')}</Btn>
             </Row>
+            {a && replaceId === a.id && (
+              <Modal transparent animationType="none" onRequestClose={() => setReplaceId(null)}>
+                <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20, backgroundColor: 'rgba(18,18,38,0.44)' }}>
+                  <Card style={{ width: '100%', maxWidth: 460 }}>
+                    <Txt bold size={21}>{t('ຍົກເລີກຊຸດສອບເດີມບໍ?', 'Discard current test?')}</Txt>
+                    <Muted>{t(
+                      'ຄຳຕອບໃນຊຸດ “' + title(a.set) + '” ຈະຖືກລຶບໂດຍບໍ່ບັນທຶກຄະແນນ. ຈະເລີ່ມ “' + title(pick) + '” ທັນທີ.',
+                      'Your answers for “' + title(a.set) + '” will be lost without a score. “' + title(pick) + '” will start immediately.',
+                    )}</Muted>
+                    <Row>
+                      <Btn onPress={() => setReplaceId(null)}>{t('ຍົກເລີກ', 'Cancel')}</Btn>
+                      <Btn primary onPress={() => start(replaceId)}>{t('ຢືນຢັນ ແລະ ເລີ່ມຊຸດໃໝ່', 'Confirm & start new')}</Btn>
+                    </Row>
+                  </Card>
+                </View>
+              </Modal>
+            )}
           </Card>
         </Reveal>
       ) : (
         <>
           <Card>
-            <Row>
-              {['', ...levels].map((n) => (
-                <Btn key={n} selected={lev === n} onPress={() => setLev(n)}>
-                  {n || t('ທຸກລະດັບ', 'All levels')}
-                </Btn>
-              ))}
-            </Row>
-            <Row>
-              {['', ...examSkills].map((n) => (
-                <Btn key={n} selected={skill === n} onPress={() => setSkill(n)}>
-                  {n ? skillName(n) : t('ທຸກທັກສະ', 'All skills')}
-                </Btn>
-              ))}
-            </Row>
+            <ExamFilters level={lev} setLevel={setLev} skill={skill} setSkill={setSkill} />
           </Card>
           <Muted>
             {sets.length} {t('ຊຸດຝຶກ', 'practice sets')}
@@ -294,20 +312,20 @@ export function Journal({ id }) {
     return <LinkRow title={t('ເບິ່ງຜົນສອບ', 'View results')} onPress={() => go('history')} />
   if (r) {
     if (r.rows[0].q.type === 'writing') return <>
-      <Heading title={title(r)} sub={t('ກວດວຽກຂຽນດ້ວຍຕົນເອງ', 'Self-assessment · no automatic grade')} />
+      <Heading title={title(r)} sub={examDate(r.at, state.lang) + ' · ' + t('ກວດວຽກຂຽນດ້ວຍຕົນເອງ', 'Self-assessment · no automatic grade')} />
       {r.timedOut && <Muted>{t('ສົ່ງເມື່ອໝົດເວລາ', 'Submitted when time expired')}</Muted>}
       {r.rows.map(({ q, value }) => <Card key={q.id}>
         <Muted>{q.passage}</Muted>
         <Txt bold>{q.prompt}</Txt>
         <Txt>{value || t('ບໍ່ໄດ້ຕອບ', 'Unanswered')}</Txt>
-        <WritingReview lessonId={q.lessonId} reviewId={r.id + '-' + q.id} value={value} />
+        <WritingReview lessonId={q.lessonId} sample={q.sample} reviewId={r.id + '-' + q.id} value={value} />
       </Card>)}
       <Btn onPress={() => go('history')}>{t('ຜົນການຮຽນ', 'My progress')}</Btn>
     </>
     const pct = Math.round((r.score * 100) / r.rows.length)
     return (
       <>
-        <Heading title={title(r)} sub={new Date(r.at).toLocaleDateString()} />
+        <Heading title={title(r)} sub={examDate(r.at, state.lang)} />
         <Card>
           <Achievement>
             <Trophy color="#b8801e" size={28} />
@@ -396,7 +414,7 @@ export function Journal({ id }) {
         <LinkRow
           key={r.id}
           title={title(r)}
-          detail={(r.rows[0].q.type === 'writing' ? t('ຕອບແລ້ວ', 'Answered') + ' ' : '') + r.score + '/' + r.rows.length + ' · ' + new Date(r.at).toLocaleDateString()}
+          detail={(r.rows[0].q.type === 'writing' ? t('ຕອບແລ້ວ', 'Answered') + ' ' : '') + r.score + '/' + r.rows.length + ' · ' + examDate(r.at, state.lang)}
           onPress={() => go('result/' + r.id)}
         />
       ))}

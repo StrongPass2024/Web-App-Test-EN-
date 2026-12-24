@@ -13,10 +13,13 @@ function download(file) {
   setTimeout(() => URL.revokeObjectURL(url), 10000)
 }
 
-export function ExportTest({ item }) {
-  const { state, t } = useStudy()
+export function ExportTest({ prepare }) {
+  const { t } = useStudy()
   if (Platform.OS !== 'web') return null
-  return <Btn onPress={() => download(shareTest(state.catalog, item))}>
+  return <Btn onPress={() => {
+    const draft = prepare()
+    if (draft) download(shareTest(draft.catalog, draft.test))
+  }}>
     {t('ສົ່ງອອກຊຸດຝຶກ JSON', 'Export test JSON')}
   </Btn>
 }

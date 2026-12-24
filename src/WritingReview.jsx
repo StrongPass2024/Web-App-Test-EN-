@@ -11,7 +11,7 @@ const criteria = [
   ['ຂ້ອຍກວດໄວຍາກອນ ການສະກົດ ແລະ ເຄື່ອງໝາຍແລ້ວ', 'I checked verb forms, spelling and punctuation.'],
 ]
 
-export default function WritingReview({ lessonId, reviewId = lessonId, value }) {
+export default function WritingReview({ lessonId, reviewId = lessonId, value, sample }) {
   const { t, p, state, save, activity } = useStudy()
   const [open, setOpen] = useState(false)
   const checks = state.rubrics[reviewId] || []
@@ -20,7 +20,7 @@ export default function WritingReview({ lessonId, reviewId = lessonId, value }) 
       {open ? t('ເຊື່ອງຄຳຕອບຕົວຢ່າງ', 'Hide sample answer') : t('ຄຳຕອບຕົວຢ່າງ', 'Sample answer')}
     </Btn>
     {open && <View style={{ backgroundColor: p.tint, borderRadius: 14, padding: 14 }}>
-      <Txt>{sampleAnswer(lessonId)}</Txt>
+      <Txt>{sample || sampleAnswer(lessonId)}</Txt>
     </View>}
     <Txt bold>{t('ລາຍການກວດວຽກຂຽນດ້ວຍຕົນເອງ', 'Self-check rubric')} · {checks.length}/{criteria.length}</Txt>
     {!value.trim() && <Muted>{t('ຂຽນຄຳຕອບກ່ອນກວດ', 'Write an answer to use the checklist.')}</Muted>}

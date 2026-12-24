@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { examLibrary, examSkills } from '../src/mockExams.js'
+import { examLibrary, examSkills, testQuestions, withQuestion, withTest } from '../src/mockExams.js'
 import { missedQuestions } from '../src/curriculum.js'
 import { createPractice, hasAnswer, isCorrect, levels } from '../src/practice.js'
 import { skillSummary } from '../src/progress.js'
 import { pronunciation, speechAnswer } from '../src/speechPractice.js'
-import { backup, parseFile } from '../src/storageBackup.js'
+import { backup, mergeTest, parseFile, shareTest } from '../src/storageBackup.js'
 
 function setup() {
   const data = new Map()
@@ -15,6 +15,78 @@ function setup() {
 }
 const roundTrip = state => parseFile(JSON.stringify(backup(state)))
 const progress = (state, skill) => skillSummary(state).find(s => s.skill === skill)
+
+test('all 45 teacher tests export, import as independent copies and survive a backup', () => {
+  const { p } = setup()
+  const original = p.state.catalog
+  const { sets } = examLibrary(original)
+  assert.equal(sets.length, 45)
+  for (const test of sets) {
+    const file = shareTest(original, test)
+    const data = parseFile(JSON.stringify(file), true)
+    assert.deepEqual(data.questions.map(q => q.id), test.ids)
+    const copy = mergeTest(original, data, () => crypto.randomUUID())
+    const imported = copy.sets[0]
+    assert.notEqual(imported.id, test.id)
+    assert.equal(examLibrary(copy).sets.length, sets.length + 1)
+    assert.ok(p.begin(imported, copy.questions))
+    const { items } = p.state.session.active
+    assert.equal(items.length, test.ids.length)
+    assert.ok(items.every(q => !test.ids.includes(q.id)))
+    if (test.skill === 'Writing') assert.ok(items.every(q => q.sample && q.type === 'writing'))
+    if (test.skill === 'Speaking') assert.ok(items.every(q => q.prompt === q.key[0]))
+    if (test.skill === 'Listening') assert.ok(items.every(q => q.passage))
+    roundTrip({ ...p.state, catalog: copy })
+    p.finish()
+  }
+  roundTrip(p.state)
+})
+
+test('teacher edits persist once, preserve active snapshots and do not change built-in data', () => {
+  const { p, reload } = setup()
+  const original = p.state.catalog
+  const { bank, sets } = examLibrary(original, 'A1', 'Speaking')
+  const test = sets[0]
+  assert.ok(p.begin(test, bank))
+  const [q] = testQuestions(original, test)
+  const text = 'Is your sister at home today?'
+  const edited = withQuestion(original, { ...q, prompt: text, key: [text] })
+  const catalog = withTest(edited, { ...test, en: 'New name', minutes: 14 })
+  assert.ok(p.commit({ catalog }))
+  const restored = roundTrip(reload().state)
+  const library = examLibrary(restored.catalog, 'A1', 'Speaking')
+  assert.equal(library.sets.length, 1)
+  assert.equal(library.sets[0].minutes, 14)
+  assert.equal(library.sets[0].en, 'New name')
+  assert.equal(library.bank.filter(v => v.id === q.id).length, 1)
+  assert.equal(testQuestions(restored.catalog, test)[0].prompt, text)
+  assert.equal(restored.session.active.items.find(v => v.id === q.id).prompt, q.prompt)
+  assert.notEqual(testQuestions(original, test)[0].prompt, text)
+  assert.equal(examLibrary(original).sets.length, 45)
+})
+
+test('invalid listening, speaking and writing files and mixed grading modes are rejected', () => {
+  const { p } = setup()
+  const { catalog } = p.state
+  const getSet = skill => examLibrary(catalog, 'A1', skill).sets[0]
+  for (const [skill, key] of [['Listening', 'passage'], ['Speaking', 'key'], ['Writing', 'sample']]) {
+    const file = structuredClone(shareTest(catalog, getSet(skill)))
+    delete file.data.questions[0][key]
+    assert.throws(() => parseFile(JSON.stringify(file), true))
+  }
+  const ids = [getSet('Writing').ids[0], getSet('Speaking').ids[0]]
+  assert.equal(withTest(catalog, { ...getSet('Writing'), ids }), null)
+})
+
+test('older writing results without an embedded sample still restore', () => {
+  const { p } = setup()
+  const { bank, sets } = examLibrary(p.state.catalog, 'B1', 'Writing')
+  p.begin(sets[0], bank)
+  p.state.session.active.items.forEach(q => { delete q.sample })
+  roundTrip(p.state)
+  p.finish()
+  roundTrip(p.state)
+})
 
 test('all six filters have playable sets at every level, even without a saved catalog', () => {
   const { p } = setup()

@@ -426,7 +426,7 @@ export default function PrepApp() {
                   ) : page === 'speak' ? (
                     <Speaking id={id} />
                   ) : page === 'studio' ? (
-                    <Author />
+                    <Author scrollToTop={() => scroll.current?.scrollTo({ y: 0, animated: false })} />
                   ) : (
                     <Dashboard />
                   )}

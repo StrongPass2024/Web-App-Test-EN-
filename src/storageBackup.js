@@ -1,6 +1,7 @@
 import { levels, skills } from './practice.js'
 import { writingBank } from './writing.js'
 import { wordsOf } from './speechPractice.js'
+import { examSkills, testQuestions } from './mockExams.js'
 
 const keys = ['catalog', 'session', 'learning', 'drafts', 'notes', 'words', 'listening',
   'lang', 'dark', 'notesLang', 'level', 'voice', 'spoken', 'rubrics', 'daily', 'scores']
@@ -16,13 +17,13 @@ const list = (a, valid) => array(a) && a.every(valid) && unique(a.map(v => v.id)
 const map = (v, valid) => object(v) && Object.entries(v).every(([k, value]) => id(k) && valid(value, k))
 const optional = v => v === undefined || string(v)
 
-function question(q, snapshot = false) {
+export function validQuestion(q, snapshot = false) {
   if (!object(q) || !id(q.id) || !levels.includes(q.level) || !text(q.prompt) ||
     !optional(q.passage) || !optional(q.explanationLo) || !optional(q.th) ||
     (q.lessonId !== undefined && !id(q.lessonId)) || !unique(q.key) || !unique(q.options)) return false
-  if (q.type === 'writing') return snapshot && q.skill === 'Writing' && !q.key.length && !q.options.length &&
-    writingBank.some(w => w.id === q.id && w.lessonId === q.lessonId)
-  if (q.type === 'speaking') return snapshot && q.skill === 'Speaking' && !q.options.length &&
+  if (q.type === 'writing') return q.skill === 'Writing' && !q.key.length && !q.options.length &&
+    (text(q.sample) || (snapshot && q.sample === undefined && writingBank.some(w => w.id === q.id && w.lessonId === q.lessonId)))
+  if (q.type === 'speaking') return q.skill === 'Speaking' && !q.options.length && wordsOf(q.prompt).length > 0 &&
     q.key.length === 1 && q.key[0] === q.prompt && text(q.explanation)
   if (snapshot && q.skill === 'Listening' && !text(q.passage)) return false
   if (!skills.includes(q.skill) || !text(q.explanation) || !q.key.length || !q.key.every(text)) return false
@@ -31,17 +32,18 @@ function question(q, snapshot = false) {
     && q.options.length >= 2 && q.options.every(text) && q.key.every(k => q.options.includes(k))
 }
 
-function testSet(s, bank, snapshot = false) {
+function testSet(s, bank) {
   return object(s) && id(s.id) && text(s.title) && optional(s.en) && text(s.level) &&
-    (skills.includes(s.skill) || s.skill === 'Mixed' || (snapshot && ['Writing', 'Speaking'].includes(s.skill))) &&
+    (examSkills.includes(s.skill) || s.skill === 'Mixed') &&
     int(s.minutes, 1, 240) && int(s.pass, 0, 100) && int(s.limit, 0, 100) && bool(s.shuffle) && bool(s.log) &&
-    unique(s.ids) && s.ids.length > 0 && s.ids.every(k => bank.has(k) && (snapshot || bank.get(k).skill !== 'Listening')
+    unique(s.ids) && s.ids.length > 0 && s.ids.every(k => bank.has(k)
+      && (bank.get(k).skill !== 'Listening' || text(bank.get(k).passage))
       && (s.skill === 'Speaking') === (bank.get(k).type === 'speaking')
       && (s.skill === 'Writing') === (bank.get(k).type === 'writing'))
 }
 
 function catalog(v) {
-  if (!object(v) || !list(v.questions, q => question(q))) return false
+  if (!object(v) || !list(v.questions, q => validQuestion(q))) return false
   const bank = new Map(v.questions.map(q => [q.id, q]))
   return list(v.sets, set => testSet(set, bank))
 }
@@ -55,10 +57,10 @@ function answer(q, value) {
 }
 
 function active(a) {
-  if (!object(a) || !id(a.id) || !list(a.items, q => question(q, true)) ||
+  if (!object(a) || !id(a.id) || !list(a.items, q => validQuestion(q, true)) ||
     !int(a.index, 0, a.items.length - 1) || !int(a.exits) || !int(a.deadline)) return false
   const bank = new Map(a.items.map(q => [q.id, q]))
-  return testSet(a.set, bank, true) && a.set.ids.length === bank.size &&
+  return testSet(a.set, bank) && a.set.ids.length === bank.size &&
     map(a.answers, (value, k) => answer(bank.get(k), value)) && map(a.flags, (flag, k) => bank.has(k) && bool(flag))
 }
 
@@ -66,7 +68,7 @@ function result(r) {
   return object(r) && id(r.id) && id(r.setId) && text(r.title) && optional(r.en) && text(r.level) &&
     int(r.at, 0, 8640000000000000) && int(r.pass, 0, 100) && bool(r.timedOut) && (r.exits === null || int(r.exits)) &&
     array(r.rows) && r.rows.length > 0 && int(r.score, 0, r.rows.length) &&
-    r.rows.every(row => object(row) && question(row.q, true) && answer(row.q, row.value) &&
+    r.rows.every(row => object(row) && validQuestion(row.q, true) && answer(row.q, row.value) &&
       (row.q.type === 'writing' ? row.ok === null : bool(row.ok)) &&
       (row.q.type === 'writing') === (r.rows[0].q.type === 'writing')) &&
     unique(r.rows.map(row => row.q.id))
@@ -95,7 +97,7 @@ export function backup(state) {
 
 export function shareTest(catalog, set) {
   return { format: 'folio-test', version: 1, data: {
-    sets: [set], questions: catalog.questions.filter(q => set.ids.includes(q.id)),
+    sets: [set], questions: testQuestions(catalog, set),
   } }
 }
 

@@ -16,6 +16,7 @@ test('the install manifest and both PNG icons resolve within the Pages directory
 
   const icons = new Set()
   for (const { src, sizes, type } of manifest.icons) {
+    assert.ok(src.startsWith('./'))
     const url = new URL(src, manifestUrl)
     assert.ok(url.href.startsWith(root.href))
     const png = await readFile(new URL(src, directory))

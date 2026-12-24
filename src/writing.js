@@ -57,7 +57,7 @@ export function sampleAnswer(id) {
 
 export const writingBank = readings.filter((_, i) => i % 8 < 2).map(l => ({
   id: 'write-' + l.id, lessonId: l.id, level: l.level, skill: 'Writing', type: 'writing',
-  prompt: l.write, passage: l.passage, options: [], key: [],
+  prompt: l.write, passage: l.passage, sample: sampleAnswer(l.id), options: [], key: [],
 }))
 export const writingSets = [...new Set(writingBank.map(q => q.level))].map(level => ({
   id: 'writing-' + level, level, skill: 'Writing',

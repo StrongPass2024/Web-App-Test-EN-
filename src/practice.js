@@ -5,6 +5,11 @@ const copy = value => JSON.parse(JSON.stringify(value))
 const prefix = 'folio-english-1:'
 export const skills = ['Grammar', 'Vocabulary', 'Reading', 'Listening']
 export const levels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
+export function examDate(at, lang) {
+  return new Intl.DateTimeFormat(lang === 'lo' ? 'lo-LA' : 'en-GB', {
+    calendar: 'gregory', day: 'numeric', month: 'short', year: 'numeric',
+  }).format(at)
+}
 export const hasAnswer = value => Array.isArray(value) ? value.length > 0 : Boolean(String(value ?? '').trim())
 const normalize = value => String(value).normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase()
 
@@ -111,13 +116,19 @@ export function createPractice(storage, makeId = () => crypto.randomUUID()) {
     return q.explanationLo || (original?.explanation === q.explanation ? original?.explanationLo : '') || q.explanation
   }
   const attempts = id => state.session.results.filter(r => r.setId === id).length
-  function begin(set, bank = state.catalog.questions) {
-    if (state.session.active || (set.limit && attempts(set.id) >= set.limit)) return false
-    const items = set.ids.map(id => bank.find(q => q.id === id)).filter(Boolean).map(copy)
-    if (!items.length) return false
+  function begin(set, bank = state.catalog.questions, replaceId) {
+    const current = state.session.active
+    if (current?.id !== replaceId || (current && Date.now() >= current.deadline) ||
+        (set.limit && attempts(set.id) >= set.limit)) return false
+    const selected = set.ids.map(id => bank.find(q => q.id === id))
+    if (!selected.length || selected.some(q => !q)) return false
+    const items = copy(selected)
     for (const q of items) q.options = shuffle(q.options)
-    state.session.active = { id: makeId(), set: copy(set), items: set.shuffle ? shuffle(items) : items,
+    const active = { id: makeId(), set: copy(set), items: set.shuffle ? shuffle(items) : items,
       index: 0, answers: {}, flags: {}, deadline: Date.now() + set.minutes * 60000, exits: 0 }
+    // Replace only the confirmed attempt, in one write. Keep the original if storage is full.
+    if (current) return commit({ session: { ...state.session, active } })
+    state.session.active = active
     save('session')
     return true
   }
@@ -134,11 +145,5 @@ export function createPractice(storage, makeId = () => crypto.randomUUID()) {
   function checkDeadline() {
     if (state.session.active && Date.now() >= state.session.active.deadline) return finish(true)
   }
-  function setMeta(ids) {
-    const selected = state.catalog.questions.filter(q => ids.includes(q.id))
-    const ranges = levels.filter(level => selected.some(q => q.level === level))
-    const distinct = new Set(selected.map(q => q.skill))
-    return { skill: distinct.size === 1 ? selected[0].skill : 'Mixed', level: ranges.length > 1 ? ranges[0] + '–' + ranges.at(-1) : ranges[0] }
-  }
-  return { state, save, activity, commit, t, skillName, title, laoTitle, explanation, attempts, begin, finish, checkDeadline, setMeta }
+  return { state, save, activity, commit, t, skillName, title, laoTitle, explanation, attempts, begin, finish, checkDeadline }
 }

@@ -7,7 +7,7 @@ import { writingBank, writingSets } from './writing.js'
 
 export const examSkills = [...skills, 'Writing', 'Speaking']
 
-// Use separate IDs so edits to the teacher's saved catalog never change the built-in tests.
+// Keep the exam starters independent of the original question bank.
 const listeningBank = levels.flatMap(level => {
   const starter = seed.questions.find(q => q.skill === 'Listening' && q.level === level)
   const lessons = listeningLessons.filter(l => l.level === level).slice(0, 4)
@@ -53,12 +53,59 @@ const builtInSets = [
   ...timedSets(speakingBank, 'Speaking', 'ຝຶກອ່ານອອກສຽງ', 'Speaking · Read aloud', 5, 65),
 ]
 
+const builtInQuestions = [...grammarBank, ...readingBank, ...writingBank, ...listeningBank, ...speakingBank]
+const indexById = items => new Map(items.map(item => [item.id, item]))
+
 export function examLibrary(catalog, level = '', skill = '') {
-  const bank = [...catalog.questions, ...grammarBank, ...readingBank, ...writingBank, ...listeningBank, ...speakingBank]
-  const questions = new Map(bank.map(q => [q.id, q]))
-  const sets = [...builtInSets, ...catalog.sets].filter(set => set.ids.some(id => {
+  // Saved edits take precedence in both studios. Never mutate the course or seed data.
+  const questions = indexById([...builtInQuestions, ...catalog.questions])
+  const allSets = indexById([...builtInSets, ...catalog.sets])
+  const sets = [...allSets.values()].filter(set => set.ids.some(id => {
     const q = questions.get(id)
     return q && (!level || q.level === level) && (!skill || q.skill === skill)
   }))
-  return { bank, sets }
+  return { bank: [...questions.values()], sets }
+}
+
+export function testQuestions(catalog, set) {
+  const questions = indexById([...builtInQuestions, ...catalog.questions])
+  return set.ids.map(id => questions.get(id))
+}
+
+// Writing has its own rubric and speaking uses word matching. Keep those sets homogeneous.
+export function gradingMode(q) {
+  return ['writing', 'speaking'].includes(q.type) ? q.type : 'objective'
+}
+
+function setMeta(selected) {
+  const ranges = levels.filter(level => selected.some(q => q.level === level))
+  const distinct = new Set(selected.map(q => q.skill))
+  return {
+    skill: distinct.size === 1 ? selected[0].skill : 'Mixed',
+    level: ranges.length > 1 ? ranges[0] + '–' + ranges.at(-1) : ranges[0],
+  }
+}
+
+export function withTest(catalog, set) {
+  const selected = testQuestions(catalog, set)
+  if (!selected.length || selected.some(q => !q || gradingMode(q) !== gradingMode(selected[0]) ||
+      (q.skill === 'Listening' && !q.passage?.trim()))) return null
+  const saved = { ...set, ...setMeta(selected) }
+  // Store the referenced questions too so backups are self-contained.
+  const questions = indexById([...catalog.questions, ...selected])
+  const sets = catalog.sets.some(s => s.id === set.id)
+    ? catalog.sets.map(s => s.id === set.id ? saved : s)
+    : [saved, ...catalog.sets]
+  return { sets, questions: [...questions.values()] }
+}
+
+export function withQuestion(catalog, question) {
+  const { sets } = examLibrary(catalog)
+  let next = { ...catalog, questions: [...indexById([...catalog.questions, question]).values()] }
+  for (const set of sets) {
+    if (!set.ids.includes(question.id)) continue
+    next = withTest(next, set)
+    if (!next) return null
+  }
+  return next
 }

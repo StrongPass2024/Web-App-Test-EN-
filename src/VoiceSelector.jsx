@@ -9,12 +9,17 @@ export function useEnglishVoice() {
     if (Platform.OS !== 'web') return
     const synth = window.speechSynthesis
     if (!synth?.getVoices) return
-    const update = () => setVoices(synth.getVoices().filter(v => /^en\b/i.test(v.lang)))
+    const update = () => setVoices(synth.getVoices())
     update()
     synth.addEventListener?.('voiceschanged', update)
     return () => synth.removeEventListener?.('voiceschanged', update)
   }, [])
-  return { voices, voice: voices.find(v => v.voiceURI === state.voice) }
+  const english = voices.filter(v => /^en\b/i.test(v.lang))
+  return {
+    voices: english,
+    voice: english.find(v => v.voiceURI === state.voice),
+    lao: voices.find(v => /^lo\b/i.test(v.lang)),
+  }
 }
 
 export function VoiceSelector({ voices, voice, stop, hasClip }) {
