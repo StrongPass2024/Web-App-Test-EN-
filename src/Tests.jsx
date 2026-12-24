@@ -5,6 +5,9 @@ import { Achievement, Reveal } from './Motion'
 import { course, missedQuestions } from './curriculum'
 import Progress from './Progress'
 import DataBackup from './DataBackup'
+import Account from './Account'
+import Rewards from './Rewards'
+import Offline from './Offline'
 import WritingReview from './WritingReview'
 import { examLibrary, examSkills } from './mockExams'
 import ExamFilters from './ExamFilters'
@@ -18,6 +21,7 @@ export function TestLibrary() {
     [lev, setLev] = useState(''),
     [skill, setSkill] = useState(''),
     [pick, setPick] = useState(null),
+    [mode, setMode] = useState('timed'),
     [replaceId, setReplaceId] = useState(null),
     [failed, setFailed] = useState(false)
   const { bank, sets } = examLibrary(state.catalog, lev, skill)
@@ -27,7 +31,7 @@ export function TestLibrary() {
     setReplaceId(null)
     const expired = checkDeadline()
     if (expired) return go('result/' + expired)
-    if (begin(pick, bank, id)) go('exam')
+    if (begin(pick, bank, id, mode)) go('exam')
     else setFailed(true)
   }
   return (
@@ -35,8 +39,9 @@ export function TestLibrary() {
       <Heading
         title={t('ຫ້ອງຝຶກສອບ', 'Mock exams')}
         sub={t(
-          'ເວລາຈະເລີ່ມເມື່ອກົດເລີ່ມສອບ. ສົ່ງຄຳຕອບເພື່ອເບິ່ງເຫດຜົນແຕ່ລະຂໍ້.',
-          'The timer starts when you begin. Submit to see your score and the reasoning behind each answer.',
+          'ເລືອກຊຸດສອບ ແລະ ໂໝດຝຶກ. ສົ່ງຄຳຕອບເພື່ອເບິ່ງຜົນ.',
+          'Choose a test and a mode. Submit your answers to review the results.',
+          'เลือกชุดข้อสอบและโหมดฝึก ส่งคำตอบเพื่อดูผลและทบทวน',
         )}
       />
       {a && (
@@ -54,19 +59,24 @@ export function TestLibrary() {
               {title(pick)}
             </Txt>
             <Muted>
-              {pick.ids.length} {t('ຂໍ້', 'questions')} · {pick.minutes} {t('ນາທີ', 'min')} ·{' '}
+              {pick.ids.length} {t('ຂໍ້', 'questions')} · {mode === 'practice' ? t('ບໍ່ຈັບເວລາ','No time limit','ไม่จำกัดเวลา') : pick.minutes + ' ' + t('ນາທີ', 'min')} ·{' '}
               {pick.skill === 'Writing' ? t('ກວດດ້ວຍຕົນເອງຫຼັງສົ່ງ', 'Self-assessed after submission') : t('ເກນຜ່ານ', 'Pass mark') + ' ' + pick.pass + '%'}
             </Muted>
+            {!pick.limit && !pick.log && <Row>
+              <Btn selected={mode === 'practice'} onPress={() => setMode('practice')}>{t('ຝຶກບໍ່ຈັບເວລາ','Untimed practice','ฝึกไม่จับเวลา')}</Btn>
+              <Btn selected={mode === 'timed'} onPress={() => setMode('timed')}>{t('ຈັບເວລາ','Timed','จับเวลา')}</Btn>
+              <Btn selected={mode === 'simulation'} onPress={() => setMode('simulation')}>{t('ຈຳລອງການສອບ','Simulation','จำลองการสอบ')}</Btn>
+            </Row>}
             {!!pick.limit && (
               <Muted>
                 {t('ຈຳນວນຄັ້ງ', 'Attempts')}: {attempts(pick.id)} / {pick.limit}
               </Muted>
             )}
-            {pick.log && (
+            {(pick.log || mode === 'simulation') && (
               <Muted>
                 {t(
                   'ຊຸດນີ້ນັບຄັ້ງທີ່ອອກຈາກໜ້າສອບ.',
-                  'This test counts when you leave the app during the exam.',
+                  'This test records how often you leave the app during the exam.',
                 )}
               </Muted>
             )}
@@ -127,7 +137,7 @@ export function TestLibrary() {
                 s.minutes +
                 t(' ນາທີ', ' min')
               }
-              onPress={() => setPick(s)}
+              onPress={() => { setMode('timed'); setPick(s) }}
             />
           ))}
         </>
@@ -183,7 +193,7 @@ function Options({ q, value, change, disabled, t }) {
   )
 }
 export function Exam() {
-  const { state, go, t, title, save, finish, checkDeadline, activity } = useStudy(),
+  const { state, go, t, title, save, finish, checkDeadline, activity, explanation } = useStudy(),
     [now, setNow] = useState(Date.now),
     [confirm, setConfirm] = useState(false)
   useEffect(() => {
@@ -213,7 +223,7 @@ export function Exam() {
       <Heading
         title={title(a.set)}
         sub={
-          t('ເວລາທີ່ເຫຼືອ', 'Time remaining') +
+          a.mode === 'practice' ? t('ຝຶກບໍ່ຈັບເວລາ','Untimed practice','ฝึกไม่จับเวลา') : t('ເວລາທີ່ເຫຼືອ', 'Time remaining') +
           ' · ' +
           Math.floor(sec / 60) +
           ':' +
@@ -226,7 +236,7 @@ export function Exam() {
             {t('ສົ່ງຄຳຕອບບໍ?', 'Submit this test?')}
           </Txt>
           <Muted>
-            {a.items.length - done} {t('ຂໍ້ຍັງບໍ່ໄດ້ຕອບ', 'questions unanswered')}
+            {a.items.length - done} {t('ຂໍ້ຍັງບໍ່ໄດ້ຕອບ', a.items.length - done === 1 ? 'question unanswered' : 'questions unanswered')}
           </Muted>
           <Row>
             <Btn primary onPress={() => current(() => go('result/' + finish()))}>
@@ -269,6 +279,10 @@ export function Exam() {
                 })
               }
             />
+            {a.mode === 'practice' && q.type !== 'writing' && hasAnswer(a.answers[q.id]) && <View>
+              <Txt bold>{isCorrect(q,a.answers[q.id]) ? t('ຖືກຕ້ອງ','Correct') : t('ຄຳຕອບທີ່ຖືກ','Correct answer') + ' · ' + q.key.join(' / ')}</Txt>
+              <Muted>{explanation(q)}</Muted>
+            </View>}
             <Row>
               <Btn disabled={!a.index} onPress={() => move(a.index - 1)}>
                 {t('ກ່ອນໜ້າ', 'Previous')}
@@ -285,6 +299,7 @@ export function Exam() {
             <Txt bold>
               {t('ໃບຄຳຕອບ', 'Answer sheet')} · {done}/{a.items.length}
             </Txt>
+            {!state.storageIssue && <Muted>{t('ບັນທຶກໃນອຸປະກອນແລ້ວ', 'Saved on this device')}</Muted>}
             <Bar value={done} total={a.items.length} />
             <Row>
               {a.items.map((item, i) => (
@@ -360,6 +375,10 @@ export function Journal({ id }) {
           </Btn>
           <Btn onPress={() => go('mistakes')}>{t('ຝຶກແກ້ຂໍ້ຜິດ', 'Practise mistakes')}</Btn>
         </Row>
+        {[...new Set(r.rows.filter(row => !row.ok && row.q.lessonId).map(row => row.q.lessonId))]
+          .map(key => course.find(l => l.id === key)).filter(Boolean).map(l =>
+            <LinkRow key={l.id} title={t(...l.title)} detail={t('ທົບທວນບົດຮຽນ','Review lesson') + ' · ' +
+              r.rows.filter(row => !row.ok && row.q.lessonId === l.id).length} onPress={() => go('lesson/' + l.id)} />)}
         {r.rows
           .filter((row) => !wrong || !row.ok)
           .map(({ q, value, ok }) => (
@@ -391,6 +410,8 @@ export function Journal({ id }) {
   return (
     <>
       <Heading title={t('ຜົນການຮຽນ', 'My progress')} />
+      <Account />
+      <Offline />
       <Card>
         <Txt bold size={24}>
           {completed} / {course.length}
@@ -399,6 +420,7 @@ export function Journal({ id }) {
         <Muted>{t('ບົດຮຽນທີ່ຈົບ', 'Lessons completed')}</Muted>
       </Card>
       <Progress key={Object.keys(state.daily).length} />
+      <Rewards />
       <DataBackup />
       <Txt bold size={21}>
         {t('ຜົນສອບ', 'Exam history')}

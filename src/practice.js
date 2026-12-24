@@ -1,12 +1,13 @@
 import { studyDay, previousDays } from './progress.js'
 import seed from '../questions.js'
+import { checks } from './storageBackup.js'
+import { thai } from './thai.js'
+export { levels, skills } from './standards.js'
 
 const copy = value => JSON.parse(JSON.stringify(value))
 const prefix = 'folio-english-1:'
-export const skills = ['Grammar', 'Vocabulary', 'Reading', 'Listening']
-export const levels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
 export function examDate(at, lang) {
-  return new Intl.DateTimeFormat(lang === 'lo' ? 'lo-LA' : 'en-GB', {
+  return new Intl.DateTimeFormat(lang === 'lo' ? 'lo-LA' : lang === 'th' ? 'th-TH' : 'en-GB', {
     calendar: 'gregory', day: 'numeric', month: 'short', year: 'numeric',
   }).format(at)
 }
@@ -35,12 +36,20 @@ export function shuffle(values) {
 }
 
 export function createPractice(storage, makeId = () => crypto.randomUUID()) {
-  let storageIssue = false
+  const snapshot = new Map()
+  const blocked = new Set()
+  const dirty = new Set()
+  let changed
+  const onChange = fn => { changed = fn }
   function read(key, fallback) {
     try {
       const raw = storage.getItem(prefix + key)
-      return raw === null ? fallback : JSON.parse(raw)
-    } catch { storageIssue = true; return fallback }
+      snapshot.set(key, raw)
+      if (raw === null) return fallback
+      const data = JSON.parse(raw)
+      if (!checks[key](data)) throw Error('Unsupported stored record')
+      return data
+    } catch { blocked.add(key); return fallback }
   }
   const state = {
     catalog: read('catalog', copy(seed)), session: read('session', { active: null, results: [] }),
@@ -49,31 +58,47 @@ export function createPractice(storage, makeId = () => crypto.randomUUID()) {
     notes: read('notes', []),
     words: read('words', {}),
     listening: read('listening', {}),
-    lang: read('lang', 'lo') === 'en' ? 'en' : 'lo', dark: read('dark', false), storageIssue,
+    lang: read('lang', 'lo'), dark: read('dark', false), placement: read('placement', null),
     notesLang: read('notesLang', 'auto'),
     voice: read('voice', ''),
     spoken: read('spoken', {}),
     level: read('level', ''),
+    preferences: read('preferences', { wordGoal: 10 }),
+    adaptive: read('adaptive', null),
+    wordRound: read('wordRound', null),
+    audioQuiz: read('audioQuiz', {}),
     rubrics: read('rubrics', {}),
     scores: read('scores', {}),
   }
   state.daily = read('daily', null) ?? previousDays(state.words, state.session.results)
-  state.storageIssue = storageIssue
+  state.storageIssue = blocked.size > 0
+
+  // A stale tab or an older build must never silently replace a newer record.
+  function stage(key, value) {
+    const name = prefix + key
+    const before = storage.getItem(name)
+    if (blocked.has(key) || before !== snapshot.get(key)) throw Error('Reload required')
+    return { key, name, before, after: JSON.stringify(value) }
+  }
 
   // Stage validated imports first. Roll back earlier writes if localStorage runs out of room.
   function commit(changes) {
     const written = []
     try {
-      const pending = Object.entries(changes).map(([key, value]) => ({
-        name: prefix + key, before: storage.getItem(prefix + key), after: JSON.stringify(value),
-      }))
+      const pending = Object.entries(changes).map(([key, value]) => stage(key, value))
       pending.sort((a, b) => (a.after.length - (a.before?.length || 0)) - (b.after.length - (b.before?.length || 0)))
       for (const item of pending) {
         if (item.after === item.before) continue
         storage.setItem(item.name, item.after)
         written.push(item)
       }
+      for (const { key, after } of pending) {
+        snapshot.set(key, after)
+        dirty.delete(key)
+      }
       Object.assign(state, changes)
+      state.storageIssue = blocked.size + dirty.size > 0
+      if (written.length) changed?.()
       return true
     } catch {
       for (const { name, before } of written.reverse()) {
@@ -82,6 +107,7 @@ export function createPractice(storage, makeId = () => crypto.randomUUID()) {
           else storage.setItem(name, before)
         } catch { state.storageIssue = true }
       }
+      state.storageIssue = true
       return false
     }
   }
@@ -100,23 +126,27 @@ export function createPractice(storage, makeId = () => crypto.randomUUID()) {
     }
   }
   function save(key) {
-    try { storage.setItem(prefix + key, JSON.stringify(state[key])) }
-    catch { state.storageIssue = true }
+    if (commit({ [key]: state[key] })) return true
+    dirty.add(key)
+    return false
   }
-  const t = (lo, en) => state.lang === 'lo' ? lo : en
+  const retry = () => commit(Object.fromEntries([...dirty].map(key => [key, state[key]])))
+  const t = (lo, en, th) => state.lang === 'lo' ? lo : state.lang === 'th'
+    ? th ?? (Object.hasOwn(thai, en) ? thai[en] : en) : en
   const skillName = skill => t(({ Grammar: 'ໄວຍາກອນ', Vocabulary: 'ຄຳສັບ', Reading: 'ການອ່ານ', Listening: 'ການຟັງ', Writing: 'ການຂຽນ', Speaking: 'ການເວົ້າ', Mixed: 'ຫຼາຍທັກສະ' })[skill], skill)
   function laoTitle(set) {
     const original = seed.sets.find(item => item.id === (set.setId || set.id))
     return original && original.legacyTitle === set.title ? original.title : set.title
   }
-  const title = set => state.lang === 'en' && set.en ? set.en : laoTitle(set)
+  const title = set => state.lang !== 'lo' && set.en ? set.en : laoTitle(set)
   function explanation(q) {
-    if (state.lang === 'en') return q.explanation || q.explanationLo
+    if (state.lang === 'th' && q.th) return q.th
+    if (state.lang !== 'lo') return q.explanation || q.explanationLo
     const original = seed.questions.find(item => item.id === q.id)
     return q.explanationLo || (original?.explanation === q.explanation ? original?.explanationLo : '') || q.explanation
   }
   const attempts = id => state.session.results.filter(r => r.setId === id).length
-  function begin(set, bank = state.catalog.questions, replaceId) {
+  function begin(set, bank = state.catalog.questions, replaceId, mode = 'timed') {
     const current = state.session.active
     if (current?.id !== replaceId || (current && Date.now() >= current.deadline) ||
         (set.limit && attempts(set.id) >= set.limit)) return false
@@ -124,19 +154,18 @@ export function createPractice(storage, makeId = () => crypto.randomUUID()) {
     if (!selected.length || selected.some(q => !q)) return false
     const items = copy(selected)
     for (const q of items) q.options = shuffle(q.options)
-    const active = { id: makeId(), set: copy(set), items: set.shuffle ? shuffle(items) : items,
-      index: 0, answers: {}, flags: {}, deadline: Date.now() + set.minutes * 60000, exits: 0 }
+    if (set.limit || set.log) mode = 'timed'
+    const active = { id: makeId(), set: copy(set), mode, items: set.shuffle ? shuffle(items) : items,
+      index: 0, answers: {}, flags: {}, deadline: mode === 'practice' ? Number.MAX_SAFE_INTEGER : Date.now() + set.minutes * 60000, exits: 0 }
+    if (mode === 'simulation') active.set.log = true
     // Replace only the confirmed attempt, in one write. Keep the original if storage is full.
-    if (current) return commit({ session: { ...state.session, active } })
-    state.session.active = active
-    save('session')
-    return true
+    return commit({ session: { ...state.session, active } })
   }
   function finish(timedOut = false) {
     const a = state.session.active
     if (!a) return
     const rows = a.items.map(q => ({ q, value: a.answers[q.id] ?? '', ok: q.type === 'writing' ? null : isCorrect(q, a.answers[q.id]) }))
-    const result = { id: a.id, setId: a.set.id, title: a.set.title, en: a.set.en, level: a.set.level,
+    const result = { id: a.id, mode: a.mode || 'timed', setId: a.set.id, title: a.set.title, en: a.set.en, level: a.set.level,
       pass: a.set.pass, at: Date.now(), score: rows.filter(row => row.ok ?? hasAnswer(row.value)).length, rows, timedOut, exits: a.set.log ? a.exits : null }
     state.session = { active: null, results: [result, ...state.session.results] }
     save('session')
@@ -145,5 +174,5 @@ export function createPractice(storage, makeId = () => crypto.randomUUID()) {
   function checkDeadline() {
     if (state.session.active && Date.now() >= state.session.active.deadline) return finish(true)
   }
-  return { state, save, activity, commit, t, skillName, title, laoTitle, explanation, attempts, begin, finish, checkDeadline }
+  return { state, save, retry, dirty, blocked, onChange, activity, commit, t, skillName, title, laoTitle, explanation, attempts, begin, finish, checkDeadline }
 }

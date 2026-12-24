@@ -3,10 +3,11 @@ import { View } from 'react-native'
 import { Bar, Btn, Card, Muted, Row, Txt, useStudy } from './ui'
 import { course } from './curriculum'
 import { listeningLessons } from './listening'
-import { skillSummary, streak, studyDay, wordGoal } from './progress'
+import { calendarMonth, skillSummary, streak, studyDay } from './progress'
 
 export default function Progress() {
-  const { state, t, skillName, go, p } = useStudy()
+  const { state, t, skillName, go, p, save } = useStudy()
+  const { wordGoal } = state.preferences
   const [week, setWeek] = useState(0)
   const today = studyDay()
   const summary = skillSummary(state)
@@ -35,9 +36,14 @@ export default function Progress() {
     <Card>
       <Row>
         <Txt bold size={20}>{t('ຝຶກຕິດຕໍ່ກັນ', 'Daily streak')}</Txt>
-        <Txt bold color={p.brand} size={22}>{days} {t('ມື້', days === 1 ? 'day' : 'days')}</Txt>
+        <Txt bold color={p.brand} size={22}>{days} {t('ມື້', days === 1 ? 'day' : 'days', 'วัน')}</Txt>
       </Row>
       <Txt bold>{t('ເປົ້າໝາຍຄຳສັບປະຈຳວັນ', 'Daily word goal')} · {wordGoal}</Txt>
+      <Row>{[5,10,15,20,30].map(n => <Btn key={n} selected={n === wordGoal}
+        label={t('ເປົ້າໝາຍ', 'Goal', 'เป้าหมาย') + ' ' + n} onPress={() => {
+          state.preferences.wordGoal = n
+          save('preferences')
+        }}>{n}</Btn>)}</Row>
       <View style={{ flexDirection: 'row', gap: 4 }}>
         {Array.from({ length: 7 }, (_, i) => {
           const day = end - 6 + i
@@ -58,6 +64,7 @@ export default function Progress() {
         <Btn disabled={!week} onPress={() => setWeek(week - 1)}>{t('ຕໍ່ໄປ', 'Later')}</Btn>
       </Row>
     </Card>
+    <Calendar today={today} />
     <Card>
       <Txt bold size={20}>{t('ຄວາມຄືບໜ້າແຕ່ລະທັກສະ', 'Progress by skill')}</Txt>
       <Muted>{t('ສະແດງຄຳຕອບຖືກ, ລາຍການກວດວຽກຂຽນ ແລະ ຄຳເວົ້າທີ່ກົງກັນ.', 'Based on correct answers, writing checklist completion and matched spoken words.')}</Muted>
@@ -76,4 +83,34 @@ export default function Progress() {
         <Btn onPress={() => go(routes.Writing)}>{t('ທົບທວນວຽກຂຽນ', 'Review your writing')}</Btn>}
     </Card>
   </>
+}
+
+function Calendar({ today }) {
+  const { state, t, p } = useStudy()
+  const [offset, setOffset] = useState(0)
+  const { start, days } = calendarMonth(today, offset)
+  const title = new Intl.DateTimeFormat(state.lang, { month:'long', year:'numeric', calendar:'gregory', timeZone:'UTC' }).format(start)
+  const weekdays = t('ຈ ອ ພ ພຫ ສຸ ສ ອາ', 'Mo Tu We Th Fr Sa Su', 'จ อ พ พฤ ศ ส อา').split(' ')
+  return <Card>
+    <Txt bold size={20}>{t('ປະຕິທິນການຮຽນ', 'Study calendar', 'ปฏิทินการเรียน')}</Txt>
+    <Row>
+      <Btn label={t('ເດືອນກ່ອນ', 'Previous month', 'เดือนก่อน')} onPress={() => setOffset(offset - 1)}>‹</Btn>
+      <Txt bold accessibilityLiveRegion="polite">{title}</Txt>
+      <Btn label={t('ເດືອນຕໍ່ໄປ', 'Next month', 'เดือนถัดไป')} disabled={!offset} onPress={() => setOffset(offset + 1)}>›</Btn>
+    </Row>
+    <View style={{flexDirection:'row', flexWrap:'wrap'}}>
+      {weekdays.map((label,i) => <Muted key={i} size={12} style={{width:'14.28%', textAlign:'center'}}>{label}</Muted>)}
+      {days.map((day,i) => {
+        const studied = state.daily[day] !== undefined
+        return <View key={i} style={{width:'14.28%', padding:2}}>
+          {day !== null && <Txt size={13} bold={studied} color={studied ? p.brand : p.dim}
+            style={{borderWidth:1,borderColor:day === today ? p.brand : 'transparent',borderRadius:10,
+              backgroundColor:studied ? p.tint : 'transparent', paddingVertical:6,textAlign:'center'}}>
+            {new Date(day * 86400000).getUTCDate()}{studied ? '•' : ''}
+          </Txt>}
+        </View>
+      })}
+    </View>
+    <Muted>• {t('ມື້ທີ່ຝຶກ', 'Days studied', 'วันที่เรียน')} · {days.filter(d => d !== null && state.daily[d] !== undefined).length}</Muted>
+  </Card>
 }

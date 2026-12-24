@@ -3,9 +3,9 @@ import { Linking, Pressable, View } from 'react-native'
 import { Bookmark, BookmarkCheck, ChevronDown, ChevronUp, Headphones, ListChecks, Pencil } from 'lucide-react-native'
 import * as Speech from 'expo-speech'
 import { Bar, Btn, Card, Heading, Input, Muted, Row, Txt, useStudy } from './ui'
-import { wordGoal } from './progress'
 import { levels } from './practice'
 import { loadWords } from './wordData'
+import { translations } from './glossary'
 import { choicesFor, markWord, practiceDeck, selectWords, spellingMatches, wordStats } from './wordPractice'
 
 const topics = {
@@ -35,7 +35,7 @@ function Listen({ text, language = 'en-US', children }) {
   </View>
 }
 
-function SaveWord({ word }) {
+export function SaveWord({ word }) {
   const { t, state, save } = useStudy()
   const record = state.words[word.id]
   const saved = !!record?.saved
@@ -48,7 +48,8 @@ function SaveWord({ word }) {
 }
 
 function Entry({ word: w }) {
-  const { t, p } = useStudy()
+  const { t, p, go } = useStudy()
+  const glosses = translations.get(w.word) || []
   const [open, setOpen] = useState(false)
   const Icon = open ? ChevronUp : ChevronDown
   return <Card>
@@ -58,6 +59,7 @@ function Entry({ word: w }) {
         <Muted>{w.level} · {topicName(t, w.topic)}</Muted>
         <Txt size={23} bold color={p.brand}>{w.word}</Txt>
         <Txt>{w.meanings[0]}</Txt>
+        {glosses.map(g => <Txt key={g.sentence}>{g.lo} · {g.th}</Txt>)}
       </View>
       <Icon size={20} color={p.dim} />
     </Pressable>
@@ -67,7 +69,13 @@ function Entry({ word: w }) {
       <Row><Listen text={w.word} language="en-GB">UK</Listen><Listen text={w.word}>US</Listen><SaveWord word={w} /></Row>
       {w.examples.map((example, i) => <View key={i} style={{ padding: 14, gap: 8, backgroundColor: p.tint, borderRadius: 16 }}>
         <Txt>{example}</Txt>
+        {glosses.filter(g => g.sentence === example && g.lao).map(g => <Muted key={g.sentence}>{g.lao}{'\n'}{g.thai}</Muted>)}
         <Row><Listen text={example} /></Row>
+      </View>)}
+      {glosses.filter(g => g.lesson).map(g => <View key={g.sentence} style={{gap:6}}>
+        <Txt>{g.sentence}</Txt>
+        <Muted>{g.lo} · {g.th}</Muted>
+        <Btn onPress={() => go('lesson/' + g.lesson.id)}>{t(...g.lesson.title)}</Btn>
       </View>)}
       {[
         [t('ຄຳທີ່ໃຊ້ນຳກັນ', 'Common phrases'), w.phrases],
@@ -81,14 +89,15 @@ function Entry({ word: w }) {
   </Card>
 }
 
-function Round({ session, close }) {
+function Round({ session, close, words }) {
   const { state, t, p, save, activity } = useStudy()
-  const [index, setIndex] = useState(0)
-  const [value, setValue] = useState('')
-  const [result, setResult] = useState(null)
-  const [missed, setMissed] = useState([])
-  const { deck, spelling } = session
+  const { deck, spelling, index, value, result } = session
+  const missed = session.missed.map(id => words.get(id)).filter(Boolean)
   const item = deck[index]
+  function update(changes) {
+    state.wordRound = { ...session, ...changes }
+    save('wordRound')
+  }
   if (!item) return <Card>
     <Txt bold size={24}>{t('ຄະແນນ', 'Score')} · {deck.length - missed.length} / {deck.length}</Txt>
     {missed.map(w => <View key={w.id}><Txt bold>{w.word}</Txt><Muted>{w.meanings[0]}</Muted></View>)}
@@ -97,13 +106,16 @@ function Round({ session, close }) {
       <Btn onPress={() => close()}>{t('ກັບຄືນ', 'Back to words')}</Btn>
     </Row>
   </Card>
-  const { word: w, options } = item
+  const { options } = item
+  const w = words.get(item.id)
+  if (!w) return <Card>
+    <Muted>{t('ບໍ່ພົບຄຳສັບ','Word unavailable in this edition.','ไม่พบคำในคลังรุ่นนี้')}</Muted>
+    <Btn onPress={() => close()}>{t('ກັບຄືນ', 'Back to words')}</Btn>
+  </Card>
   function check(answer) {
     if (result !== null) return
     const correct = spellingMatches(w.word, answer)
-    setValue(answer)
-    setResult(correct)
-    if (!correct) setMissed([...missed, w])
+    update({value:answer,result:correct, missed:correct ? session.missed : [...session.missed, w.id]})
     state.words[w.id] = markWord(state.words[w.id], correct)
     activity('Vocabulary', Number(correct), 1, true)
     save('words')
@@ -119,7 +131,7 @@ function Round({ session, close }) {
       <Row><Listen text={w.word}>{t('ຟັງຄຳສັບ', 'Hear the word')}</Listen></Row>
       <Input label={t('ພິມຄຳທີ່ໄດ້ຍິນ', 'Spell the word')} value={value}
         autoCorrect={false} autoCapitalize="none" editable={result === null}
-        onChangeText={setValue} onSubmitEditing={() => value.trim() && check(value)} />
+        onChangeText={value => update({value})} onSubmitEditing={() => value.trim() && check(value)} />
       {result === null && <Row>
         <Btn primary disabled={!value.trim()} onPress={() => check(value)}>{t('ກວດຄຳຕອບ', 'Check')}</Btn>
         <Btn onPress={() => check('')}>{t('ຂ້າມ', 'Skip')}</Btn>
@@ -132,7 +144,7 @@ function Round({ session, close }) {
         <Txt>{w.examples[0]}</Txt>
       </View>
       <Row>
-        <Btn primary onPress={() => { stop(); setIndex(index + 1); setValue(''); setResult(null) }}>
+        <Btn primary onPress={() => { stop(); update({ index:index+1, value:'', result:null }) }}>
           {index + 1 === deck.length ? t('ເບິ່ງຜົນ', 'See score') : t('ຕໍ່ໄປ', 'Next')}
         </Btn>
         <Listen text={w.word} /><SaveWord word={w} />
@@ -141,14 +153,19 @@ function Round({ session, close }) {
   </Card>
 }
 
-export default function Words() {
-  const { t, state, p } = useStudy()
+export default function Words({ mode }) {
+  const { t, state, p, save } = useStudy()
   const [words, setWords] = useState(null)
   const [attempt, setAttempt] = useState(0)
-  const [filters, setFilters] = useState(initial)
+  const [filters, setFilters] = useState(mode === 'due' ? {...initial,mode} : initial)
   const [showTopics, setShowTopics] = useState(false)
   const [limit, setLimit] = useState(12)
-  const [session, setSession] = useState(null)
+  const session = state.wordRound
+  const byId = React.useMemo(() => new Map((words || []).map(w => [w.id,w])), [words])
+  function setSession(next) {
+    state.wordRound = next
+    save('wordRound')
+  }
   useEffect(() => {
     let live = true
     loadWords().then(data => { if (live) setWords(data) }).catch(() => { if (live) setWords(false) })
@@ -160,16 +177,17 @@ export default function Words() {
   </Card>
   if (!words) return <Muted>{t('ກຳລັງໂຫຼດຄຳສັບ…', 'Loading words…')}</Muted>
   const stats = wordStats(state.words)
+  const { wordGoal } = state.preferences
   function update(change) {
     setFilters({ ...filters, ...change })
     setLimit(12)
   }
   function start(list, spelling) {
     stop()
-    const deck = list.map(word => ({ word, options: spelling ? [] : choicesFor(word, words) }))
-    setSession({ deck, spelling, round: (session?.round || 0) + 1 })
+    const deck = list.map(word => ({ id:word.id, options: spelling ? [] : choicesFor(word, words) }))
+    setSession({ deck, spelling, index:0, value:'', result:null, missed:[] })
   }
-  if (session) return <Round key={session.round}
+  if (session) return <Round words={byId}
     session={session} close={retry => {
       stop()
       if (retry) {
@@ -197,6 +215,9 @@ export default function Words() {
         </Btn>
         <Btn selected={filters.mode === 'due'} onPress={() => update({ mode: filters.mode === 'due' ? '' : 'due' })}>
           {t('ຕ້ອງທວນ', 'Due')} · {stats.due}
+        </Btn>
+        <Btn selected={filters.mode === 'missed'} onPress={() => update({ mode: filters.mode === 'missed' ? '' : 'missed' })}>
+          {t('ຜິດຢ່າງໜ້ອຍ 2 ຄັ້ງ', 'Missed twice or more', 'ผิดอย่างน้อย 2 ครั้ง')}
         </Btn>
         <Btn onPress={() => { update(initial); setShowTopics(false) }}>{t('ລ້າງຕົວກອງ', 'Clear filters')}</Btn>
       </Row>

@@ -1,4 +1,4 @@
-import { levels } from './practice.js'
+import { levels } from './standards.js'
 
 export const placement = [
   ['Grammar', 'My keys ___ on the table.', ['is', 'are', 'am', 'be'], 1],

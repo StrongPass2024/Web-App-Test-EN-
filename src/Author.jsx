@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { View } from 'react-native'
 import DataBackup, { ExportTest } from './DataBackup'
+import Classroom from './Classroom'
 import { Reveal } from './Motion'
 import { randomUUID } from 'expo-crypto'
 import { Btn, Card, Heading, Input, LinkRow, Muted, Row, Txt, useStudy } from './ui'
@@ -55,6 +56,7 @@ export default function Author({ scrollToTop }) {
         </Btn>
         <Btn onPress={() => open({ kind: 's' })}>{t('ສ້າງຊຸດຝຶກ', 'Build test')}</Btn>
       </Row>
+      <Classroom />
       <DataBackup testsOnly />
       <Card>
         <Input label={t('ຄົ້ນຫາ', 'Search')} value={search} onChangeText={setSearch} />
@@ -102,7 +104,7 @@ function Question({ item, close }) {
       options: (item?.options || []).join('\n'),
       key: (item?.key || []).join('\n'),
       sample: item?.sample || '',
-      why: item ? explanation(item) || '' : '',
+      why: item ? (state.lang === 'th' ? item.explanation : explanation(item)) || '' : '',
     })),
     [err, error] = useState('')
   const speaking = d.skill === 'Speaking'

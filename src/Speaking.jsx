@@ -136,6 +136,9 @@ export function Voice({ phraseId, ex, entry, answer, onAnswer }) {
   }
   function checkSpeech() {
     if (busy || !Engine) return
+    if (!window.confirm(t('ອະນຸຍາດໃຫ້ບຣາວເຊີປະມວນຜົນສຽງອອນລາຍບໍ?',
+      'Allow the browser to send this recording for online speech recognition? Cancel to practise locally.',
+      'อนุญาตให้เบราว์เซอร์ส่งเสียงไปถอดคำออนไลน์หรือไม่ กดยกเลิกเพื่อฝึกในเครื่อง'))) return
     silence()
     setNote('')
     setHeard('')

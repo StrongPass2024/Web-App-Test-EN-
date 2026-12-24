@@ -5,6 +5,10 @@ export async function deviceStore(onError) {
   let writes = Promise.resolve()
   return {
     getItem: (key) => values.get(key) ?? null,
+    removeItem(key) {
+      values.delete(key)
+      writes = writes.then(() => AsyncStorage.removeItem(key)).catch(onError)
+    },
     setItem(key, value) {
       values.set(key, value)
       writes = writes.then(() => AsyncStorage.setItem(key, value)).catch(onError)

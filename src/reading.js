@@ -18,7 +18,7 @@ export const readings = texts.map((unit, index) => {
     const text = sentence.replace(match[0], options[0])
     const [en, lo, th] = unit.notes[examples.length]
     const prefix = options[0] + ' · '
-    const note = [prefix + lo, prefix + en]
+    const note = [prefix + lo, prefix + en, prefix + th]
     checks.push(check(sentence.replace(match[0], '___'), options, index + checks.length, note, prefix + th))
     examples.push({ text, note })
     return text

@@ -4,7 +4,7 @@ import { randomUUID } from 'expo-crypto'
 import { Btn, Card, Muted, Row, Txt, useStudy } from './ui'
 import { backup, mergeTest, parseFile, resetProgress, shareTest } from './storageBackup'
 
-function download(file) {
+export function download(file) {
   const url = URL.createObjectURL(new Blob([JSON.stringify(file)], { type: 'application/json' }))
   const link = document.createElement('a')
   link.href = url

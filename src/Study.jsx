@@ -28,6 +28,11 @@ import WritingReview from './WritingReview'
 import DeckFilters, { filterDeck } from './DeckFilters'
 import BookArt from './BookArt'
 import { LessonNote } from './Notes'
+import { streak } from './progress'
+import Passage from './Passage'
+import Plan from './Plan'
+import Tutor from './Tutor'
+import { plan } from './planner'
 const spaces = [
   ['grammar', BookOpen, 'Grammar lab', 'ໄວຍາກອນ', '#e4ddff', '#5141a4'],
   ['library', Timer, 'Mock exams', 'ຫ້ອງຝຶກສອບ', '#ffebbc', '#87551a'],
@@ -36,11 +41,8 @@ const spaces = [
 export function Dashboard() {
   const { state, t, go, p, completed } = useStudy(),
     large = useWindowDimensions().width >= 730
-  const next =
-    course.find(l => state.learning[l.id] && !state.learning[l.id].completed && (!state.level || l.level === state.level)) ||
-    course.find(l => l.level === state.level && !state.learning[l.id]?.completed) ||
-    course.find((l) => !state.learning[l.id]?.completed) ||
-    course[0]
+  const schedule = plan(state)
+  const next = schedule.week[0].lesson
   const recent = state.session.results[0]
   const stats = wordStats(state.words)
   return (
@@ -111,13 +113,18 @@ export function Dashboard() {
           <BookArt height={large ? 210 : 144} />
         </Reveal>
       </View>
+      <Plan plan={schedule} />
+      <Tutor />
+      <LinkRow icon={BookmarkCheck} title={t('ຜົນການຮຽນ', 'My progress')}
+        detail={t('ຝຶກຕິດຕໍ່ກັນ', 'Daily streak') + ' · ' + streak(state.daily) + '   /   ' + t('ເປົ້າໝາຍຄຳສັບປະຈຳວັນ', 'Daily word goal') + ' · ' + stats.today + '/' + state.preferences.wordGoal}
+        onPress={() => go('history')} />
       <LinkRow icon={GraduationCap} title={t('ທົດສອບວັດລະດັບ', 'Placement test')}
-        detail={'12 ' + t('ຂໍ້', 'questions') + ' · CEFR A1–C2' + (state.level ? ' · ' + t('ລະດັບຂອງເຈົ້າ', 'Your level') + ' ' + state.level : '')}
+        detail={'12 / 16 ' + t('ຂໍ້', 'questions') + ' · CEFR A1–C2' + (state.level ? ' · ' + t('ລະດັບຂອງເຈົ້າ', 'Your level') + ' ' + state.level : '')}
         onPress={() => go('placement')} />
       {state.session.active && (
         <LinkRow
           icon={Timer}
-          title={t('ກັບໄປເຮັດຂໍ້ສອບຕໍ່', 'Resume your timed test')}
+          title={t('ເຮັດຊຸດເດີມຕໍ່', 'Resume current test')}
           onPress={() => go('exam')}
         />
       )}
@@ -309,8 +316,7 @@ function Writing({ lesson }) {
 }
 export function Lesson({ id }) {
   const { state, p, t, go, save, activity, setLanguage } = useStudy(),
-    l = course.find((x) => x.id === id),
-    [choice, setChoice] = useState(null)
+    l = course.find((x) => x.id === id)
   useEffect(() => {
     if (l && !state.learning[id]) {
       state.learning[id] = { stage: 'read', index: 0, completed: false }
@@ -320,11 +326,11 @@ export function Lesson({ id }) {
   if (!l) return <LinkRow title={t('ເບິ່ງບົດຮຽນ', 'Browse lessons')} onPress={() => go('courses')} />
   const entry = state.learning[id] || {},
     stage = entry.stage || 'read',
-    idx = entry.index || 0,
-    q = l.checks[idx] || l.checks[0]
+    idx = l.checks[entry.index] ? entry.index : 0,
+    q = l.checks[idx],
+    choice = q.options.includes(entry.selected) ? q.options.indexOf(entry.selected) : null
   const step = (stage, index = 0) => {
     state.learning[id] = { stage, index, completed: !!entry.completed || stage === 'done' }
-    setChoice(null)
     save('learning')
   }
   const next = course.find(
@@ -354,7 +360,7 @@ export function Lesson({ id }) {
                 </Txt>
               </View>
             )}
-            <Txt>{l.passage || t(...l.intro)}</Txt>
+            {l.passage ? <Passage lesson={l} /> : <Txt>{t(l.intro[0], l.intro[1], l.th)}</Txt>}
             {l.passage && <Muted>{t('ອ່ານເລື່ອງ ສັງເກດຄຳສັບໃນຕົວຢ່າງ ແລ້ວຕອບຄຳຖາມ ແລະ ຝຶກຂຽນດ້ວຍຄຳຂອງເຈົ້າເອງ.', 'Notice the words in the examples, answer the questions and write a response in your own words.')}</Muted>}
           </Card>
           <Card>
@@ -410,7 +416,8 @@ export function Lesson({ id }) {
               disabled={choice === q.answer}
               onPress={() => {
                 if (choice === null) activity(l.track === 'grammar' ? 'Grammar' : idx === 0 ? 'Reading' : 'Vocabulary', Number(i === q.answer))
-                setChoice(i)
+                entry.selected = opt
+                save('learning')
               }}
             >
               {opt}
@@ -422,7 +429,7 @@ export function Lesson({ id }) {
                 <Txt bold color={p.brand}>
                   {choice === q.answer ? t('ຖືກຕ້ອງ', 'Correct') : t('ລອງອີກຄັ້ງ', 'Try again')}
                 </Txt>
-                <Txt>{t(...q.why)}</Txt>
+                <Txt>{t(q.why[0], q.why[1], q.th)}</Txt>
               </View>
             </Reveal>
           )}

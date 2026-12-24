@@ -25,7 +25,7 @@ export const night = {
   input: '#2b2b41',
 }
 export const font = (bold = false) => Platform.OS === 'web'
-  ? '"Noto Sans Lao", "Noto Sans Thai", Folio, sans-serif'
+  ? '"Noto Sans Lao", "Noto Sans Thai", "Lao UI", "Phetsarath OT", sans-serif'
   : bold ? 'FolioBold' : 'Folio'
 export function Txt({ children, size = 16, bold = false, color, style, ...rest }) {
   const { p } = useStudy()

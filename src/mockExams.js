@@ -1,7 +1,7 @@
 import seed from '../questions.js'
 import { course, grammarBank, mocks } from './curriculum.js'
 import { listeningLessons } from './listening.js'
-import { levels, skills } from './practice.js'
+import { levels, skills } from './standards.js'
 import { readingBank, readingSets } from './reading.js'
 import { writingBank, writingSets } from './writing.js'
 

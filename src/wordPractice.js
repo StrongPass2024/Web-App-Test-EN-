@@ -1,5 +1,6 @@
 import { shuffle } from './practice.js'
 import { studyDay } from './progress.js'
+import { translations } from './glossary.js'
 export { studyDay }
 
 export const wordCount = 7298
@@ -18,7 +19,7 @@ export function markWord(record, correct, day = studyDay()) {
   // Extra practice counts toward today's goal without skipping future reviews.
   if (correct && record?.due > day) return { ...record, last: day }
   const stage = correct ? Math.min(intervals.length, (record?.stage || 0) + 1) : 0
-  return { ...record, stage, last: day, due: day + (intervals[stage - 1] || 0) }
+  return { ...record, ...(!correct && { misses: (record?.misses || 0) + 1 }), stage, last: day, due: day + (intervals[stage - 1] || 0) }
 }
 
 export function selectWords(words, records, { query, level, topic, mode }, day = studyDay()) {
@@ -26,7 +27,10 @@ export function selectWords(words, records, { query, level, topic, mode }, day =
   const list = words.filter(w => (!level || w.level === level) && (!topic || w.topic === topic)
     && (mode !== 'saved' || records[w.id]?.saved)
     && (mode !== 'due' || records[w.id]?.due <= day)
-    && (!term || w.word.toLowerCase().includes(term) || w.phrases.some(p => p.toLowerCase().includes(term))))
+    && (mode !== 'missed' || records[w.id]?.misses >= 2)
+    && (!term || w.word.toLowerCase().includes(term) || w.phrases.some(p => p.toLowerCase().includes(term))
+      || translations.get(w.word)?.some(g => g.lo.includes(term) || g.th.includes(term))))
+  if (mode === 'missed') list.sort((a,b) => records[b.id].misses - records[a.id].misses)
   if (term) {
     const rank = w => w.word.toLowerCase() === term ? 0 : w.word.toLowerCase().startsWith(term) ? 1 : 2
     list.sort((a, b) => rank(a) - rank(b))

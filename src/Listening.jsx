@@ -11,7 +11,8 @@ import { audioUrl, useAudioManifest } from './useAudioManifest'
 
 export default function Listening({ id }) {
   const { t, state, go } = useStudy()
-  const [selected, setSelected] = useState(() => listeningLessons.find(l => l.id === id) || listeningLessons[0])
+  const selected = listeningLessons.find(l => l.id === id) || listeningLessons[0]
+  const setSelected = l => go('listen/' + l.id)
   const list = listeningLessons.filter(l => l.level === selected.level)
   const index = list.indexOf(selected)
   const manifest = useAudioManifest()
@@ -91,8 +92,14 @@ export function ListeningPlayer({ text, entry, children }) {
 function Exercise({ lesson, entry }) {
   const { t, p, state, save, activity } = useStudy()
   const [reveal, setReveal] = useState(false)
-  const [answer, setAnswer] = useState(null)
-  const [checked, setChecked] = useState(false)
+  const draft = state.audioQuiz[lesson.id]
+  const answer = lesson.options.includes(draft?.option) ? lesson.options.indexOf(draft.option) : null
+  const checked = answer !== null && draft.checked
+  function update(index, checked = false) {
+    if (index === null) delete state.audioQuiz[lesson.id]
+    else state.audioQuiz[lesson.id] = {option:lesson.options[index],checked}
+    save('audioQuiz')
+  }
   return <Card>
     <Muted>{lesson.level} · {t(...lesson.title)}</Muted>
     <Txt bold size={22}>{t('ຟັງຢ່າງຕັ້ງໃຈ', 'Listen closely')}</Txt>
@@ -101,16 +108,16 @@ function Exercise({ lesson, entry }) {
     </ListeningPlayer>
     {reveal && <Txt>{lesson.text}</Txt>}
     <Txt bold>{lesson.question}</Txt>
-    <View style={{ gap: 8 }}>{lesson.options.map((option, i) => <Btn key={option} selected={answer === i} disabled={checked} onPress={() => setAnswer(i)}>{option}</Btn>)}</View>
+    <View style={{ gap: 8 }}>{lesson.options.map((option, i) => <Btn key={option} selected={answer === i} disabled={checked} onPress={() => update(i)}>{option}</Btn>)}</View>
     <Row><Btn primary disabled={answer === null || checked} onPress={() => {
-      setChecked(true)
+      update(answer, true)
       activity('Listening', Number(answer === lesson.answer))
       if (answer === lesson.answer) {
         state.listening[lesson.id] = true
         save('listening')
       }
     }}>{t('ກວດຄຳຕອບ', 'Check answer')}</Btn>
-      {checked && <Btn onPress={() => { setChecked(false); setAnswer(null); setReveal(false) }}>{t('ລອງອີກຄັ້ງ', 'Try again')}</Btn>}</Row>
+      {checked && <Btn onPress={() => { update(null); setReveal(false) }}>{t('ລອງອີກຄັ້ງ', 'Try again')}</Btn>}</Row>
     {checked && <Txt accessibilityLiveRegion="polite" color={p.brand}>{answer === lesson.answer ? t('ຖືກຕ້ອງ!', 'Correct!') : t('ຄຳຕອບທີ່ຖືກ: ', 'Correct answer: ') + lesson.options[lesson.answer]}</Txt>}
     {checked && lesson.evidence && <Muted>{t(...lesson.evidence)}</Muted>}
   </Card>

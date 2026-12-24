@@ -1,10 +1,9 @@
-import { levels, skills } from './practice.js'
+import { levels, skills } from './standards.js'
+import { placement } from './placementTest.js'
 import { writingBank } from './writing.js'
 import { wordsOf } from './speechPractice.js'
 import { examSkills, testQuestions } from './mockExams.js'
 
-const keys = ['catalog', 'session', 'learning', 'drafts', 'notes', 'words', 'listening',
-  'lang', 'dark', 'notesLang', 'level', 'voice', 'spoken', 'rubrics', 'daily', 'scores']
 const array = Array.isArray
 const object = v => !!v && typeof v === 'object' && !array(v)
 const string = v => typeof v === 'string'
@@ -14,7 +13,9 @@ const int = (v, min = 0, max = Number.MAX_SAFE_INTEGER) => Number.isSafeInteger(
 const id = v => text(v) && /^[\w-]+$/.test(v) && !Object.hasOwn(Object.prototype, v) && v !== 'prototype'
 const unique = a => array(a) && new Set(a).size === a.length
 const list = (a, valid) => array(a) && a.every(valid) && unique(a.map(v => v.id))
-const map = (v, valid) => object(v) && Object.entries(v).every(([k, value]) => id(k) && valid(value, k))
+const map = (v, valid, validKey = id) => object(v) && Object.entries(v).every(([k, value]) => validKey(k) && valid(value, k))
+// "prototype" is an actual C1 headword. Accept it only as a dictionary ID.
+const wordId = k => k === 'prototype' || id(k)
 const optional = v => v === undefined || string(v)
 
 export function validQuestion(q, snapshot = false) {
@@ -74,25 +75,47 @@ function result(r) {
     unique(r.rows.map(row => row.q.id))
 }
 
-function validData(d) {
-  return object(d) && Object.keys(d).length === keys.length && keys.every(k => Object.hasOwn(d, k)) &&
-    catalog(d.catalog) && object(d.session) && (d.session.active === null || active(d.session.active)) &&
-    list(d.session.results, result) && ['lo', 'en'].includes(d.lang) && bool(d.dark) &&
-    ['th', 'auto', 'lo', 'en'].includes(d.notesLang) && string(d.voice) && ['', ...levels].includes(d.level) &&
-    map(d.drafts, string) && map(d.listening, bool) && map(d.spoken, bool) &&
-    map(d.learning, l => object(l) && ['read', 'quiz', 'done'].includes(l.stage) && int(l.index) && bool(l.completed)) &&
-    list(d.notes, n => object(n) && id(n.id) && string(n.title) && string(n.body) && string(n.tags) &&
+export const checks = {
+  catalog,
+  session: v => object(v) && (v.active === null || active(v.active)) && list(v.results, result),
+  adaptive: v => v === null || (object(v) && levels.includes(v.level) && array(v.answers) && v.answers.length <= 16 &&
+    list(v.items, q => validQuestion(q, true) && q.type === 'single') && v.items.length === Math.min(16, v.answers.length + 1) &&
+    v.answers.every((value,i) => v.items[i].options.includes(value)) &&
+    (v.choice === null || v.items[v.answers.length]?.options.includes(v.choice))),
+  placement: v => v === null || (object(v) && array(v.answers) && v.answers.length <= placement.length &&
+    v.answers.every((a, i) => int(a, 0, placement[i].options.length - 1)) &&
+    (v.choice === null || (v.answers.length < placement.length && int(v.choice, 0, placement[v.answers.length].options.length - 1)))),
+  lang: v => ['lo', 'en', 'th'].includes(v),
+  preferences: v => object(v) && int(v.wordGoal, 1, 100) && optional(v.goal) &&
+    (v.minutes === undefined || [5,10,15,30,60].includes(v.minutes)) &&
+    optional(v.examDate) && (!v.examDate || (/^\d{4}-\d\d-\d\d$/.test(v.examDate) && Number.isFinite(Date.parse(v.examDate)))),
+  dark: bool,
+  notesLang: v => ['th', 'auto', 'lo', 'en'].includes(v),
+  level: v => ['', ...levels].includes(v),
+  voice: string,
+  drafts: v => map(v, string),
+  listening: v => map(v, bool),
+  audioQuiz: v => map(v, a => object(a) && string(a.option) && bool(a.checked)),
+  wordRound: v => v === null || (object(v) && bool(v.spelling) && string(v.value) &&
+    (v.result === null || bool(v.result)) && list(v.deck, d => object(d) && wordId(d.id) && unique(d.options) && d.options.every(text)) &&
+    int(v.deck.length,1,10) && int(v.index,0,v.deck.length) && unique(v.missed) && v.missed.every(k => v.deck.some(d => d.id === k))),
+  spoken: v => map(v, bool),
+  learning: v => map(v, l => object(l) && ['read', 'quiz', 'done'].includes(l.stage) && int(l.index) && bool(l.completed) && optional(l.selected)),
+  notes: v => list(v, n => object(n) && id(n.id) && string(n.title) && string(n.body) && string(n.tags) &&
       int(n.color, 0, 4) && bool(n.pinned) && bool(n.trashed) && (n.lessonId === null || id(n.lessonId)) &&
-      int(n.updatedAt, 0, 8640000000000000) && list(n.tasks, task => object(task) && id(task.id) && string(task.text) && bool(task.done))) &&
-    map(d.words, w => object(w) && (w.saved === undefined || bool(w.saved)) &&
-      (w.stage === undefined && w.last === undefined && w.due === undefined || int(w.stage, 0, 6) && int(w.last) && int(w.due))) &&
-    map(d.rubrics, checks => unique(checks) && checks.every(i => int(i, 0, 3))) &&
-    map(d.daily, (count, day) => int(count) && /^\d+$/.test(day) && int(+day, 0, 100000000)) &&
-    map(d.scores, (s, skill) => [...skills, 'Speaking'].includes(skill) && object(s) && int(s.total, 1) && int(s.correct, 0, s.total))
+      int(n.updatedAt, 0, 8640000000000000) && list(n.tasks, task => object(task) && id(task.id) && string(task.text) && bool(task.done))),
+  words: v => map(v, w => object(w) && (w.saved === undefined || bool(w.saved)) && (w.misses === undefined || int(w.misses)) &&
+      (w.stage === undefined && w.last === undefined && w.due === undefined || int(w.stage, 0, 6) && int(w.last) && int(w.due)), wordId),
+  rubrics: v => map(v, values => unique(values) && values.every(i => int(i, 0, 3))),
+  daily: v => map(v, (count, day) => int(count) && /^\d+$/.test(day) && int(+day, 0, 100000000)),
+  scores: v => map(v, (s, skill) => [...skills, 'Speaking'].includes(skill) && object(s) && int(s.total, 1) && int(s.correct, 0, s.total)),
 }
+const keys = Object.keys(checks)
+const validData = d => object(d) && Object.keys(d).length === keys.length &&
+  keys.every(k => Object.hasOwn(d, k) && checks[k](d[k]))
 
 export function backup(state) {
-  return { format: 'folio-backup', version: 1, data: Object.fromEntries(keys.map(k => [k, state[k]])) }
+  return { format: 'folio-backup', version: 2, data: Object.fromEntries(keys.map(k => [k, state[k]])) }
 }
 
 export function shareTest(catalog, set) {
@@ -103,13 +126,28 @@ export function shareTest(catalog, set) {
 
 export function parseFile(source, testsOnly = false) {
   const file = JSON.parse(source, (key, value) => {
-    if (['__proto__', 'constructor', 'prototype'].includes(key)) throw Error('Invalid key')
+    if (['__proto__', 'constructor'].includes(key)) throw Error('Invalid key')
     return value
   })
   const d = file?.data
-  const valid = file?.version === 1 && (testsOnly
-    ? file.format === 'folio-test' && catalog(d) && d.sets.length === 1 && d.sets[0].ids.length === d.questions.length
-    : file.format === 'folio-backup' && validData(d))
+  // Only the word map may contain the literal property "prototype".
+  const pending = [file]
+  while (pending.length) {
+    const record = pending.pop()
+    if (!record || typeof record !== 'object') continue
+    if (Object.hasOwn(record, 'prototype') && (testsOnly || record !== d?.words)) throw Error('Invalid key')
+    for (const value of Object.values(record)) if (value && typeof value === 'object') pending.push(value)
+  }
+  if (file?.format === 'folio-backup' && file.version === 1 && object(d)) {
+    d.placement ??= null
+    d.adaptive ??= null
+    d.audioQuiz ??= {}
+    d.wordRound ??= null
+    d.preferences ??= { wordGoal: 10 }
+  }
+  const valid = testsOnly
+    ? file?.version === 1 && file.format === 'folio-test' && catalog(d) && d.sets.length === 1 && d.sets[0].ids.length === d.questions.length
+    : [1, 2].includes(file?.version) && file.format === 'folio-backup' && validData(d)
   if (!valid) throw Error('Invalid Folio file')
   return d
 }
@@ -127,6 +165,6 @@ export function mergeTest(current, incoming, makeId) {
 
 export function resetProgress(state) {
   const bookmarks = Object.entries(state.words).filter(([, w]) => w.saved).map(([k]) => [k, { saved: true }])
-  return { session: { active: null, results: [] }, learning: {}, listening: {}, spoken: {}, words: Object.fromEntries(bookmarks),
-    daily: {}, scores: {}, rubrics: {}, level: '' }
+  return { session: { active: null, results: [] }, placement: null, adaptive: null, learning: {}, listening: {}, spoken: {}, words: Object.fromEntries(bookmarks),
+    wordRound: null, audioQuiz: {}, daily: {}, scores: {}, rubrics: {}, level: '' }
 }

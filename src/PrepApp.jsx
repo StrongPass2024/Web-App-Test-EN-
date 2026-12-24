@@ -25,7 +25,6 @@ import {
   GraduationCap,
   Grid2X2,
   Headphones,
-  Languages,
   Layers,
   Menu,
   X,
@@ -38,9 +37,10 @@ import {
 import { MotionProvider, Reveal } from './Motion'
 import '../global.css'
 import { createPractice } from './practice'
+import { connect } from './connect'
 import { course } from './curriculum'
 import { deviceStore, initialRoute, pushRoute, listenRoute } from './deviceStore'
-import { StudyContext, Txt, Muted, Bar, light, night } from './ui'
+import { StudyContext, Txt, Muted, Btn, Bar, light, night } from './ui'
 import { Dashboard, Directory, Lesson, Flashcards } from './Study'
 import { TestLibrary, Exam, Journal, Mistakes } from './Tests'
 import Placement from './Placement'
@@ -77,7 +77,7 @@ export default function PrepApp() {
   const web = Platform.OS === 'web',
     stack = useRef([]),
     scroll = useRef(null)
-  const [fonts, error] = useFonts({
+  const [fonts, error] = useFonts(web ? {} : {
     Folio: require('../fonts/PhetsarathOT-Regular.ttf'),
     FolioBold: require('../fonts/PhetsarathOT-Bold.ttf'),
   })
@@ -97,6 +97,7 @@ export default function PrepApp() {
   useEffect(() => {
     let live = true
     let store
+    let disconnect
     const failed = () => {
       if (store) {
         store.state.storageIssue = true
@@ -109,17 +110,41 @@ export default function PrepApp() {
         if (live) {
           store = createPractice(storage, randomUUID)
           setPractice(store)
+          connect(store, next => {
+            if (!live) return
+            setPractice(next)
+            refresh()
+          }, refresh).then(stop => { if (live) disconnect = stop; else stop() })
+            .catch(() => { store.cloudError = true; refresh() })
         }
       })
     return () => {
       live = false
+      disconnect?.()
     }
   }, [refresh])
   useEffect(() => listenRoute(setRoute), [])
   useEffect(() => {
+    if (!web || !practice) return
+    function protect(event) {
+      if (!practice.cloud?.queue?.busy() && (!practice.dirty.size || practice.retry())) return
+      event.preventDefault()
+      event.returnValue = true
+    }
+    window.addEventListener('beforeunload', protect)
+    return () => window.removeEventListener('beforeunload', protect)
+  }, [web, practice])
+  useEffect(() => {
     setMenuOpen(false)
     scroll.current?.scrollTo({ y: 0, animated: false })
-    if (web) window.scrollTo(0, 0)
+    if (web) {
+      window.scrollTo(0, 0)
+      const heading = document.querySelector('#root [role="heading"]')
+      if (heading && document.activeElement?.getAttribute('role') === 'button') {
+        heading.tabIndex = -1
+        heading.focus({ preventScroll: true })
+      }
+    }
   }, [route, web])
   useEffect(() => {
     if (web) return
@@ -169,10 +194,13 @@ export default function PrepApp() {
   useEffect(() => {
     if (web && lang) {
       document.documentElement.lang = lang
-      document.title = 'Folio · ' + (lang === 'en' ? 'Exam prep' : 'ຝຶກກ່ອນສອບ')
+      document.title = 'Folio · ' + ({ en: 'Exam prep', th: 'เตรียมสอบ', lo: 'ຝຶກກ່ອນສອບ' })[lang]
     }
   }, [web, lang])
-  if (!practice || (!fonts && !error)) return <View className="flex-1 bg-cloud" />
+  if (!practice || (!web && !fonts && !error)) return <View accessibilityLabel="Folio" accessibilityState={{ busy: true }}
+    style={{ flex: 1, backgroundColor: light.page, padding: 24, gap: 18 }}>
+    {[40, 206, 76, 76].map((height, i) => <View key={i} style={{ height, borderRadius: 22, width: i ? '100%' : '42%', backgroundColor: light.tint }} />)}
+  </View>
   const { state, t } = practice,
     p = state.dark ? night : light,
     [page, id] = route.split('/')
@@ -202,7 +230,23 @@ export default function PrepApp() {
     state.dark = !state.dark
     save('dark')
   }
+  const sections = {
+    learn: t('ພາບລວມ', 'Personal', 'ส่วนตัว'),
+    grammar: t('ຮຽນ', 'Study', 'เรียน'),
+    library: t('ທົດສອບ', 'Assessment', 'สอบ'),
+    cards: t('ຝຶກຝົນ', 'Practice', 'ฝึกฝน'),
+    history: t('ຕິດຕາມຜົນ', 'Progress & tools', 'ผลและเครื่องมือ'),
+  }
+  const tabs = [
+    ['learn', Grid2X2, 'ໜ້າຫຼັກ', 'Home', 'หน้าหลัก'],
+    ['courses', BookOpen, 'ຮຽນ', 'Learn', 'เรียน'],
+    ['words', BookA, 'ຄຳສັບ', 'Words', 'คำศัพท์'],
+    ['library', Timer, 'ສອບ', 'Tests', 'สอบ'],
+    ['history', BookMarked, 'ຜົນ', 'Progress', 'ผลเรียน'],
+  ]
   const nav = navigation.map(([key, Icon, lo, en]) => (
+    <React.Fragment key={key}>
+    {sections[key] && <Txt bold size={12} color={p.dim} style={{ marginLeft: 12, marginTop: 10 }}>{sections[key]}</Txt>}
     <Pressable
       key={key}
       accessibilityRole="button"
@@ -219,6 +263,7 @@ export default function PrepApp() {
         {t(lo, en)}
       </Txt>
     </Pressable>
+    </React.Fragment>
   ))
   const logo = (
     <Pressable
@@ -237,7 +282,7 @@ export default function PrepApp() {
   )
   return (
     <MotionProvider>
-      <StudyContext.Provider value={ctx}>
+      <StudyContext.Provider value={ctx} key={practice.cloud?.user?.id || 'guest'}>
         <View
           className="flex-1"
           style={{
@@ -356,17 +401,16 @@ export default function PrepApp() {
                     {logo}
                   </View>
                 )}
-                <View className="flex-row gap-2">
+                <View className="flex-row items-center">
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={t('Switch to English', 'ປ່ຽນເປັນພາສາລາວ')}
-                    onPress={() => setLanguage(lang === 'lo' ? 'en' : 'lo')}
+                    accessibilityLabel={t('Switch to English', 'เปลี่ยนเป็นภาษาไทย', 'ປ່ຽນເປັນພາສາລາວ')}
+                    onPress={() => setLanguage(({lo:'en', en:'th', th:'lo'})[lang])}
                     className="flex-row gap-1.5 items-center px-3 rounded-full"
                     style={{ backgroundColor: p.tint, minHeight: 38 }}
                   >
-                    <Languages size={16} color={p.brand} />
                     <Txt bold size={13} color={p.brand}>
-                      {t('EN', 'ລາວ')}
+                      {t('EN', 'ไทย', 'ລາວ')}
                     </Txt>
                   </Pressable>
                   <Pressable
@@ -396,8 +440,15 @@ export default function PrepApp() {
                   }}
                   key={route}
                 >
+                  {(practice.cloudError || practice.cloud?.error) && <Txt accessibilityRole="alert">{t('ເຊື່ອມຕໍ່ບັນຊີບໍ່ໄດ້', 'Account unavailable. Using guest data.', 'เชื่อมบัญชีไม่ได้ กำลังใช้ข้อมูลผู้เยี่ยมชม')}</Txt>}
+                  {practice.cloud?.status === 'error' && <Btn onPress={practice.cloud.queue.flush}>{t('ຊິງບໍ່ສຳເລັດ ລອງໃໝ່','Cloud sync failed. Retry or restore from My progress.','ซิงก์ไม่ได้ ลองใหม่หรือกู้คืนที่ผลการเรียน')}</Btn>}
                   {state.storageIssue && (
-                    <Muted>{t('ບັນທຶກລົງອຸປະກອນບໍ່ໄດ້', 'Device storage is unavailable.')}</Muted>
+                    <View style={{ backgroundColor: p.tint, padding: 14, borderRadius: 16, gap: 8 }}>
+                      <Txt accessibilityRole="alert">{t('ບັນທຶກບໍ່ໄດ້. ກວດພື້ນທີ່ ແລະ ແຖບອື່ນ. ສຳຮອງຂໍ້ມູນກ່ອນປິດໜ້າ.', 'Storage error. Check free space and other tabs. Export a backup before leaving.')}</Txt>
+                      {!!practice.blocked.size && <Muted>{t('ອ່ານບໍ່ໄດ້ ແລະ ຈະບໍ່ຂຽນທັບ', 'Unreadable data kept untouched and excluded from backup') + ' · ' + [...practice.blocked].join(', ')}</Muted>}
+                      {!!practice.dirty.size && <Btn onPress={() => { practice.retry(); refresh() }}>{t('ລອງບັນທຶກອີກຄັ້ງ', 'Retry saving')}</Btn>}
+                      {web && page !== 'history' && <Btn onPress={() => go('history')}>{t('ສຳຮອງຂໍ້ມູນ', 'Data & Backup')}</Btn>}
+                    </View>
                   )}
                   {page === 'lesson' ? (
                     <Lesson id={id} />
@@ -410,7 +461,7 @@ export default function PrepApp() {
                   ) : page === 'cards' ? (
                     <Flashcards id={id} />
                   ) : page === 'words' ? (
-                    <Words />
+                    <Words mode={id} />
                   ) : page === 'library' ? (
                     <TestLibrary />
                   ) : page === 'exam' ? (
@@ -432,6 +483,19 @@ export default function PrepApp() {
                   )}
                 </Reveal>
               </ScrollView>
+              {!wide && <View style={{ flexDirection: 'row', backgroundColor: p.card, borderTopWidth: 1,
+                borderColor: p.line, paddingHorizontal: 5, paddingTop: 5, paddingBottom: Platform.OS === 'ios' ? 24 : 6 }}>
+                {tabs.map(([key, Icon, ...labels]) => {
+                  const active = selected === key || (key === 'courses' && ['path/reading','grammar'].includes(selected))
+                  const color = active ? p.brand : p.dim
+                  return <Pressable key={key} accessibilityRole="button" accessibilityState={{selected: active}}
+                    onPress={() => go(key)} style={{flex: 1, minHeight: 50, borderRadius: 14, gap: 2,
+                      justifyContent: 'center', alignItems: 'center', backgroundColor: active ? p.tint : 'transparent'}}>
+                    <Icon color={color} size={19} />
+                    <Txt color={color} size={11} bold={active}>{t(...labels)}</Txt>
+                  </Pressable>
+                })}
+              </View>}
             </View>
           </View>
         </View>

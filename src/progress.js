@@ -1,4 +1,12 @@
 export const wordGoal = 10
+export function calendarMonth(today, offset = 0) {
+  const current = new Date(today * 86400000)
+  const year = current.getUTCFullYear(), month = current.getUTCMonth() + offset
+  const start = Date.UTC(year, month, 1)
+  const length = new Date(Date.UTC(year, month + 1, 0)).getUTCDate()
+  const blanks = (new Date(start).getUTCDay() + 6) % 7
+  return { start, days: [...Array(blanks).fill(null), ...Array.from({ length }, (_, i) => start / 86400000 + i)] }
+}
 export function studyDay(now = new Date()) {
   return Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000
 }

@@ -19,14 +19,14 @@ export const grammar = [
         text: 'My cousins are ready.',
         note: [
           'ໃຊ້ be ບອກວ່າໃຜເປັນຫຍັງ ຫຼື ຮູ້ສຶກແນວໃດ. ເລືອກ am, is ຫຼື are ຕາມປະທານ. ເມື່ອຖາມ ໃຫ້ຍ້າຍ be ໄປຂ້າງໜ້າ.',
-          'Cousins names more than one person, so it takes are.',
+          '“Cousins” is plural, so we use “are”.',
         ],
       },
       {
         text: 'Is your sister at home?',
         note: [
           'ໃຊ້ be ບອກວ່າໃຜເປັນຫຍັງ ຫຼື ຮູ້ສຶກແນວໃດ. ເລືອກ am, is ຫຼື are ຕາມປະທານ. ເມື່ອຖາມ ໃຫ້ຍ້າຍ be ໄປຂ້າງໜ້າ.',
-          'Your sister is one person. Move is before the subject to ask.',
+          '“Your sister” is singular. Put “is” before the subject to form a question.',
         ],
       },
     ],
@@ -37,7 +37,7 @@ export const grammar = [
         answer: 2,
         why: [
           'ໃຊ້ be ບອກວ່າໃຜເປັນຫຍັງ ຫຼື ຮູ້ສຶກແນວໃດ. ເລືອກ am, is ຫຼື are ຕາມປະທານ. ເມື່ອຖາມ ໃຫ້ຍ້າຍ be ໄປຂ້າງໜ້າ.',
-          'Cousins names more than one person, so it takes are.',
+          '“Cousins” is plural, so we use “are”.',
         ],
         th: 'cousins เป็นพหูพจน์จึงคู่กับ are',
       },
@@ -47,7 +47,7 @@ export const grammar = [
         answer: 1,
         why: [
           'ໃຊ້ be ບອກວ່າໃຜເປັນຫຍັງ ຫຼື ຮູ້ສຶກແນວໃດ. ເລືອກ am, is ຫຼື are ຕາມປະທານ. ເມື່ອຖາມ ໃຫ້ຍ້າຍ be ໄປຂ້າງໜ້າ.',
-          'Your sister is one person. Move is before the subject to ask.',
+          '“Your sister” is singular. Put “is” before the subject to form a question.',
         ],
         th: 'your sister เป็นเอกพจน์ เลื่อน is มาหน้าประธาน',
       },
@@ -61,7 +61,7 @@ export const grammar = [
     title: ['ປັດຈຸບັນທຳມະດາ', 'Present simple'],
     intro: [
       'ໃຊ້ກັບນິໄສ ຫຼື ຄວາມຈິງ. ຖ້າປະທານເປັນ he, she, it ໃຫ້ເຕີມ -s ໃນປະໂຫຍກບອກເລົ່າ. ຫຼັງ does ໃຊ້ກິລິຍາຮູບເດີມ.',
-      'Use this tense for repeated actions and general facts. In affirmative sentences he, she and it take an -s ending. In questions or negatives does carries that ending and the main verb returns to its base form.',
+      'Use this tense for habits and general facts. With he, she or it, most verbs take -s or -es in affirmative sentences. In questions and negatives, use “does” with the base form of the main verb.',
     ],
     th: 'ใช้กับกิจวัตรหรือข้อเท็จจริง ประโยคบอกเล่าที่มีประธาน he, she, it เติม -s หรือ -es ที่กริยา เมื่อมี does หรือ doesn’t ตัวช่วยรับหน้าที่แสดงบุรุษแล้ว กริยาหลักจึงกลับเป็นรูปเดิม',
     form: 'He / she / it + verb-s',
@@ -78,7 +78,7 @@ export const grammar = [
         text: 'Does your brother play chess?',
         note: [
           'ໃຊ້ກັບນິໄສ ຫຼື ຄວາມຈິງ. ຖ້າປະທານເປັນ he, she, it ໃຫ້ເຕີມ -s ໃນປະໂຫຍກບອກເລົ່າ. ຫຼັງ does ໃຊ້ກິລິຍາຮູບເດີມ.',
-          'Does already agrees with your brother. Use the base verb play.',
+          '“Does” agrees with “your brother”, so the main verb stays in its base form, “play”.',
         ],
       },
     ],
@@ -99,7 +99,7 @@ export const grammar = [
         answer: 0,
         why: [
           'ໃຊ້ກັບນິໄສ ຫຼື ຄວາມຈິງ. ຖ້າປະທານເປັນ he, she, it ໃຫ້ເຕີມ -s ໃນປະໂຫຍກບອກເລົ່າ. ຫຼັງ does ໃຊ້ກິລິຍາຮູບເດີມ.',
-          'Does already agrees with your brother. Use the base verb play.',
+          '“Does” agrees with “your brother”, so the main verb stays in its base form, “play”.',
         ],
         th: 'does รับเครื่องหมายบุรุษแล้ว play จึงอยู่รูปเดิม',
       },
