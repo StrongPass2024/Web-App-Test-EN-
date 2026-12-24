@@ -71,6 +71,7 @@ export default function PrepApp() {
     [, redraw] = useState(0),
     [route, setRoute] = useState(initialRoute)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [slowListening, setSlowListening] = useState(false)
   const closeMenu = () => setMenuOpen(false)
   const refresh = useCallback(() => redraw((v) => v + 1), [])
   const web = Platform.OS === 'web',
@@ -193,7 +194,10 @@ export default function PrepApp() {
     state.lang = value
     save('lang')
   }
-  const ctx = { ...practice, p, go, refresh, save, setLanguage, persist: practice.save, completed, wide }
+  const ctx = {
+    ...practice, p, go, refresh, save, setLanguage, persist: practice.save, completed, wide,
+    slowListening, setSlowListening,
+  }
   const theme = () => {
     state.dark = !state.dark
     save('dark')

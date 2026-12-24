@@ -1,8 +1,8 @@
-// GitHub Pages hosts this project below the repository path. Local Expo previews use the root.
+// Keep exported assets beside index.html at both the site root and a Pages subpath.
 export default ({ config }) => ({
   ...config,
   experiments: {
     ...config.experiments,
-    baseUrl: process.env.FOLIO_BASE_PATH ?? (process.env.GITHUB_ACTIONS === 'true' ? '/Web-App-Test-EN-' : ''),
+    baseUrl: process.env.FOLIO_BASE_PATH ?? (process.env.NODE_ENV === 'production' ? '.' : ''),
   },
 })

@@ -94,13 +94,13 @@ export function Voice({ phraseId, ex, entry, answer, onAnswer }) {
   const player = useAudioPlayer(null),
     recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY)
   const active = useRef(true),
-    modelAudio = useRef(null),
+    webAudio = useRef(null),
     recording = useRef(false),
     working = useRef(false),
     timer = useRef(null),
     url = useRef(null),
     generation = useRef(0)
-  const canSpeak = Platform.OS !== 'web' || typeof speechSynthesis !== 'undefined',
+  const canSpeak = Platform.OS !== 'web' || !!(window.speechSynthesis && window.SpeechSynthesisUtterance),
     canRecord =
       Platform.OS !== 'web' ||
       (!!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined')
@@ -112,12 +112,18 @@ export function Voice({ phraseId, ex, entry, answer, onAnswer }) {
     if (Platform.OS === 'web' && url.current?.startsWith('blob:')) URL.revokeObjectURL(url.current)
     url.current = null
   }
+  function stopWebAudio() {
+    const audio = webAudio.current
+    if (!audio) return
+    webAudio.current = null
+    audio.pause()
+    // Cancel any pending load before the recording's blob URL is revoked.
+    audio.removeAttribute('src')
+    audio.load()
+  }
   function silence() {
     generation.current++
-    if (modelAudio.current) {
-      modelAudio.current.pause()
-      modelAudio.current = null
-    }
+    stopWebAudio()
     Speech.stop().catch(() => {})
     player.pause()
   }
@@ -155,7 +161,7 @@ export function Voice({ phraseId, ex, entry, answer, onAnswer }) {
       await recorder.stop()
       const uri = recorder.uri
       if (active.current && uri) {
-        player.replace(uri)
+        if (Platform.OS !== 'web') player.replace(uri)
         revoke()
         url.current = uri
         setClip(uri)
@@ -197,8 +203,7 @@ export function Voice({ phraseId, ex, entry, answer, onAnswer }) {
       clearTimeout(timer.current)
       sub.remove()
       generation.current++
-      modelAudio.current?.pause()
-      modelAudio.current = null
+      stopWebAudio()
       Speech.stop().catch(() => {})
       stop()
       revoke()
@@ -211,8 +216,11 @@ export function Voice({ phraseId, ex, entry, answer, onAnswer }) {
     setNote('')
     silence()
     try {
-      const perm = await requestRecordingPermissionsAsync()
-      if (!perm.granted) throw Error('mic')
+      // On web, prepareToRecordAsync requests the microphone for the actual recording.
+      if (Platform.OS !== 'web') {
+        const perm = await requestRecordingPermissionsAsync()
+        if (!perm.granted) throw Error('mic')
+      }
       if (!active.current || AppState.currentState === 'background') return
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true })
       await recorder.prepareToRecordAsync()
@@ -245,7 +253,7 @@ export function Voice({ phraseId, ex, entry, answer, onAnswer }) {
     setPhase('speaking')
     if (useModel && hasModelAudio) {
       const audio = new Audio(audioUrl(entry.file))
-      modelAudio.current = audio
+      webAudio.current = audio
       audio.playbackRate = rate < 0.8 ? 0.75 : 1
       audio.onended = end
       const failed = () => {
@@ -370,13 +378,22 @@ export function Voice({ phraseId, ex, entry, answer, onAnswer }) {
             disabled={busy}
             icon={Play}
             onPress={async () => {
+              silence()
+              const token = generation.current
+              setPhase('idle')
+              setNote('')
               try {
-                silence()
-                setPhase('idle')
-                await player.seekTo(0)
-                player.play()
+                if (Platform.OS === 'web') {
+                  // Await play so navigating away while the clip loads can safely cancel it.
+                  const audio = new Audio(clip)
+                  webAudio.current = audio
+                  await audio.play()
+                } else {
+                  await player.seekTo(0)
+                  if (token === generation.current) player.play()
+                }
               } catch {
-                setNote(t('ເປີດສຽງບໍ່ໄດ້', 'Playback failed.'))
+                if (token === generation.current) setNote(t('ເປີດສຽງບໍ່ໄດ້', 'Playback failed.'))
               }
             }}
           >

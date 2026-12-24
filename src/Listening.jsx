@@ -33,8 +33,7 @@ export default function Listening({ id }) {
 }
 
 export function ListeningPlayer({ text, entry, children }) {
-  const { t } = useStudy()
-  const [slow, setSlow] = useState(false)
+  const { t, slowListening: slow, setSlowListening: setSlow } = useStudy()
   const [error, setError] = useState('')
   const [audioFailed, setAudioFailed] = useState(false)
   useEffect(() => setAudioFailed(false), [entry?.file])
