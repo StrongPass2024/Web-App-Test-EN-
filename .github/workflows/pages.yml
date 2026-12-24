@@ -7,28 +7,28 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
+
+env:
+  PAGES_ARTIFACT: github-pages
 
 concurrency:
   group: github-pages
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+    outputs:
+      artifact_id: ${{ steps.upload.outputs.artifact_id }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - run: npm test
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         with:
           path: public/audio/listening/*.wav
           key: listening-audio-v1-${{ hashFiles('src/listening.js', 'src/audioCatalog.js', 'src/lessons.js', 'src/moreLessons.js', 'src/grammar.js', 'src/advancedGrammar.js', 'src/reading*.js', 'scripts/listening-audio.mjs') }}
@@ -42,9 +42,50 @@ jobs:
           EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
           EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
           EXPO_PUBLIC_TUTOR: ${{ vars.EXPO_PUBLIC_TUTOR }}
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - name: Verify exported site
+        run: |
+          test -s dist/index.html
+          test -s dist/folio-worker.js
+          test -s dist/words.json
+      - id: upload
+        uses: actions/upload-pages-artifact@v5
         with:
-          path: dist
+          name: ${{ env.PAGES_ARTIFACT }}
+          path: ./dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v6
+      - name: Wait for this run's Pages artifact
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_ID: ${{ needs.build.outputs.artifact_id }}
+        run: |
+          if [[ ! "$EXPECTED_ID" =~ ^[0-9]+$ ]]; then
+            echo "::error::Upload did not return a Pages artifact ID."
+            exit 1
+          fi
+          endpoint="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$PAGES_ARTIFACT"
+          for delay in 0 2 4 8 16 30; do
+            sleep "$delay"
+            if ids=$(gh api "$endpoint" --jq '.artifacts[] | select(.expired == false and .size_in_bytes > 0) | .id') && [[ "$ids" == "$EXPECTED_ID" ]]; then
+              echo "Found $PAGES_ARTIFACT ($EXPECTED_ID) in run $GITHUB_RUN_ID."
+              exit 0
+            fi
+          done
+          echo "::error::Could not verify a unique, non-empty $PAGES_ARTIFACT ($EXPECTED_ID) in run $GITHUB_RUN_ID."
+          exit 1
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: ${{ env.PAGES_ARTIFACT }}
