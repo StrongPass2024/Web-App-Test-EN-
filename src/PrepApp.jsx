@@ -381,7 +381,7 @@ export default function PrepApp() {
               </View>
               <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets style={{ flex: 1 }}>
                 <Reveal
-                  immediate={page === 'studio' || page === 'grammar'}
+                  immediate={['studio', 'grammar', 'courses', 'library'].includes(page) || route === 'path/reading'}
                   style={{
                     alignSelf: 'center',
                     width: '100%',

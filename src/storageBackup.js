@@ -1,5 +1,6 @@
 import { levels, skills } from './practice.js'
 import { writingBank } from './writing.js'
+import { wordsOf } from './speechPractice.js'
 
 const keys = ['catalog', 'session', 'learning', 'drafts', 'notes', 'words', 'listening',
   'lang', 'dark', 'notesLang', 'level', 'voice', 'spoken', 'rubrics', 'daily', 'scores']
@@ -21,6 +22,9 @@ function question(q, snapshot = false) {
     (q.lessonId !== undefined && !id(q.lessonId)) || !unique(q.key) || !unique(q.options)) return false
   if (q.type === 'writing') return snapshot && q.skill === 'Writing' && !q.key.length && !q.options.length &&
     writingBank.some(w => w.id === q.id && w.lessonId === q.lessonId)
+  if (q.type === 'speaking') return snapshot && q.skill === 'Speaking' && !q.options.length &&
+    q.key.length === 1 && q.key[0] === q.prompt && text(q.explanation)
+  if (snapshot && q.skill === 'Listening' && !text(q.passage)) return false
   if (!skills.includes(q.skill) || !text(q.explanation) || !q.key.length || !q.key.every(text)) return false
   if (q.type === 'fill') return !q.options.length
   return (q.type === 'single' ? q.key.length === 1 : q.type === 'multiple' && q.key.length >= 2)
@@ -29,9 +33,10 @@ function question(q, snapshot = false) {
 
 function testSet(s, bank, snapshot = false) {
   return object(s) && id(s.id) && text(s.title) && optional(s.en) && text(s.level) &&
-    (skills.includes(s.skill) || s.skill === 'Mixed' || (snapshot && s.skill === 'Writing')) &&
+    (skills.includes(s.skill) || s.skill === 'Mixed' || (snapshot && ['Writing', 'Speaking'].includes(s.skill))) &&
     int(s.minutes, 1, 240) && int(s.pass, 0, 100) && int(s.limit, 0, 100) && bool(s.shuffle) && bool(s.log) &&
-    unique(s.ids) && s.ids.length > 0 && s.ids.every(k => bank.has(k) && bank.get(k).skill !== 'Listening'
+    unique(s.ids) && s.ids.length > 0 && s.ids.every(k => bank.has(k) && (snapshot || bank.get(k).skill !== 'Listening')
+      && (s.skill === 'Speaking') === (bank.get(k).type === 'speaking')
       && (s.skill === 'Writing') === (bank.get(k).type === 'writing'))
 }
 
@@ -43,6 +48,8 @@ function catalog(v) {
 
 function answer(q, value) {
   if (!q) return false
+  if (q.type === 'speaking') return value === '' || (object(value) && Object.keys(value).length === 1 &&
+    (bool(value.self) || (array(value.matches) && value.matches.every(bool) && value.matches.length === wordsOf(q.prompt).length)))
   if (q.type === 'multiple') return value === '' || (unique(value) && value.every(v => q.options.includes(v)))
   return string(value) && (q.type !== 'single' || !value || q.options.includes(value))
 }

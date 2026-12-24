@@ -31,6 +31,11 @@ export function compareSpeech(model, transcript) {
   return result
 }
 
+// Exam snapshots keep only the matches against the model, never the transcript.
+export function speechAnswer(model, transcript) {
+  return { matches: compareSpeech(model, transcript).map(w => w.matched) }
+}
+
 export function recognize(Engine, onResult, onFailure) {
   let engine, timer, ended = false
   function finish(text) {

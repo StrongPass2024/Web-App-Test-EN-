@@ -273,7 +273,7 @@ export function Directory({ page, id }) {
       {list.map((l, i) => (
         <LinkRow
           key={l.id}
-          order={isGrammar ? undefined : i}
+          order={track && track.id !== 'reading' ? i : undefined}
           title={t(...l.title)}
           detail={
             l.level + ' · ' + l.minutes + ' ' + t('ນາທີ', 'min') + (state.learning[l.id]?.completed ? ' · ✓' : '') +

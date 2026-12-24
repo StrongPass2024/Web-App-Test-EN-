@@ -10,7 +10,7 @@ import {
 } from 'expo-audio'
 import { Headphones, Mic, Play, Square, Volume2 } from 'lucide-react-native'
 import { Reveal, VoiceActivity } from './Motion'
-import { wordsOf, compareSpeech, recognize, pronunciation } from './speechPractice'
+import { wordsOf, compareSpeech, recognize, pronunciation, speechAnswer } from './speechPractice'
 import { course } from './curriculum'
 import { audioEntry, speakingAudioId } from './audioCatalog'
 import { audioUrl, useAudioManifest } from './useAudioManifest'
@@ -75,7 +75,9 @@ export default function Speaking({ id }) {
     </>
   )
 }
-function Voice({ phraseId, ex, entry }) {
+export function Voice({ phraseId, ex, entry, answer, onAnswer }) {
+  const exam = !!onAnswer
+  const Container = exam ? React.Fragment : Card
   const { t, state, p, activity, persist } = useStudy(),
     [phase, setPhase] = useState('idle'),
     [note, setNote] = useState(''),
@@ -86,7 +88,9 @@ function Voice({ phraseId, ex, entry }) {
   const [unavailable, setUnavailable] = useState(false)
   const cancelRecognition = useRef(null)
   const Engine = Platform.OS === 'web' && (window.SpeechRecognition || window.webkitSpeechRecognition)
-  const matches = compareSpeech(ex.text, heard)
+  const matches = exam
+    ? wordsOf(ex.text).map((word, i) => ({ word, matched: answer?.matches?.[i] }))
+    : compareSpeech(ex.text, heard)
   const player = useAudioPlayer(null),
     recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY)
   const active = useRef(true),
@@ -131,8 +135,9 @@ function Voice({ phraseId, ex, entry }) {
     setPhase('recognizing')
     cancelRecognition.current = recognize(Engine, transcript => {
       cancelRecognition.current = null
-      setHeard(transcript)
       setPhase('idle')
+      setHeard(transcript)
+      if (exam) return onAnswer(speechAnswer(ex.text, transcript))
       const result = compareSpeech(ex.text, transcript)
       activity('Speaking', result.filter(v => v.matched).length, result.length)
     }, () => {
@@ -154,9 +159,15 @@ function Voice({ phraseId, ex, entry }) {
         revoke()
         url.current = uri
         setClip(uri)
-        state.spoken[phraseId] = true
-        persist('spoken')
-        activity()
+        if (exam) {
+          // A new recording needs its own rating. Never persist the clip or its blob URL.
+          setHeard('')
+          onAnswer('')
+        } else {
+          state.spoken[phraseId] = true
+          persist('spoken')
+          activity()
+        }
       } else if (Platform.OS === 'web' && uri?.startsWith('blob:')) URL.revokeObjectURL(uri)
     } catch {
       if (active.current) setNote(t('ອັດສຽງບໍ່ສຳເລັດ', 'Recording failed. Try another take.'))
@@ -262,11 +273,12 @@ function Voice({ phraseId, ex, entry }) {
   }
   const local = state.lang === 'lo' && lao
   return (
-    <Card>
+    <Container>
       <Row>
         <Headphones size={24} color={p.brand} />
         <VoiceActivity active={phase === 'recording' || phase === 'speaking'} color={p.brand} />
       </Row>
+      {exam && <Muted>{t('ອ່ານອອກສຽງຕາມຕົວຢ່າງ', 'Read aloud · Model answer')}</Muted>}
       <Reveal kind="slide">
         <Txt bold size={25}>
           {ex.text}
@@ -283,7 +295,7 @@ function Voice({ phraseId, ex, entry }) {
         <Btn disabled={busy || (!canSpeak && !hasModelAudio)} onPress={() => speak(ex.text, 0.68, undefined, true)}>
           {t('ຟັງຊ້າ', 'Play slowly')}
         </Btn>
-        <Btn onPress={() => setWords(!words)}>{t('ຝຶກແຍກຄຳ', 'Word practice')}</Btn>
+        {!exam && <Btn onPress={() => setWords(!words)}>{t('ຝຶກແຍກຄຳ', 'Word practice')}</Btn>}
         {phase === 'speaking' && (
           <Btn
             onPress={() => {
@@ -307,7 +319,7 @@ function Voice({ phraseId, ex, entry }) {
           </Row>
         </>
       )}
-      <View className="rounded-2xl p-4 gap-2" style={{ backgroundColor: p.tint }}>
+      {!exam && <View className="rounded-2xl p-4 gap-2" style={{ backgroundColor: p.tint }}>
         <Txt>{t(...ex.note)}</Txt>
         <Muted>{t('ຄຳອະທິບາຍ: ສຽງຈາກອຸປະກອນ', 'Explanation: device voice')}</Muted>
         <Btn
@@ -317,7 +329,8 @@ function Voice({ phraseId, ex, entry }) {
           {t('ຟັງຄຳອະທິບາຍ', 'Hear explanation')}
           {state.lang === 'lo' && !local ? ' (EN)' : ''}
         </Btn>
-      </View>
+      </View>}
+      {exam && <Muted>{t('ເວົ້າໃຫ້ກົງຢ່າງໜ້ອຍ 80% ຕາມລຳດັບ ຫຼື ອັດສຽງແລ້ວປະເມີນຕົນເອງ.', 'Match at least 80% of the words in order, or record and rate yourself.')}</Muted>}
       {!!Engine && <Row>
         {phase === 'recognizing'
           ? <Btn icon={Square} onPress={cancelCheck}>{t('ກຳລັງຟັງ… ຍົກເລີກ', 'Listening… Cancel')}</Btn>
@@ -327,8 +340,8 @@ function Voice({ phraseId, ex, entry }) {
       {(!Engine || unavailable) && <Muted accessibilityLiveRegion="polite">{unavailable
         ? t('ຈັບຄຳເວົ້າບໍ່ໄດ້. ກວດໄມ ຫຼື ລອງອັດສຽງ.', 'No speech recognised. Check your microphone or try recording.')
         : t('ບໍ່ຮອງຮັບການຈັບຄຳເວົ້າ. ລອງອັດສຽງແລ້ວຟັງທຽບ.', 'Speech recognition unavailable. Record and compare instead.')}</Muted>}
-      {!!heard && <>
-        <Muted accessibilityLiveRegion="polite">{t('ໄດ້ຍິນ', 'Heard')} · {heard}</Muted>
+      {!!heard && <Muted accessibilityLiveRegion="polite">{t('ໄດ້ຍິນ', 'Heard')} · {heard}</Muted>}
+      {(exam ? !!answer?.matches : !!heard) && <>
         <Txt bold>{t('✓ ກົງກັນ   ↻ ຝຶກອີກ', '✓ Matched   ↻ Practise again')} · {matches.filter(v => v.matched).length}/{matches.length}</Txt>
         <Row>{matches.map(({ word, matched }, i) => <View key={i} style={{
           paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, backgroundColor: matched ? '#d5efe5' : '#ffebbc',
@@ -371,6 +384,20 @@ function Voice({ phraseId, ex, entry }) {
           </Btn>
         )}
       </Row>
+      {exam && !!clip && !answer?.matches && <>
+        <Muted>{t('ຟັງສຽງຂອງເຈົ້າ ແລ້ວເລືອກຜົນກ່ອນໄປຂໍ້ຕໍ່ໄປ.', 'Play your recording and choose a rating before leaving this question.')}</Muted>
+        <Row>
+          <Btn selected={answer?.self === true} disabled={busy} onPress={() => onAnswer({ self: true })}>
+            {t('ກົງຢ່າງໜ້ອຍ 80%', 'Matched at least 80%')}
+          </Btn>
+          <Btn selected={answer?.self === false} disabled={busy} onPress={() => onAnswer({ self: false })}>
+            {t('ກົງໜ້ອຍກວ່າ 80%', 'Matched under 80%')}
+          </Btn>
+        </Row>
+      </>}
+      {exam && answer?.self !== undefined && <Muted accessibilityLiveRegion="polite">
+        {t('ປະເມີນຕົນເອງ', 'Self-assessed')} · {answer.self ? '≥ 80%' : '< 80%'}
+      </Muted>}
       {!canRecord && (
         <Muted>
           {t(
@@ -381,6 +408,6 @@ function Voice({ phraseId, ex, entry }) {
       )}
       {!canSpeak && <Muted>{t('ອຸປະກອນນີ້ບໍ່ມີສຽງອ່ານ.', 'This device has no speech playback.')}</Muted>}
       {!!note && <Muted accessibilityLiveRegion="polite">{note}</Muted>}
-    </Card>
+    </Container>
   )
 }

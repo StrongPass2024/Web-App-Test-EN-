@@ -10,6 +10,11 @@ const normalize = value => String(value).normalize('NFKC').trim().replace(/\s+/g
 
 export function isCorrect(question, value) {
   if (!hasAnswer(value)) return false
+  if (question.type === 'speaking') {
+    if (typeof value.self === 'boolean') return value.self
+    return Array.isArray(value.matches) && value.matches.length > 0 &&
+      value.matches.filter(Boolean).length >= value.matches.length * 0.8
+  }
   if (question.type === 'fill') return question.key.some(key => normalize(key) === normalize(value))
   const answers = Array.isArray(value) ? value : [value]
   return answers.length === question.key.length && question.key.every(key => answers.includes(key))
