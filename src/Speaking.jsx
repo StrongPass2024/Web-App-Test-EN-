@@ -311,7 +311,7 @@ export function Voice({ phraseId, ex, entry, answer, onAnswer }) {
       </Row>
       {exam && <Muted>{t('ອ່ານອອກສຽງຕາມຕົວຢ່າງ', 'Read aloud · Model answer')}</Muted>}
       <Reveal kind="slide">
-        <Txt bold size={25}>
+        <Txt bold size={22}>
           {ex.text}
         </Txt>
       </Reveal>
@@ -354,7 +354,7 @@ export function Voice({ phraseId, ex, entry, answer, onAnswer }) {
           </Row>
         </>
       )}
-      {!exam && ex.note && <View className="rounded-2xl p-4 gap-2" style={{ backgroundColor: p.tint }}>
+      {!exam && ex.note && <View className="rounded-xl p-3 gap-2" style={{ backgroundColor: p.tint }}>
         <Txt>{t(...ex.note)}</Txt>
         <Muted>{t('ຄຳອະທິບາຍ: ສຽງຈາກອຸປະກອນ', 'Explanation: device voice')}</Muted>
         <Btn

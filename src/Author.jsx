@@ -5,7 +5,7 @@ import DataBackup, { ExportTest } from './DataBackup'
 import Classroom from './Classroom'
 import { Reveal } from './Motion'
 import { randomUUID } from 'expo-crypto'
-import { Btn, Card, Heading, Input, LinkRow, Muted, Row, Txt, useStudy } from './ui'
+import { Btn, Card, Heading, Input, LinkGrid, LinkRow, Muted, Row, Txt, useStudy } from './ui'
 import { levels, shuffle } from './practice'
 import { examLibrary, examSkills, gradingMode, withQuestion, withTest } from './mockExams'
 import { validQuestion } from './storageBackup'
@@ -89,7 +89,7 @@ function ItemList({ items, limit = 40, render }) {
   const [extra, more] = useState(0)
   const count = limit + extra
   return <>
-    {items.slice(0, count).map(render)}
+    <LinkGrid>{items.slice(0, count).map(render)}</LinkGrid>
     {items.length > count && <Btn onPress={() => more(extra + 40)}>{t('ສະແດງເພີ່ມ', 'Show more')}</Btn>}
   </>
 }

@@ -30,6 +30,7 @@ import {
   Headphones,
   Layers,
   Menu,
+  Mic,
   X,
   Moon,
   NotebookPen,
@@ -69,7 +70,7 @@ const navigation = [
   ['mistakes', NotebookPen, 'ຂໍ້ທີ່ພາດ', 'Mistake notebook'],
   ['cards', Layers, 'ບັດຄຳ', 'Flashcards'],
   ['build', ListChecks, 'ຮຽງປະໂຫຍກ', 'Sentence builder'],
-  ['speak', Headphones, 'ຝຶກເວົ້າ', 'Speaking studio'],
+  ['speak', Mic, 'ຝຶກເວົ້າ', 'Speaking studio'],
   ['listen', Headphones, 'ຝຶກຟັງ', 'Listening studio'],
   ['history', BookMarked, 'ຜົນການຮຽນ', 'My progress'],
   ['studio', GraduationCap, 'ຫ້ອງຄູ', 'Teacher studio'],
@@ -260,20 +261,20 @@ export default function PrepApp() {
   ]
   const nav = navigation.map(([key, Icon, lo, en]) => (
     <React.Fragment key={key}>
-    {sections[key] && <Txt bold size={12} color={p.dim} style={{ marginLeft: 12, marginTop: 10 }}>{sections[key]}</Txt>}
+    {sections[key] && <Txt bold size={11.5} color={p.dim} style={{ marginLeft: 10, marginTop: 7, marginBottom: 2 }}>{sections[key]}</Txt>}
     <Pressable
       key={key}
       accessibilityRole="button"
       accessibilityState={{ selected: selected === key }}
       onPress={() => go(key)}
-      className="flex-row items-center gap-3 px-3 py-2.5 rounded-xl"
-      style={({ pressed }) => ({
-        minHeight: 44,
-        backgroundColor: selected === key || pressed ? p.tint : 'transparent',
+      className="flex-row items-center gap-2.5 px-2.5 py-1.5"
+      style={({ pressed, hovered }) => ({
+        minHeight: wide ? 34 : 44, borderRadius: 10,
+        backgroundColor: selected === key || pressed ? p.tint : hovered ? p.page : 'transparent',
       })}
     >
-      <Icon size={18} color={selected === key ? p.brand : p.dim} />
-      <Txt size={14} bold={selected === key} color={selected === key ? p.brand : p.dim}>
+      <Icon size={17} color={selected === key ? p.brand : p.dim} />
+      <Txt size={wide ? 13 : 14} style={{flexShrink:1}} bold={selected === key} color={selected === key ? p.brand : p.dim}>
         {t(lo, en)}
       </Txt>
     </Pressable>
@@ -284,9 +285,9 @@ export default function PrepApp() {
       className="flex-row items-center gap-2"
     >
       <View className="rounded-xl bg-iris p-2">
-        <BookOpen size={22} strokeWidth={2.4} color="#fff2a9" />
+        <BookOpen size={19} strokeWidth={2.4} color="#fff2a9" />
       </View>
-      <Txt bold size={27} style={{ letterSpacing: -1.7 }}>
+      <Txt bold size={24} style={{ letterSpacing: -1.2 }}>
         Folio
       </Txt>
     </View>
@@ -356,22 +357,24 @@ export default function PrepApp() {
             {wide && (
               <View
                 style={{
-                  width: 216,
+                  width: state.preferences.largeText ? 246 : 206,
                   borderRightWidth: 1,
                   borderColor: p.line,
                   backgroundColor: p.card,
                 }}
-                className="py-6 px-4 gap-6"
+                className="py-4 px-3 gap-3"
               >
                 {logo}
                 <ScrollView>
-                  <View className="gap-1">{nav}</View>
+                  <View>{nav}</View>
                 </ScrollView>
-                <View className="gap-2 rounded-2xl p-4" style={{ backgroundColor: p.tint }}>
-                  <ClipboardCheck color={p.brand} size={19} />
-                  <Txt bold size={14}>
-                    {t('ບົດຮຽນທີ່ຈົບ', 'Lessons completed')}
-                  </Txt>
+                <View className="gap-1.5 rounded-2xl p-3" style={{ backgroundColor: p.tint }}>
+                  <View className="flex-row items-center gap-1.5">
+                    <ClipboardCheck color={p.brand} size={16} />
+                    <Txt bold size={12} style={{flexShrink:1}}>
+                      {t('ບົດຮຽນທີ່ຈົບ', 'Lessons completed')}
+                    </Txt>
+                  </View>
                   <Bar value={completed} total={course.length} />
                   <Muted size={12}>
                     {completed} / {course.length}
@@ -381,8 +384,9 @@ export default function PrepApp() {
             )}
             <View className="flex-1 min-w-0">
               <View
-                className="flex-row flex-wrap items-center justify-between px-3 py-3"
-                style={{ backgroundColor: p.card, borderBottomWidth: 1, borderColor: p.line }}
+                className="flex-row flex-wrap items-center justify-between"
+                style={{ backgroundColor: p.card, borderBottomWidth: 1, borderColor: p.line,
+                  paddingHorizontal: wide ? 22 : 10, paddingVertical: wide ? 9 : 6 }}
               >
                 {wide ? (
                   <View className="flex-row items-center gap-2">
@@ -413,7 +417,7 @@ export default function PrepApp() {
                   </View>
                 )}
                 <View className="flex-row items-center">
-                  <View className="flex-row rounded-full" style={{ backgroundColor: p.page }}>
+                  <View className="flex-row rounded-full" style={{ backgroundColor: p.page, padding: 2 }}>
                     {languages.map(([code, label, action]) => {
                       const active = lang === code
                       return <Pressable
@@ -424,9 +428,9 @@ export default function PrepApp() {
                         aria-pressed={web ? active : undefined}
                         onPress={() => setLanguage(code)}
                         className="items-center justify-center rounded-full"
-                        style={({ pressed }) => ({
-                          minHeight: 44, minWidth: 44, paddingHorizontal: 8,
-                          backgroundColor: active ? p.brand : pressed ? p.tint : 'transparent',
+                        style={({ pressed, hovered }) => ({
+                          minHeight: wide ? 32 : 44, minWidth: 44, paddingHorizontal: 8,
+                          backgroundColor: active ? p.brand : pressed || hovered ? p.tint : 'transparent',
                         })}
                       >
                         <Txt bold size={13} color={active ? p.card : p.dim}>{label}</Txt>
@@ -437,7 +441,8 @@ export default function PrepApp() {
                     accessibilityRole="button"
                     accessibilityLabel={t('ປ່ຽນໂໝດສີ', 'Change theme')}
                     onPress={theme}
-                    className="items-center justify-center p-2"
+                    className="items-center justify-center"
+                    style={{minHeight:wide?36:44, minWidth:44}}
                   >
                     {state.dark ? (
                       <Sun size={19} color={p.ink} />
@@ -455,10 +460,11 @@ export default function PrepApp() {
                   style={{
                     alignSelf: 'center',
                     width: '100%',
-                    maxWidth: 1330,
-                    padding: wide ? 30 : 16,
-                    paddingBottom: 60,
-                    gap: 14,
+                    maxWidth: 1220,
+                    paddingHorizontal: wide ? 24 : 14,
+                    paddingTop: wide ? 18 : 12,
+                    paddingBottom: 40,
+                    gap: wide ? 12 : 10,
                   }}
                   key={route + (practice.saving.generation || 0)}
                 >
@@ -508,15 +514,17 @@ export default function PrepApp() {
                 </Reveal>
               </ScrollView>
               {!wide && <View style={{ flexDirection: 'row', backgroundColor: p.card, borderTopWidth: 1,
-                borderColor: p.line, paddingHorizontal: 5, paddingTop: 5, paddingBottom: Platform.OS === 'ios' ? 24 : 6 }}>
+                borderColor: p.line, paddingHorizontal: 5, paddingTop: 4, paddingBottom: Platform.OS === 'ios' ? 24 : 4 }}>
                 {tabs.map(([key, Icon, ...labels]) => {
                   const active = selected === key || (key === 'courses' && ['path/reading','grammar'].includes(selected))
                   const color = active ? p.brand : p.dim
                   return <Pressable key={key} accessibilityRole="button" accessibilityState={{selected: active}}
-                    onPress={() => go(key)} style={{flex: 1, minHeight: 50, borderRadius: 14, gap: 2,
+                    onPress={() => go(key)} style={{flexGrow: 1, flexShrink: 1,
+                      flexBasis: state.preferences.largeText ? 'auto' : 0,
+                      minHeight: 46, borderRadius: 11, gap: 1,
                       justifyContent: 'center', alignItems: 'center', backgroundColor: active ? p.tint : 'transparent'}}>
                     <Icon color={color} size={19} />
-                    <Txt color={color} size={11} bold={active}>{t(...labels)}</Txt>
+                    <Txt color={color} size={11} bold={active} style={{textAlign:'center'}}>{t(...labels)}</Txt>
                   </Pressable>
                 })}
               </View>}

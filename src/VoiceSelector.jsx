@@ -33,8 +33,9 @@ export function VoiceSelector({ voices, voice, stop, hasClip }) {
       stop()
       state.voice = event.target.value
       save('voice')
-    }} style={{ background: p.input, border: '1px solid ' + p.line, borderRadius: 12,
-      color: p.ink, width: '100%', padding: 11, font: '16px "Noto Sans Lao", "Noto Sans Thai", sans-serif' }}>
+    }} style={{ background: p.input, border: '1px solid ' + p.line, borderRadius: 10,
+      color: p.ink, width: '100%', padding: 8, minHeight:44,
+      font: (state.preferences.largeText ? 32 : 16) + 'px "Noto Sans Lao", "Noto Sans Thai", sans-serif' }}>
       <option value="">{hasClip ? t('ສຽງບົດຮຽນ', 'Lesson audio') : t('ສຽງມາດຕະຖານ', 'Device default')}</option>
       {voices.map((v, i) => <option key={v.voiceURI + i} value={v.voiceURI}>{v.name} ({v.lang})</option>)}
     </select>

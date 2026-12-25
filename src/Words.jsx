@@ -4,8 +4,7 @@ import React, { useEffect, useState } from 'react'
 import { Linking, Pressable, TextInput, View, useWindowDimensions } from 'react-native'
 import { ArrowUp, Bookmark, BookmarkCheck, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Headphones, ListChecks, Pencil, Search, SlidersHorizontal, X } from 'lucide-react-native'
 import * as Speech from 'expo-speech'
-import { Bar, Btn, Card, font, Input, Muted, Row, Txt, useStudy } from './ui'
-import { levels } from './practice'
+import { Bar, Btn, Card, font, Input, LevelFilter, Muted, Row, Txt, useStudy } from './ui'
 import { loadStarter, loadWords } from './wordData'
 import { dictionary, glossesFor } from './glossary'
 import { studyDay, choicesFor, markWord, practiceDeck, selectWords, spellingMatches, wordStats } from './wordPractice'
@@ -312,8 +311,7 @@ export default function Words({ mode, scrollToTop }) {
       </Btn>
     </View>
     {expanded && <Card style={{padding:12}}>
-      <Row>{['', ...levels].map(level => <Btn key={level} selected={level === filters.level}
-        onPress={() => update({ level })}>{level || t('ທຸກລະດັບ', 'All levels')}</Btn>)}</Row>
+      <LevelFilter value={filters.level} onChange={level => update({level})} />
       <Row>
         <Btn selected={showTopics || !!filters.topic} icon={showTopics ? ChevronUp : ChevronDown}
           onPress={() => setShowTopics(!showTopics)}>{filters.topic ? topicName(t, filters.topic) : t('ຫົວຂໍ້', 'Topics')}</Btn>

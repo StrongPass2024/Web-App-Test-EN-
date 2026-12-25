@@ -25,7 +25,7 @@ import { levels, shuffle } from './practice'
 import { readings } from './reading'
 import { listeningLessons } from './listening'
 import { wordStats, wordCount, supplementalCount } from './wordPractice'
-import { Bar, Btn, Card, Heading, Input, LinkRow, Muted, Row, Txt, useStudy } from './ui'
+import { Bar, Btn, Card, Heading, Input, LevelFilter, LinkGrid, LinkRow, Muted, Row, Txt, useStudy } from './ui'
 import { Achievement, FlipSurface, Reveal } from './Motion'
 import WritingReview from './WritingReview'
 import DeckFilters, { filterDeck } from './DeckFilters'
@@ -43,42 +43,40 @@ const spaces = [
 ]
 export function Dashboard() {
   const { state, t, go, p, completed, save } = useStudy(),
-    large = useWindowDimensions().width >= 730
+    large = useWindowDimensions().width >= 730 && !state.preferences.largeText
   const schedule = plan(state)
   const next = schedule.week[0].lesson
   const recent = state.session.results[0]
   const stats = wordStats(state.words)
   return (
     <>
-      <View className="flex-row flex-wrap items-center justify-between gap-2">
-        <View style={{ flexGrow: 1, flexBasis: large ? 420 : '100%' }}>
-          <Heading
-            title={t('ຫ້ອງຮຽນກ່ອນສອບ', 'Your study desk')}
-            sub={t(
-              'ທົບທວນກົດໄວຍາກອນ ລອງເຮັດຂໍ້ສອບ ແລ້ວກັບມາແກ້ຈຸດທີ່ພາດ.',
-              'Study a rule, try it under exam conditions, then revisit what you missed.',
-            )}
-          />
-        </View>
-        <Btn icon={NotebookTabs} onPress={() => go('notes')}>
+      <Heading
+        title={t('ຫ້ອງຮຽນກ່ອນສອບ', 'Your study desk')}
+        sub={t(
+          'ທົບທວນກົດໄວຍາກອນ ລອງເຮັດຂໍ້ສອບ ແລ້ວກັບມາແກ້ຈຸດທີ່ພາດ.',
+          'Study a rule, try it under exam conditions, then revisit what you missed.',
+        )}
+        action={<Btn icon={NotebookTabs} onPress={() => go('notes')}>
           {t('ບັນທຶກຂອງຂ້ອຍ', 'My notes')}
-        </Btn>
-      </View>
-      {!state.preferences.purpose && <Card>
+        </Btn>}
+      />
+      {!state.preferences.purpose && <Card style={large && {flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',paddingVertical:11}}>
         <Txt bold>{t('ເປົ້າໝາຍຂອງເຈົ້າ','What are you learning for?','อยากเรียนไปใช้เรื่องอะไร')}</Txt>
         <Row>{[t('ຊີວິດປະຈຳວັນ','Everyday English','ชีวิตประจำวัน'),t('ກຽມສອບ','Exam preparation','เตรียมสอบ'),t('ຮຽນຕາມຫ້ອງ','Classwork','เรียนตามห้อง'),t('ຂ້າມ','Skip')].map((label,i)=>
-          <Btn key={i} onPress={()=>{state.preferences.purpose=['daily','exam','class','skip'][i];save('preferences')}}>{label}</Btn>)}</Row>
+          <Btn key={i} style={!large && {flexBasis:state.preferences.largeText?'100%':'46%',flexGrow:1}}
+            onPress={()=>{state.preferences.purpose=['daily','exam','class','skip'][i];save('preferences')}}>{label}</Btn>)}</Row>
       </Card>}
       <View
-        className="rounded-3xl overflow-hidden"
+        className="overflow-hidden"
         style={{
-          backgroundColor: '#4e43b1',
-          padding: large ? 30 : 21,
-          flexDirection: large ? 'row' : 'column-reverse',
-          alignItems: large ? 'center' : 'stretch',
+          backgroundColor: '#4940ae', borderRadius: 18,
+          padding: large ? 22 : 16,
+          flexDirection: 'row', alignItems: 'center',
         }}
       >
-        <View style={{ flex: large ? 1 : undefined, gap: 9 }}>
+        <View pointerEvents="none" style={{position:'absolute',right:'-5%',top:'-35%',width:'46%',aspectRatio:1,borderRadius:600,backgroundColor:'#ffffff0a'}} />
+        <View pointerEvents="none" style={{position:'absolute',right:'12%',bottom:'-70%',width:'34%',aspectRatio:1,borderRadius:600,backgroundColor:'#ffffff0b'}} />
+        <View style={{ flex: 1, gap: 6 }}>
           <Row>
             <View
               className="rounded-full px-3 py-1 flex-row items-center gap-2"
@@ -94,30 +92,31 @@ export function Dashboard() {
             </Txt>
           </Row>
           <Txt
-            size={large ? 46 : 34}
+            size={large ? 34 : 25}
             color="#fff"
             bold
-            style={{ lineHeight: large ? 57 : 44, letterSpacing: -1.2 }}
+            style={{ lineHeight: large ? 46 : 35, letterSpacing: -0.4 }}
           >
             {t(...next.title)}
           </Txt>
-          <Txt size={15} color="#eeeaff" style={{ maxWidth: 570 }}>
+          <Txt size={14} numberOfLines={3} color="#eeeaff" style={{ maxWidth: 570 }}>
             {next.form || t(...next.intro)}
           </Txt>
           <Pressable
             accessibilityRole="button"
             onPress={() => go('lesson/' + next.id)}
-            className="flex-row items-center gap-3 self-start rounded-full px-5 py-3 mt-2 bg-lemon"
+            className="flex-row items-center gap-2 self-start rounded-xl px-4 py-2 mt-1 bg-lemon"
+            style={({pressed,hovered})=>({minHeight:large?39:44,maxWidth:'100%',opacity:pressed?0.8:1,backgroundColor:hovered?'#ffecaf':'#ffe390'})}
           >
-            <Txt color="#322844" bold size={15}>
+            <Txt color="#322844" bold size={14} style={{flexShrink:1}}>
               {schedule.week[0].rest?t('ຮຽນໃນວັນພັກ','Study on rest day','เรียนในวันพัก'):t('ເລີ່ມມື້ນີ້','Start today','เริ่มวันนี้')}
             </Txt>
             <ArrowRight size={17} color="#322844" />
           </Pressable>
         </View>
-        <Reveal kind="book" delay={90} style={{ width: large ? '38%' : '100%' }}>
-          <BookArt height={large ? 210 : 144} />
-        </Reveal>
+        {!state.preferences.largeText && <Reveal kind="book" delay={90} style={{ width: large ? '36%' : '33%' }}>
+          <BookArt height={large ? 162 : 96} />
+        </Reveal>}
       </View>
       {schedule.returning && !schedule.week[0].rest && <Muted>{t('ກັບມາຝຶກ 5 ນາທີ','Welcome back · five-minute practice','กลับมาเริ่มเบา ๆ ด้วยการฝึก 5 นาที')}</Muted>}
       <Plan plan={schedule} />
@@ -128,7 +127,7 @@ export function Dashboard() {
       <LinkRow icon={BookmarkCheck} title={t('ຜົນການຮຽນ', 'My progress')}
         detail={t('ຝຶກຕິດຕໍ່ກັນ', 'Daily streak') + ' · ' + streak(state.daily) + '   /   ' + t('ເປົ້າໝາຍຄຳສັບປະຈຳວັນ', 'Daily word goal') + ' · ' + stats.today + '/' + state.preferences.wordGoal}
         onPress={() => go('history')} />
-      {['placement','adaptive'].map((kind,i)=>{
+      <LinkGrid>{['placement','adaptive'].map((kind,i)=>{
         const total=i?16:12
         const done=state[kind]?.answers.length || 0
         const action=done===total?t('ເບິ່ງຜົນ','See result'):state[kind]?t('ເຮັດຕໍ່','Resume','ทำต่อ'):t('ເລີ່ມ','Start','เริ่ม')
@@ -136,7 +135,7 @@ export function Dashboard() {
           title={(i?t('ວັດລະດັບແບບປັບຄວາມຍາກ','Adaptive placement','วัดระดับแบบปรับความยาก'):t('ທົດສອບວັດລະດັບ','Placement test'))+' · '+total+' '+t('ຂໍ້','questions')}
           detail={action+' · '+done+' / '+total+' · CEFR A1–C2'}
           onPress={()=>go(i?'placement/adaptive':'placement')} />
-      })}
+      })}</LinkGrid>
       {state.session.active && (
         <LinkRow
           icon={Timer}
@@ -155,7 +154,7 @@ export function Dashboard() {
           </View>
         ))}
       </View>
-      <Txt bold size={22}>
+      <Txt bold size={19}>
         {t('ເຄື່ອງມືກຽມສອບ', 'Exam prep toolkit')}
       </Txt>
       <View style={{ flexDirection: large ? 'row' : 'column', gap: 12 }}>
@@ -164,7 +163,7 @@ export function Dashboard() {
             <Pressable
               accessibilityRole="button"
               onPress={() => go(to)}
-              className="rounded-3xl p-5 gap-3"
+              className="rounded-2xl p-4 gap-2"
               style={({ pressed }) => ({
                 flex: large ? 1 : undefined,
                 backgroundColor: bg,
@@ -172,13 +171,13 @@ export function Dashboard() {
               })}
             >
               <View className="flex-row justify-between items-center">
-                <View className="rounded-2xl p-2.5" style={{ backgroundColor: '#ffffffa0' }}>
-                  <Icon color={ink} size={23} />
+                <View className="rounded-xl p-2" style={{ backgroundColor: '#ffffffa0' }}>
+                  <Icon color={ink} size={19} />
                 </View>
                 <ChevronRight color={ink} size={18} />
               </View>
               <View>
-                <Txt bold color={ink} size={19}>
+                <Txt bold color={ink} size={17}>
                   {t(lo, en)}
                 </Txt>
                 <Txt color={ink} size={13}>
@@ -279,21 +278,16 @@ export function Directory({ page, id }) {
       )}
       <Card>
         <Input label={t('ຄົ້ນຫາບົດຮຽນ', 'Search lessons')} value={query} onChangeText={query=>change({query})} />
-        <Row>
-          {['', ...levels.filter(n => course.some(l => l.level === n && (!isGrammar || l.track === 'grammar') && (!track || l.track === id)))].map((n) => (
-            <Btn key={n} selected={filter === n} onPress={() => change({filter:n})}>
-              {n || t('ທຸກລະດັບ', 'All levels')}
-            </Btn>
-          ))}
-          {id === 'reading' && <Btn selected={draftsOnly} icon={NotebookPen} onPress={() => change({draftsOnly:!draftsOnly})}>
+        <LevelFilter value={filter} onChange={level => change({filter:level})}
+          options={levels.filter(n => course.some(l => l.level === n && (!isGrammar || l.track === 'grammar') && (!track || l.track === id)))} />
+        {id === 'reading' && <Btn style={{alignSelf:'flex-start'}} selected={draftsOnly} icon={NotebookPen} onPress={() => change({draftsOnly:!draftsOnly})}>
             {t('ຮ່າງຂອງຂ້ອຍ', 'My drafts')}
-          </Btn>}
-        </Row>
+        </Btn>}
       </Card>
       <Muted>
         {list.length} {t('ບົດຮຽນ', 'lessons')}
       </Muted>
-      {list.map((l, i) => (
+      <LinkGrid>{list.map((l, i) => (
         <LinkRow
           key={l.id}
           order={track && track.id !== 'reading' ? i : undefined}
@@ -305,7 +299,7 @@ export function Directory({ page, id }) {
           icon={l.track === 'grammar' ? GraduationCap : BookOpen}
           onPress={() => go('lesson/' + l.id)}
         />
-      ))}
+      ))}</LinkGrid>
     </>
   )
 }
@@ -332,7 +326,7 @@ function Writing({ lesson }) {
   </Card>
 }
 export function Lesson({ id }) {
-  const { state, p, t, go, save, activity } = useStudy(),
+  const { state, p, t, go, save, activity, wide } = useStudy(),
     l = course.find((x) => x.id === id)
   useEffect(() => {
     if (l && !state.learning[id]) {
@@ -373,12 +367,11 @@ export function Lesson({ id }) {
         <Btn icon={Headphones} onPress={() => go('listen/' + id)}>{t('ຟັງເລື່ອງນີ້', 'Listen to this text')}</Btn>
       </Row>}
       <Row>
-        <Btn selected={!override} onPress={() => setExplanation(null)}>
-          {t('ຕາມພາສາເມນູ', 'Match menu language', 'ตามภาษาเมนู')}
-        </Btn>
-        <Btn selected={override === 'lo'} onPress={() => setExplanation('lo')}>ຄຳອະທິບາຍລາວ</Btn>
-        <Btn selected={override === 'en'} onPress={() => setExplanation('en')}>English notes</Btn>
-        <Btn selected={override === 'th'} onPress={() => setExplanation('th')}>คำอธิบายไทย</Btn>
+        {[[null, t('ຕາມພາສາເມນູ', 'Match menu language', 'ตามภาษาเมนู')],
+          ['lo','ຄຳອະທິບາຍລາວ'], ['en','English notes'], ['th','คำอธิบายไทย']].map(([code, label]) =>
+          <Btn key={code || 'auto'} selected={override === code} onPress={() => setExplanation(code)}
+            style={!wide && {flexBasis:state.preferences.largeText?'100%':'46%',flexGrow:1}}>{label}</Btn>
+        )}
       </Row>
       {id==='borrowing-things' && <Dialogue/>}
       {stage === 'read' ? (
@@ -388,8 +381,8 @@ export function Lesson({ id }) {
               {l.passage ? t('ບົດອ່ານ', 'Reading passage') : t('ຫຼັກການໃຊ້', 'How it works')}
             </Txt>
             {l.form && (
-              <View className="rounded-2xl p-4" style={{ backgroundColor: p.tint }}>
-                <Txt color={p.brand} bold size={19}>
+              <View className="rounded-xl p-3" style={{ backgroundColor: p.tint }}>
+                <Txt color={p.brand} bold size={17}>
                   {l.form}
                 </Txt>
               </View>
@@ -411,7 +404,7 @@ export function Lesson({ id }) {
               </View>
             ))}
             {l.contrast && (
-              <View className="rounded-2xl p-4 gap-1" style={{ backgroundColor: p.tint }}>
+              <View className="rounded-xl p-3 gap-1" style={{ backgroundColor: p.tint }}>
                 <Txt size={13} bold color={p.brand}>
                   {t('ແກ້ຈຸດທີ່ມັກຜິດ', 'Common exam trap')}
                 </Txt>
@@ -534,8 +527,6 @@ export function Flashcards({ id }) {
   return (
     <>
       <Heading title={t('ບັດທົບທວນ', 'Flashcards')} />
-      <Recall lesson={lesson}/>
-      <Dialogue/>
       <DeckFilters lessons={course} value={filters} onChange={selection => {
         setFilters(selection)
         setQueue(deck(selection))
@@ -591,6 +582,8 @@ export function Flashcards({ id }) {
           <Btn onPress={() => setQueue(deck())}>{t('ສັບບັດ', 'Shuffle again')}</Btn>
         </Card>
       )}
+      <Recall lesson={lesson}/>
+      <Dialogue/>
     </>
   )
 }

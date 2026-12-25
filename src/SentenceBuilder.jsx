@@ -77,7 +77,7 @@ export default function SentenceBuilder() {
           {fix?<><Txt>{round.lesson.contrast[0]}</Txt>
             <Input label={t('ຂຽນໃໝ່','Rewrite','เขียนใหม่')} value={answer} editable={!completed} onChangeText={write}/></>:<>
           <View
-            className="rounded-2xl p-4 gap-2"
+            className="rounded-xl p-3 gap-2"
             style={{ backgroundColor: p.tint, minHeight: 82 }}
           >
             <Muted size={12}>{t('ປະໂຫຍກຂອງເຈົ້າ', 'Your sentence')}</Muted>

@@ -20,7 +20,7 @@ import { ListeningPlayer } from './Listening'
 import { Voice } from './Speaking'
 import { pronunciation } from './speechPractice'
 import { examDate, hasAnswer, isCorrect } from './practice'
-import { Bar, Btn, Card, Heading, Input, LinkRow, Muted, Row, Txt, useStudy } from './ui'
+import { Bar, Btn, Card, Heading, Input, LinkGrid, LinkRow, Muted, Row, Txt, useStudy } from './ui'
 export function TestLibrary() {
   const { t, go, state, title, begin, attempts, checkDeadline } = useStudy(),
     [lev, setLev] = useState(''),
@@ -129,7 +129,7 @@ export function TestLibrary() {
           <Muted>
             {sets.length} {t('ຊຸດຝຶກ', 'practice sets')}
           </Muted>
-          {sets.map((s) => (
+          <LinkGrid>{sets.map((s) => (
             <LinkRow
               key={s.id}
               icon={Clock3}
@@ -146,7 +146,7 @@ export function TestLibrary() {
               }
               onPress={() => { setMode('timed'); setPick(s) }}
             />
-          ))}
+          ))}</LinkGrid>
         </>
       )}
     </>
@@ -471,11 +471,11 @@ export function Journal({ id }) {
       <Account />
       <Offline />
       <Card>
-        <Txt bold size={24}>
-          {completed} / {course.length}
-        </Txt>
+        <View className="flex-row items-center justify-between flex-wrap gap-1">
+          <Txt bold>{t('ບົດຮຽນທີ່ຈົບ', 'Lessons completed')}</Txt>
+          <Txt bold size={18}>{completed} / {course.length}</Txt>
+        </View>
         <Bar value={completed} total={course.length} />
-        <Muted>{t('ບົດຮຽນທີ່ຈົບ', 'Lessons completed')}</Muted>
       </Card>
       <Progress key={Object.keys(state.daily).length} />
       <Rewards />

@@ -1,6 +1,5 @@
 import React, { useState } from 'react'
-import { levels } from './practice'
-import { Btn, Card, Row, useStudy } from './ui'
+import { Btn, Card, LevelFilter, Row, useStudy } from './ui'
 
 export default function DeckFilters({ lessons, value, onChange }) {
   const { t } = useStudy()
@@ -8,10 +7,7 @@ export default function DeckFilters({ lessons, value, onChange }) {
   const topics = lessons.filter(l => !value.level || l.level === value.level)
   const current = topics.find(l => l.id === value.topic)
   return <Card>
-    <Row>{['', ...levels].map(level =>
-      <Btn key={level} selected={level === value.level} onPress={() => onChange({ level, topic: '' })}>
-        {level || t('ທຸກລະດັບ', 'All levels')}
-      </Btn>)}</Row>
+    <LevelFilter value={value.level} onChange={level => onChange({ level, topic: '' })} />
     <Row>
       <Btn selected={open || !!current} onPress={() => setOpen(!open)}>
         {current ? t(...current.title) : t('ເລືອກຫົວຂໍ້', 'Choose topic')} {open ? '▴' : '▾'}

@@ -116,8 +116,10 @@ function Exercise({ lesson, entry }) {
     save('audioQuiz')
   }
   return <Card>
-    <Muted>{lesson.level} · {t(...lesson.title)}</Muted>
-    <Txt bold size={22}>{t('ຟັງຢ່າງຕັ້ງໃຈ', 'Listen closely')}</Txt>
+    <Row>
+      <Txt bold size={18}>{t('ຟັງຢ່າງຕັ້ງໃຈ', 'Listen closely')}</Txt>
+      <Muted>{lesson.level} · {t(...lesson.title)}</Muted>
+    </Row>
     <ListeningPlayer text={lesson.text} entry={entry}>
       <Btn selected={reveal} onPress={() => setReveal(!reveal)}>{reveal ? t('ເຊື່ອງຂໍ້ຄວາມ', 'Hide transcript') : t('ເບິ່ງຂໍ້ຄວາມ', 'Show transcript')}</Btn>
     </ListeningPlayer>

@@ -106,7 +106,7 @@ export function LessonNote({ lesson }) {
   return (
     <>
       <View className="flex-row flex-wrap items-center justify-between gap-2">
-        <View style={{ flexGrow: 1, flexBasis: 260 }}>
+        <View style={{ flexGrow: 1, flexBasis: 180 }}>
           <Heading title={t(...lesson.title)} sub={lesson.level + ' · ' + lesson.minutes + t(' ນາທີ', ' min')} />
         </View>
         <Btn icon={NotebookPen} selected={open} onPress={() => setOpen(!open)}>
@@ -347,7 +347,7 @@ function Editor({ note, change, move, purge, titleRef, split }) {
           </View>
         </>}
       </View>
-      <View style={{ padding: split ? 24 : 16, gap: 12, flexGrow: 1 }}>
+      <View style={{ padding: split ? 18 : 13, gap: 9, flexGrow: 1 }}>
         {lesson && (
           <Pressable className="flex-row items-center gap-2" accessibilityRole="button"
             onPress={() => go('lesson/' + lesson.id)}>
@@ -358,7 +358,7 @@ function Editor({ note, change, move, purge, titleRef, split }) {
         )}
         <Field inputRef={titleRef} label={t('ຊື່ບັນທຶກ', 'Note title')} value={note.title}
           editable={!readOnly} onChangeText={title => change({ title })}
-          style={{ fontSize: split ? 28 : 23, fontWeight: '700', minHeight: 42,
+          style={{ fontSize: split ? 23 : 20, fontWeight: '700', minHeight: 38,
             fontFamily: font(true) }} />
         <View className="flex-row items-center gap-2 pb-3" style={{ borderBottomWidth: 1, borderColor: p.line }}>
           <Tag size={16} color={p.dim} />
@@ -435,7 +435,7 @@ export default function Notes({ id, scrollToTop }) {
           </Btn>
         ) : (
           <View className="flex-row items-center gap-2" style={{ flexShrink: 1 }}>
-            <Txt accessibilityRole="header" bold size={split ? 31 : 22} style={{ flexShrink: 1 }}>
+            <Txt accessibilityRole="header" bold size={split ? 25 : 22} style={{ flexShrink: 1 }}>
               {t('ບັນທຶກຂອງຂ້ອຍ', 'My notes')}
             </Txt>
             <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: p.tint }}>

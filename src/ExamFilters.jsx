@@ -1,18 +1,11 @@
 import React from 'react'
 import { examSkills } from './mockExams'
-import { levels } from './practice'
-import { Btn, Row, useStudy } from './ui'
+import { Btn, LevelFilter, Row, useStudy } from './ui'
 
 export default function ExamFilters({ level, skill, setLevel, setSkill }) {
   const { t, skillName } = useStudy()
   return <>
-    <Row>
-      {['', ...levels].map(n => (
-        <Btn key={n} selected={level === n} onPress={() => setLevel(n)}>
-          {n || t('ທຸກລະດັບ', 'All levels')}
-        </Btn>
-      ))}
-    </Row>
+    <LevelFilter value={level} onChange={setLevel} />
     <Row>
       {['', ...examSkills].map(n => (
         <Btn key={n} selected={skill === n} onPress={() => setSkill(n)}>
