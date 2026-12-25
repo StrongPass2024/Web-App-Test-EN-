@@ -33,8 +33,10 @@ function near(a,b) {
 }
 
 const aliases = {book:['ປື້ມ','ຫນັງສື','จองล่วงหน้า'],cat:['เหมียว','น้องแมว'],apple:['แอปเปิ้ล'],library:['ຫໍສະຫມຸດ']}
-export function selectWords(words, records, { query='', level, topic, mode,revisions=[] }, day = studyDay()) {
+const alphabetical = new Intl.Collator('en', { sensitivity: 'base' })
+export function selectWords(words, records, { query='', level, topic, mode, letter='', revisions=[] }, day = studyDay()) {
   const term = normalizeTerm(query)
+  const prefix = letter.toLowerCase()
   const {list,index} = dictionary(words)
   const root = lemma(term.replace(/^as /,''),index)
   const custom = new Map()
@@ -49,7 +51,7 @@ export function selectWords(words, records, { query='', level, topic, mode,revis
   const ranks = [[],[],[],[],[]]
   for (const w of list) {
     const name = w.word.toLowerCase()
-    if (level && w.level!==level || topic && w.topic!==topic ||
+    if (prefix && !name.startsWith(prefix) || level && w.level!==level || topic && w.topic!==topic ||
         mode==='saved' && !records[w.id]?.saved || mode==='due' && !(records[w.id]?.due<=day) ||
         mode==='missed' && !(records[w.id]?.misses>=2)) continue
     if (!term || name===term) { ranks[0].push(w); continue }
@@ -62,6 +64,7 @@ export function selectWords(words, records, { query='', level, topic, mode,revis
     else if (near(term,name) || terms.some(v=>near(term,v))) ranks[4].push(w)
   }
   if (mode==='missed') for (const group of ranks) group.sort((a,b)=> records[b.id].misses-records[a.id].misses)
+  else if (!term) return ranks[0].sort((a,b) => alphabetical.compare(a.word,b.word))
   const results = ranks.slice(0,4).flat()
   return results.length ? results : ranks[4]
 }

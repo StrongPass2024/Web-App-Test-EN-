@@ -485,7 +485,7 @@ export default function PrepApp() {
                   ) : page === 'cards' ? (
                     <Flashcards id={id} />
                   ) : page === 'words' ? (
-                    <Words mode={id} />
+                    <Words mode={id} scrollToTop={() => scroll.current?.scrollTo({ y: 0, animated: false })} />
                   ) : page === 'library' ? (
                     <TestLibrary />
                   ) : page === 'exam' ? (

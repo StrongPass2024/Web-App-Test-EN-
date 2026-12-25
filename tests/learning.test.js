@@ -69,6 +69,18 @@ test('the word bank is unique, searchable and complete across levels and topics'
   assert.ok(!spellingMatches('borrow', 'lend'))
 })
 
+test('browsing the word bank sorts by English headword and combines initials with other filters', () => {
+  const all = selectWords(words, {}, {})
+  const compare = new Intl.Collator('en', { sensitivity:'base' }).compare
+  assert.ok(all.every((w, i) => !i || compare(all[i-1].word, w.word) <= 0))
+  const byLetter = selectWords(words, {}, {letter:'B', level:'A1'})
+  assert.deepEqual(byLetter, all.filter(w => /^b/i.test(w.word) && w.level === 'A1'))
+  assert.ok(byLetter.some(w=>w.word==='book'))
+  const saved = {book:{saved:true}, cat:{saved:true}}
+  assert.deepEqual(selectWords(words, saved, {letter:'B',mode:'saved'}).map(w=>w.word), ['book'])
+  assert.equal(selectWords(words, {}, {query:'หนังสือ'})[0].word, 'book')
+})
+
 test('early practice counts toward the daily goal without postponing a scheduled review', () => {
   const first = markWord({ saved: true }, true, 10)
   assert.deepEqual(markWord(first, true, 10), first)
