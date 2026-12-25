@@ -58,8 +58,18 @@ async function run(channel) {
     }
     assert.ok(await page.evaluate(async () => (await document.fonts.load('700 16px "Noto Sans Lao"', 'ຮຽນ')).length > 0))
     assert.ok(await page.evaluate(() => !performance.getEntriesByType('resource').some(r => /words.json|\.ttf/.test(r.name))))
-    await click(languageButtons.th)
-    await checkLanguage('th')
+    // Click the visible label, so a button showing the next language cannot pass.
+    for (const [label, code, heading] of [
+      ['EN', 'en', 'Your study desk'],
+      ['ไทย', 'th', 'โต๊ะเรียนของคุณ'],
+      ['ລາວ', 'lo', 'ຫ້ອງຮຽນກ່ອນສອບ'],
+      ['ไทย', 'th', 'โต๊ะเรียนของคุณ'],
+    ]) {
+      await page.getByText(label, { exact: true }).click()
+      await checkLanguage(code)
+      await page.getByRole('heading', { name: heading, exact: true }).waitFor()
+      assert.equal(await button(languageButtons[code]).innerText(), label)
+    }
     await click('คลังบทเรียน')
     await page.getByLabel('ค้นหาบทเรียน').fill('คำกริยา be')
     await button(/คำกริยา be/).waitFor()
