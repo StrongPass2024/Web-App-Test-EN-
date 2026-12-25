@@ -92,7 +92,7 @@ export default function Offline() {
   }
   if (!supported) return null
   return <Card>
-    <Txt bold size={20}>{t('ຮຽນອອບລາຍ','Offline lessons','บทเรียนออฟไลน์')} · {online ? 'Online' : 'Offline'}</Txt>
+    <Txt bold size={20}>{t('ຮຽນອອບລາຍ','Offline lessons','บทเรียนออฟไลน์')} · {online ? t('ອອນລາຍ','Online','ออนไลน์') : t('ອອບລາຍ','Offline','ออฟไลน์')}</Txt>
     <Muted>{t('ບົດຮຽນ ຂໍ້ສອບ ແລະ ຄຳສັບ · ບໍ່ລວມໄຟລ໌ສຽງ','Lessons, exams and words · audio files and online tools excluded.','บทเรียน ข้อสอบ และคำศัพท์ ไม่รวมไฟล์เสียงและเครื่องมือออนไลน์')}</Muted>
     <Btn disabled={!online || status==='loading'} onPress={download}>
       {status==='ready' ? t('ກວດອັບເດດ','Check for updates','ตรวจอัปเดต') : t('ດາວໂຫຼດບົດຮຽນ','Download lessons','ดาวน์โหลดบทเรียน')}

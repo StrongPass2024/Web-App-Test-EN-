@@ -53,6 +53,11 @@ import Words from './Words'
 import SentenceBuilder from './SentenceBuilder'
 import Author from './Author'
 import Notes from './Notes'
+const languages = [
+  ['lo', 'ລາວ', 'ປ່ຽນເປັນພາສາລາວ'],
+  ['en', 'EN', 'Switch to English'],
+  ['th', 'ไทย', 'เปลี่ยนเป็นภาษาไทย'],
+]
 const navigation = [
   ['learn', Grid2X2, 'ໜ້າຫຼັກ', 'Overview'],
   ['notes', NotebookTabs, 'ບັນທຶກຂອງຂ້ອຍ', 'My notes'],
@@ -87,7 +92,8 @@ export default function PrepApp() {
     Folio: require('../fonts/PhetsarathOT-Regular.ttf'),
     FolioBold: require('../fonts/PhetsarathOT-Bold.ttf'),
   })
-  const wide = useWindowDimensions().width >= 990
+  const { width } = useWindowDimensions()
+  const wide = width >= 990
   useEffect(() => {
     if (wide) setMenuOpen(false)
   }, [wide])
@@ -226,6 +232,7 @@ export default function PrepApp() {
   }
   const completed = course.filter((l) => state.learning[l.id]?.completed).length
   const setLanguage = value => {
+    if (value === state.lang) return
     state.lang = value
     save('lang')
   }
@@ -374,7 +381,7 @@ export default function PrepApp() {
             )}
             <View className="flex-1 min-w-0">
               <View
-                className="flex-row flex-wrap items-center justify-between px-5 py-3"
+                className="flex-row flex-wrap items-center justify-between px-3 py-3"
                 style={{ backgroundColor: p.card, borderBottomWidth: 1, borderColor: p.line }}
               >
                 {wide ? (
@@ -402,21 +409,30 @@ export default function PrepApp() {
                     >
                       <Menu size={22} color={p.ink} />
                     </Pressable>
-                    {!state.preferences.largeText && logo}
+                    {width >= 360 && !state.preferences.largeText && logo}
                   </View>
                 )}
                 <View className="flex-row items-center">
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t('Switch to English', 'เปลี่ยนเป็นภาษาไทย', 'ປ່ຽນເປັນພາສາລາວ')}
-                    onPress={() => setLanguage(({lo:'en', en:'th', th:'lo'})[lang])}
-                    className="flex-row gap-1.5 items-center px-3 rounded-full"
-                    style={{ backgroundColor: p.tint, minHeight: 38 }}
-                  >
-                    <Txt bold size={13} color={p.brand}>
-                      {t('EN', 'ไทย', 'ລາວ')}
-                    </Txt>
-                  </Pressable>
+                  <View className="flex-row rounded-full" style={{ backgroundColor: p.page }}>
+                    {languages.map(([code, label, action]) => {
+                      const active = lang === code
+                      return <Pressable
+                        key={code}
+                        accessibilityRole="button"
+                        accessibilityLabel={action}
+                        accessibilityState={{ selected: active }}
+                        aria-pressed={web ? active : undefined}
+                        onPress={() => setLanguage(code)}
+                        className="items-center justify-center rounded-full"
+                        style={({ pressed }) => ({
+                          minHeight: 44, minWidth: 44, paddingHorizontal: 8,
+                          backgroundColor: active ? p.brand : pressed ? p.tint : 'transparent',
+                        })}
+                      >
+                        <Txt bold size={13} color={active ? p.card : p.dim}>{label}</Txt>
+                      </Pressable>
+                    })}
+                  </View>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={t('ປ່ຽນໂໝດສີ', 'Change theme')}

@@ -2,7 +2,20 @@ import { lessons } from './lessons.js'
 import { grammar } from './grammar.js'
 import { transferItems } from './transferItems.js'
 import { readings } from './reading.js'
-export const course = [...grammar, ...lessons, ...readings]
+import { lessonThai } from './lessonThai.js'
+import { thai } from './thai.js'
+
+// Use the same localized text for lesson search, study, speaking and cards.
+const units = [...grammar, ...lessons].map(l => ({
+  ...l,
+  title: [l.title[0], l.title[1], l.title[2] ?? thai[l.title[1]]],
+  intro: [l.intro[0], l.intro[1], l.intro[2] ?? l.th ?? lessonThai[l.id]],
+  examples: l.examples.map((ex, i) => ({
+    ...ex,
+    note: [ex.note[0], ex.note[1], ex.note[2] ?? l.checks[i]?.th ?? lessonThai[l.id]],
+  })),
+}))
+export const course = [...units, ...readings]
 export const grammarBank = grammar.flatMap((unit) =>
   (unit.transfer ? [...unit.checks, unit.transfer] : unit.checks).map((q, i) => ({
     id: unit.id + '-' + (q === unit.transfer ? 'exam' : i),
@@ -15,7 +28,7 @@ export const grammarBank = grammar.flatMap((unit) =>
     key: [q.options[q.answer]],
     explanation: q.why[1],
     explanationLo: q.why[0],
-    th: q.th,
+    th: q.th ?? lessonThai[unit.id],
   })),
 )
 for (const [slug, prompt, choices, explanation, th] of transferItems) {

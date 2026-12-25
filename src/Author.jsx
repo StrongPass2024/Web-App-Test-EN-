@@ -40,7 +40,7 @@ export default function Author({ scrollToTop }) {
   const qview = tab === 'questions'
   const { sets, bank } = examLibrary(state.catalog, level, skill)
   const items = qview ? bank.filter(q => (!skill || skill === q.skill) && (!level || level === q.level)) : sets
-  const matches = items.filter(v => [v.prompt, v.title, v.en, v.skill, skillName(v.skill), v.level]
+  const matches = items.filter(v => [qview ? v.prompt : title(v), v.title, v.en, v.skill, skillName(v.skill), v.level]
     .join(' ').toLowerCase().includes(search.trim().toLowerCase()))
   return (
     <>

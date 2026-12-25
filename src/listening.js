@@ -9,6 +9,6 @@ export const listeningLessons = [
   { id: 'cycling', title: ['ຂີ່ລົດຖີບໄປໂຮງຮຽນ', 'Cycling to school'], level: 'B1', text: 'I started cycling to school last month. At first, I thought the main benefit would be saving money on bus tickets. But now I find that the best part is arriving at school feeling awake and ready to learn. I still take the bus when it rains.', question: 'What does the speaker like most about cycling?', options: ['Feeling more alert at school', 'Saving money on tickets', 'Travelling in rainy weather'], answer: 0 },
   ...readings.map(({ id, title, level, passage, checks }) => ({
     id, title, level, text: passage, lessonId: id, question: checks[0].prompt,
-    options: checks[0].options, answer: checks[0].answer, evidence: checks[0].why,
+    options: checks[0].options, answer: checks[0].answer, evidence: [...checks[0].why, checks[0].th],
   })),
 ]

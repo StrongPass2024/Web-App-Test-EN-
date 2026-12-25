@@ -109,6 +109,7 @@ export function TestLibrary() {
                     <Muted>{t(
                       'ຄຳຕອບໃນຊຸດ “' + title(a.set) + '” ຈະຖືກລຶບໂດຍບໍ່ບັນທຶກຄະແນນ. ຈະເລີ່ມ “' + title(pick) + '” ທັນທີ.',
                       'Your answers for “' + title(a.set) + '” will be lost without a score. “' + title(pick) + '” will start immediately.',
+                      'คำตอบในชุด “' + title(a.set) + '” จะถูกลบโดยไม่บันทึกคะแนน และจะเริ่มชุด “' + title(pick) + '” ทันที',
                     )}</Muted>
                     <Row>
                       <Btn onPress={() => setReplaceId(null)}>{t('ຍົກເລີກ', 'Cancel')}</Btn>

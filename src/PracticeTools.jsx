@@ -106,7 +106,7 @@ export function Dialogue() {
   </Card>
 }
 
-export function FollowUp({lessonId,exclude=[]}) {
+export function FollowUp({lessonId,exclude=[],lang}) {
   const {t,activity,explanation}=useStudy()
   const [questions]=useState(()=>shuffle(grammarBank.filter(q=>q.lessonId===lessonId && !exclude.includes(q.id)))
     .map(q=>({...q,options:shuffle(q.options)})))
@@ -120,7 +120,7 @@ export function FollowUp({lessonId,exclude=[]}) {
     <Muted>{lesson.form}</Muted>
     <Txt>{q.prompt}</Txt>
     <Row>{q.options.map(o=><Btn key={o} disabled={!!value} selected={o===value} onPress={()=>{choose(o);activity('Grammar',Number(o===q.key[0]))}}>{o}</Btn>)}</Row>
-    {!!value && <><Txt>{value===q.key[0]?'✓ ':'× '}{explanation(q)}</Txt>
+    {!!value && <><Txt>{value===q.key[0]?'✓ ':'× '}{explanation(q,lang)}</Txt>
       {questions[i+1] && <Btn onPress={()=>{next(i+1);choose('')}}>{t('ຕໍ່ໄປ','Next')}</Btn>}</>}
   </Card>
 }

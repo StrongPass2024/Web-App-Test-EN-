@@ -17,6 +17,7 @@ const listeningBank = levels.flatMap(level => {
       id: 'listen-' + l.id, level, skill: 'Listening', type: 'single', lessonId: l.lessonId,
       passage: l.text, prompt: l.question, options: l.options, key: [l.options[l.answer]],
       explanation: l.evidence?.[1] || l.text, explanationLo: l.evidence?.[0] || l.text,
+      th: l.evidence?.[2],
     })),
   ]
 })
@@ -35,7 +36,7 @@ const speakingBank = phrases.map(([lessonId, index]) => {
   return {
     id: 'speak-' + lessonId + '-' + index, level: lesson.level, skill: 'Speaking',
     type: 'speaking', lessonId, prompt: text, options: [], key: [text],
-    explanation: note[1], explanationLo: note[0],
+    explanation: note[1], explanationLo: note[0], th: note[2],
   }
 })
 
@@ -55,6 +56,19 @@ const builtInSets = [
 
 const builtInQuestions = [...grammarBank, ...readingBank, ...writingBank, ...listeningBank, ...speakingBank]
 const indexById = items => new Map(items.map(item => [item.id, item]))
+const originalSets = indexById([...builtInSets, ...seed.sets])
+const thaiSetNames = {
+  Grammar: 'แบบทดสอบไวยากรณ์', Reading: 'อ่านจับใจความ', Vocabulary: 'คำศัพท์ในบริบท',
+  Writing: 'ฝึกเขียน', Listening: 'ฟังจับใจความ', Speaking: 'ฝึกพูดและอ่านออกเสียง',
+}
+
+// Results keep the name used at exam time. Preserve custom names and teacher edits.
+export function thaiSetTitle(set) {
+  const original = originalSets.get(set.setId || set.id)
+  if (!original || set.en !== original.en ||
+      (set.title !== original.title && set.title !== original.legacyTitle)) return set.en || set.title
+  return original.legacyTitle || original.level + ' ' + thaiSetNames[original.skill]
+}
 
 export function examLibrary(catalog, level = '', skill = '') {
   // Saved edits take precedence in both studios. Never mutate the course or seed data.

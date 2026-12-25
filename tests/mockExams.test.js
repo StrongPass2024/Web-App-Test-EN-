@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { examLibrary, examSkills, testQuestions, withQuestion, withTest } from '../src/mockExams.js'
-import { missedQuestions } from '../src/curriculum.js'
+import { course, missedQuestions } from '../src/curriculum.js'
 import { createPractice, hasAnswer, isCorrect, levels } from '../src/practice.js'
 import { skillSummary } from '../src/progress.js'
 import { pronunciation, speechAnswer } from '../src/speechPractice.js'
@@ -15,6 +15,34 @@ function setup() {
 }
 const roundTrip = state => parseFile(JSON.stringify(backup(state)))
 const progress = (state, skill) => skillSummary(state).find(s => s.skill === skill)
+
+test('Thai lesson and exam labels follow the saved language without changing answers or teacher titles', () => {
+  const { p, reload } = setup()
+  const { sets, bank } = examLibrary(p.state.catalog)
+  const exam = sets.find(s => s.id === 'mock-A1')
+  assert.equal(p.title(exam), exam.title)
+  assert.ok(p.begin(exam, bank))
+  const active = p.state.session.active
+  const first = active.items[0]
+  active.answers[first.id] = first.key[0]
+  p.save('session')
+  p.state.lang = 'th'
+  p.save('lang')
+  for (const l of course) {
+    assert.match(p.t(...l.title), /[ก-๙]/, l.id)
+    for (const ex of l.examples) assert.match(p.t(...ex.note), /[ก-๙]/, l.id)
+  }
+  for (const set of sets) assert.match(p.title(set), /[ก-๙]/, set.id)
+  assert.equal(p.title({ ...exam, en: 'Edited title' }), 'Edited title')
+  const next = reload()
+  assert.equal(next.state.lang, 'th')
+  assert.deepEqual(next.state.session.active, active)
+  next.finish()
+  const result = next.state.session.results[0]
+  assert.equal(next.title(result), 'A1 แบบทดสอบไวยากรณ์')
+  next.state.lang = 'en'
+  assert.equal(next.title(result), exam.en)
+})
 
 test('all 45 teacher tests export, import as independent copies and survive a backup', () => {
   const { p } = setup()

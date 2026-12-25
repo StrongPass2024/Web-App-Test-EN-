@@ -4,10 +4,10 @@ import { ArrowRight, Check, RotateCcw } from 'lucide-react-native'
 import { Achievement, Reveal } from './Motion'
 import DeckFilters, { filterDeck } from './DeckFilters'
 import { course } from './curriculum'
-import { grammar } from './grammar'
 import { shuffle } from './practice'
 import { Bar, Btn, Card, Heading, Input, Muted, Row, Txt, useStudy } from './ui'
 
+const grammar = course.filter(l => l.track === 'grammar')
 const alternatives = {
   'Is she ready?':['Is she ready now?'],
   "She doesn't like tea.":['She does not like tea.'],

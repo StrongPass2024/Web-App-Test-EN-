@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { readings } from '../src/reading.js'
+import { course } from '../src/curriculum.js'
 import { translations, passageParts } from '../src/glossary.js'
 import { markWord, selectWords } from '../src/wordPractice.js'
 import { calendarMonth, studyDay } from '../src/progress.js'
@@ -23,7 +23,7 @@ test('month is aligned to Monday including leap years', () => {
   assert.equal(days[3], studyDay(new Date(2024,1,1)))
 })
 test('reading text is unchanged and both target notes are available without downloads', () => {
-  for (const lesson of readings) {
+  for (const lesson of course.filter(l => l.passage)) {
     const parts = passageParts(lesson, [])
     assert.equal(parts.map(x => x.text).join(''), lesson.passage)
     assert.equal(new Set(parts.filter(x => x.gloss).map(x => x.gloss)).size, 2, lesson.id)

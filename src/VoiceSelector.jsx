@@ -19,6 +19,7 @@ export function useEnglishVoice() {
     voices: english,
     voice: english.find(v => v.voiceURI === state.voice),
     lao: voices.find(v => /^lo\b/i.test(v.lang)),
+    thai: voices.find(v => /^th\b/i.test(v.lang)),
   }
 }
 

@@ -2,6 +2,7 @@ import { studyDay, previousDays } from './progress.js'
 import seed from '../questions.js'
 import { checks } from './storageBackup.js'
 import { thai } from './thai.js'
+import { thaiSetTitle } from './mockExams.js'
 export { levels, skills } from './standards.js'
 
 const copy = value => JSON.parse(JSON.stringify(value))
@@ -169,10 +170,10 @@ export function createPractice(storage, makeId = () => crypto.randomUUID()) {
     const original = seed.sets.find(item => item.id === (set.setId || set.id))
     return original && original.legacyTitle === set.title ? original.title : set.title
   }
-  const title = set => state.lang !== 'lo' && set.en ? set.en : laoTitle(set)
-  function explanation(q) {
-    if (state.lang === 'th' && q.th) return q.th
-    if (state.lang !== 'lo') return q.explanation || q.explanationLo
+  const title = set => state.lang === 'th' ? thaiSetTitle(set) : state.lang === 'en' && set.en ? set.en : laoTitle(set)
+  function explanation(q, lang = state.lang) {
+    if (lang === 'th' && q.th) return q.th
+    if (lang !== 'lo') return q.explanation || q.explanationLo
     const original = seed.questions.find(item => item.id === q.id)
     return q.explanationLo || (original?.explanation === q.explanation ? original?.explanationLo : '') || q.explanation
   }

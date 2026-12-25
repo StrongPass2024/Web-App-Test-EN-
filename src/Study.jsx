@@ -341,9 +341,14 @@ export function Lesson({ id }) {
     }
   }, [id])
   const [evidence,pick]=useState('')
-  const lang = state.preferences.explain || state.lang
+  const override = ['lo', 'en', 'th'].includes(state.preferences.explain) ? state.preferences.explain : null
+  const lang = override || state.lang
   const explain = (lo,en,th) => lang==='lo'?lo:lang==='th' && th ? th : en
-  const setLanguage = code => {state.preferences.explain=code; save('preferences')}
+  const setExplanation = code => {
+    if (code) state.preferences.explain = code
+    else delete state.preferences.explain
+    save('preferences')
+  }
   if (!l) return <LinkRow title={t('ເບິ່ງບົດຮຽນ', 'Browse lessons')} onPress={() => go('courses')} />
   const entry = state.learning[id] || {},
     stage = entry.stage || 'read',
@@ -368,9 +373,12 @@ export function Lesson({ id }) {
         <Btn icon={Headphones} onPress={() => go('listen/' + id)}>{t('ຟັງເລື່ອງນີ້', 'Listen to this text')}</Btn>
       </Row>}
       <Row>
-        <Btn selected={lang === 'lo'} onPress={() => setLanguage('lo')}>ຄຳອະທິບາຍລາວ</Btn>
-        <Btn selected={lang === 'en'} onPress={() => setLanguage('en')}>English notes</Btn>
-        <Btn selected={lang==='th'} onPress={()=>setLanguage('th')}>คำอธิบายไทย</Btn>
+        <Btn selected={!override} onPress={() => setExplanation(null)}>
+          {t('ຕາມພາສາເມນູ', 'Match menu language', 'ตามภาษาเมนู')}
+        </Btn>
+        <Btn selected={override === 'lo'} onPress={() => setExplanation('lo')}>ຄຳອະທິບາຍລາວ</Btn>
+        <Btn selected={override === 'en'} onPress={() => setExplanation('en')}>English notes</Btn>
+        <Btn selected={override === 'th'} onPress={() => setExplanation('th')}>คำอธิบายไทย</Btn>
       </Row>
       {id==='borrowing-things' && <Dialogue/>}
       {stage === 'read' ? (
@@ -386,7 +394,7 @@ export function Lesson({ id }) {
                 </Txt>
               </View>
             )}
-            {l.passage ? <Passage lesson={l} /> : <Txt>{explain(l.intro[0], l.intro[1], l.th || l.intro[2] || lessonThai[id])}</Txt>}
+            {l.passage ? <Passage lesson={l} /> : <Txt>{explain(...l.intro)}</Txt>}
             {l.passage && <Muted>{t('ອ່ານເລື່ອງ ສັງເກດຄຳສັບໃນຕົວຢ່າງ ແລ້ວຕອບຄຳຖາມ ແລະ ຝຶກຂຽນດ້ວຍຄຳຂອງເຈົ້າເອງ.', 'Notice the words in the examples, answer the questions and write a response in your own words.')}</Muted>}
           </Card>
           <Card>
@@ -399,7 +407,7 @@ export function Lesson({ id }) {
             {l.examples.map((ex, i) => Math.floor(i*parts/l.examples.length)===section && (
               <View key={ex.text} className="gap-1 py-2">
                 <Txt bold>{ex.text}</Txt>
-                <Muted>{explain(ex.note[0],ex.note[1],ex.note[2] || l.checks[i]?.th || lessonThai[id])}</Muted>
+                <Muted>{explain(...ex.note)}</Muted>
               </View>
             ))}
             {l.contrast && (
@@ -457,7 +465,7 @@ export function Lesson({ id }) {
               {opt}
             </Btn>
           ))}
-          {choice!==null && choice!==q.answer && l.track==='grammar' && <FollowUp key={idx} lessonId={id} exclude={[id+'-'+idx]}/>}
+          {choice!==null && choice!==q.answer && l.track==='grammar' && <FollowUp key={idx} lessonId={id} lang={lang} exclude={[id+'-'+idx]}/>}
           {choice !== null && (
             <Reveal kind="pop" replay={choice}>
               <View accessibilityLiveRegion="polite" className="gap-2">

@@ -11,7 +11,7 @@ export default function SaveInfo() {
   const saved=t('ບັນທຶກແລ້ວ','Saved','บันทึกแล้ว')
   const pending=t('ກຳລັງບັນທຶກ','Saving…','กำลังบันทึก')
   const error=t('ບັນທຶກບໍ່ໄດ້','Save failed','บันทึกไม่สำเร็จ')
-  const time=at=>at?' · '+new Date(at).toLocaleTimeString():''
+  const time=at=>at?' · '+new Date(at).toLocaleTimeString(state.lang):''
   function choose(key,mine) {
     download(backup(state))
     if (mine) download(backup({...state,[key]:conflicts.get(key).latest}))

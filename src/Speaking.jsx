@@ -86,7 +86,7 @@ export function Voice({ phraseId, ex, entry, answer, onAnswer }) {
     [clip, setClip] = useState(''),
     [words, setWords] = useState(false),
     [nativeVoices, setNativeVoices] = useState([])
-  const { voices, voice, lao: webLao } = useEnglishVoice()
+  const { voices, voice, lao: webLao, thai: webThai } = useEnglishVoice()
   const [warning,warn]=useState('')
   useEffect(()=>{
     warn('')
@@ -125,8 +125,7 @@ export function Voice({ phraseId, ex, entry, answer, onAnswer }) {
       (!!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined')
   const selectedVoice = voice || nativeVoices.find(v => v.identifier === state.voice && /^en\b/i.test(v.language))
   const hasModelAudio = Platform.OS === 'web' && !!entry && !selectedVoice
-  const lao = webLao || nativeVoices.find((v) => /^lo\b/i.test(v.language)),
-    busy = ['waiting', 'recording', 'saving', 'recognizing'].includes(phase)
+  const busy = ['waiting', 'recording', 'saving', 'recognizing'].includes(phase)
   const revoke = () => {
     if (Platform.OS === 'web' && url.current?.startsWith('blob:')) URL.revokeObjectURL(url.current)
     url.current = null
@@ -301,7 +300,9 @@ export function Voice({ phraseId, ex, entry, answer, onAnswer }) {
       },
     })
   }
-  const local = state.lang === 'lo' && lao
+  const local = state.lang === 'lo' ? webLao || nativeVoices.find(v => /^lo\b/i.test(v.language))
+    : state.lang === 'th' && ex.note?.[2] ? webThai || nativeVoices.find(v => /^th\b/i.test(v.language))
+    : undefined
   return (
     <Container>
       <Row>
@@ -358,10 +359,10 @@ export function Voice({ phraseId, ex, entry, answer, onAnswer }) {
         <Muted>{t('ຄຳອະທິບາຍ: ສຽງຈາກອຸປະກອນ', 'Explanation: device voice')}</Muted>
         <Btn
           disabled={busy || !canSpeak}
-          onPress={() => speak(ex.note[local ? 0 : 1], 0.88, local)}
+          onPress={() => speak(local ? t(...ex.note) : ex.note[1], 0.88, local)}
         >
           {t('ຟັງຄຳອະທິບາຍ', 'Hear explanation')}
-          {state.lang === 'lo' && !local ? ' (EN)' : ''}
+          {state.lang !== 'en' && !local ? ' (EN)' : ''}
         </Btn>
       </View>}
       {exam && <Muted>{t('ເວົ້າໃຫ້ກົງຢ່າງໜ້ອຍ 80% ຕາມລຳດັບ ຫຼື ອັດສຽງແລ້ວປະເມີນຕົນເອງ.', 'Match at least 80% of the words in order, or record and rate yourself.')}</Muted>}
