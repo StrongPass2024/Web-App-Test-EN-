@@ -70,7 +70,7 @@ export default function SentenceBuilder() {
             {index + 1} / {deck.length} · {round.lesson.level}
           </Muted>
           <Bar value={index} total={deck.length} />
-          <Txt bold size={20}>
+          <Txt bold size="section">
             {t(...round.lesson.title)}
           </Txt>
           <Btn selected={fix} onPress={()=>{toggle(!fix);choose([])}}>{t('ແກ້ປະໂຫຍກ','Correct the sentence','แก้ประโยคผิด')}</Btn>
@@ -78,9 +78,9 @@ export default function SentenceBuilder() {
             <Input label={t('ຂຽນໃໝ່','Rewrite','เขียนใหม่')} value={answer} editable={!completed} onChangeText={write}/></>:<>
           <View
             className="rounded-xl p-3 gap-2"
-            style={{ backgroundColor: p.tint, minHeight: 82 }}
+            style={{ backgroundColor: p.tint, minHeight: 72 }}
           >
-            <Muted size={12}>{t('ປະໂຫຍກຂອງເຈົ້າ', 'Your sentence')}</Muted>
+            <Muted size="caption">{t('ປະໂຫຍກຂອງເຈົ້າ', 'Your sentence')}</Muted>
             <Row>
               {chosen.map((id) => (
                 <Reveal key={id} kind="pop">
@@ -155,9 +155,9 @@ export default function SentenceBuilder() {
       ) : (
         <Card>
           <Achievement>
-            <Check size={32} color={p.brand} />
+            <Check size={24} color={p.brand} />
           </Achievement>
-          <Txt bold size={24}>
+          <Txt bold size="section">
             {t('ຮຽງປະໂຫຍກຄົບແລ້ວ', 'All sentences complete!')}
           </Txt>
           <Btn

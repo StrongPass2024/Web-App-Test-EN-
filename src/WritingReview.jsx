@@ -32,7 +32,7 @@ export default function WritingReview({ lessonId, reviewId = lessonId, value, sa
     <Btn selected={open} onPress={() => setOpen(!open)}>
       {open ? t('ເຊື່ອງຄຳຕອບຕົວຢ່າງ', 'Hide sample answer') : t('ຄຳຕອບຕົວຢ່າງ', 'Sample answer')}
     </Btn>
-    {open && <View style={{ backgroundColor: p.tint, borderRadius: 14, padding: 14 }}>
+    {open && <View style={{ backgroundColor: p.tint, borderRadius: 12, padding: 12 }}>
       <Txt>{sample || sampleAnswer(lessonId)}</Txt>
     </View>}
     <Txt bold>{t('ລາຍການກວດວຽກຂຽນດ້ວຍຕົນເອງ', 'Self-check rubric')} · {checks.length}/{criteria.length}</Txt>
@@ -45,9 +45,9 @@ export default function WritingReview({ lessonId, reviewId = lessonId, value, sa
           state.rubrics[reviewId] = checked ? checks.filter(v => v !== i) : [...checks, i]
           activity()
           save('rubrics')
-        }} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', minHeight: 42 }}>
+        }} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', minHeight: 40 }}>
         <Icon size={20} color={checked ? p.brand : p.dim} />
-        <Txt size={15} style={{ flex: 1 }}>{t(...criterion)}</Txt>
+        <Txt style={{ flex: 1 }}>{t(...criterion)}</Txt>
       </Pressable>
     })}
   </View>

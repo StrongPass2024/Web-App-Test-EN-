@@ -35,6 +35,16 @@ async function run(channel) {
   page.on('response', r => { if (r.status() >= 400) errors.push(r.url()) })
   const button = name => page.getByRole('button', { name, exact: typeof name === 'string' }).first()
   const click = name => button(name).click()
+  const headingSize = () => page.getByRole('heading').first().evaluate(el => getComputedStyle(el).fontSize)
+  async function checkLessonScale(titleSize, controlHeight) {
+    assert.equal(await headingSize(), titleSize)
+    const input = page.getByLabel('ค้นหาบทเรียน')
+    assert.deepEqual(await input.evaluate(el => {
+      const style = getComputedStyle(el)
+      return [style.fontSize, style.borderRadius, el.getBoundingClientRect().height]
+    }), ['14px', '8px', controlHeight])
+    assert.equal((await button('C2').boundingBox()).height, controlHeight)
+  }
   const stored = key => page.evaluate(k => JSON.parse(localStorage.getItem('folio-english-1:' + k)), key)
   const languageButtons = { lo:'ປ່ຽນເປັນພາສາລາວ', en:'Switch to English', th:'เปลี่ยนเป็นภาษาไทย' }
   async function checkLanguage(code) {
@@ -74,6 +84,7 @@ async function run(channel) {
     const firstLesson = await button(/คำกริยา be/).boundingBox()
     const secondLesson = await button(/ปัจจุบันกาลแบบธรรมดา/).boundingBox()
     assert.ok(secondLesson.x > firstLesson.x && Math.abs(firstLesson.y - secondLesson.y) < 2)
+    await checkLessonScale('24px', 38)
     await page.setViewportSize({width:375,height:812})
     await button('เปิดเมนู').waitFor()
     const mobileFirst = await button(/คำกริยา be/).boundingBox()
@@ -81,7 +92,11 @@ async function run(channel) {
     assert.ok(mobileSecond.y > mobileFirst.y && mobileSecond.x === mobileFirst.x)
     const startLevel = await button('A1').boundingBox()
     const endLevel = await button('C2').boundingBox()
-    assert.ok(startLevel.y === endLevel.y && endLevel.height >= 44 && endLevel.x + endLevel.width <= 375)
+    await checkLessonScale('21px', 40)
+    assert.ok(startLevel.y === endLevel.y && endLevel.x + endLevel.width <= 375)
+    await click('C2')
+    assert.equal(await button('C2').getAttribute('aria-pressed'), 'true')
+    await click('ทุกระดับ')
     await page.setViewportSize({width:1280,height:720})
     await button('คลังบทเรียน').waitFor()
     await page.getByLabel('ค้นหาบทเรียน').fill('คำกริยา be')
@@ -231,7 +246,9 @@ async function run(channel) {
     await click('Progress')
     await click('Text size · 200%')
     assert.equal((await stored('preferences')).largeText,true)
+    assert.equal(await headingSize(), '42px')
     await click('Text size · 100%')
+    assert.equal(await headingSize(), '21px')
     await click('Goal 15')
     await click('Previous month')
     await click('Next month')

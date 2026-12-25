@@ -42,7 +42,7 @@ const spaces = [
   ['mistakes', NotebookPen, 'Mistake notebook', 'ປຶ້ມຂໍ້ທີ່ພາດ', '#d5efe5', '#306451'],
 ]
 export function Dashboard() {
-  const { state, t, go, p, completed, save } = useStudy(),
+  const { state, t, go, p, ui, completed, save } = useStudy(),
     large = useWindowDimensions().width >= 730 && !state.preferences.largeText
   const schedule = plan(state)
   const next = schedule.week[0].lesson
@@ -60,7 +60,7 @@ export function Dashboard() {
           {t('ບັນທຶກຂອງຂ້ອຍ', 'My notes')}
         </Btn>}
       />
-      {!state.preferences.purpose && <Card style={large && {flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',paddingVertical:11}}>
+      {!state.preferences.purpose && <Card style={large && {flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between'}}>
         <Txt bold>{t('ເປົ້າໝາຍຂອງເຈົ້າ','What are you learning for?','อยากเรียนไปใช้เรื่องอะไร')}</Txt>
         <Row>{[t('ຊີວິດປະຈຳວັນ','Everyday English','ชีวิตประจำวัน'),t('ກຽມສອບ','Exam preparation','เตรียมสอบ'),t('ຮຽນຕາມຫ້ອງ','Classwork','เรียนตามห้อง'),t('ຂ້າມ','Skip')].map((label,i)=>
           <Btn key={i} style={!large && {flexBasis:state.preferences.largeText?'100%':'46%',flexGrow:1}}
@@ -69,8 +69,7 @@ export function Dashboard() {
       <View
         className="overflow-hidden"
         style={{
-          backgroundColor: '#4940ae', borderRadius: 18,
-          padding: large ? 22 : 16,
+          backgroundColor: '#4940ae', ...ui.card,
           flexDirection: 'row', alignItems: 'center',
         }}
       >
@@ -83,39 +82,39 @@ export function Dashboard() {
               style={{ backgroundColor: '#645ac2' }}
             >
               <BookmarkCheck size={14} color="#fff0b0" />
-              <Txt bold size={12} color="#fff6cb">
+              <Txt bold size="caption" color="#fff6cb">
                 {t('ບົດຮຽນຂອງເຈົ້າ', 'Your next lesson')}
               </Txt>
             </View>
-            <Txt size={13} color="#ede8ff">
+            <Txt size="label" color="#ede8ff">
               {next.level} · {schedule.week[0].lessonMinutes} {t('ນາທີ', 'min')}
             </Txt>
           </Row>
           <Txt
-            size={large ? 34 : 25}
+            size="section"
             color="#fff"
             bold
-            style={{ lineHeight: large ? 46 : 35, letterSpacing: -0.4 }}
+            style={{ letterSpacing: -0.2 }}
           >
             {t(...next.title)}
           </Txt>
-          <Txt size={14} numberOfLines={3} color="#eeeaff" style={{ maxWidth: 570 }}>
+          <Txt numberOfLines={3} color="#eeeaff" style={{ maxWidth: 570 }}>
             {next.form || t(...next.intro)}
           </Txt>
           <Pressable
             accessibilityRole="button"
             onPress={() => go('lesson/' + next.id)}
-            className="flex-row items-center gap-2 self-start rounded-xl px-4 py-2 mt-1 bg-lemon"
-            style={({pressed,hovered})=>({minHeight:large?39:44,maxWidth:'100%',opacity:pressed?0.8:1,backgroundColor:hovered?'#ffecaf':'#ffe390'})}
+            className="flex-row items-center gap-2 self-start px-3 py-1.5 mt-1 bg-lemon"
+            style={({pressed,hovered})=>({minHeight:ui.controlHeight,borderRadius:ui.controlRadius,maxWidth:'100%',opacity:pressed?0.8:1,backgroundColor:hovered?'#ffecaf':'#ffe390'})}
           >
-            <Txt color="#322844" bold size={14} style={{flexShrink:1}}>
+            <Txt color="#322844" bold style={{flexShrink:1}}>
               {schedule.week[0].rest?t('ຮຽນໃນວັນພັກ','Study on rest day','เรียนในวันพัก'):t('ເລີ່ມມື້ນີ້','Start today','เริ่มวันนี้')}
             </Txt>
             <ArrowRight size={17} color="#322844" />
           </Pressable>
         </View>
-        {!state.preferences.largeText && <Reveal kind="book" delay={90} style={{ width: large ? '36%' : '33%' }}>
-          <BookArt height={large ? 162 : 96} />
+        {!state.preferences.largeText && <Reveal kind="book" delay={90} style={{ width: large ? '32%' : '29%' }}>
+          <BookArt height={large ? 138 : 84} />
         </Reveal>}
       </View>
       {schedule.returning && !schedule.week[0].rest && <Muted>{t('ກັບມາຝຶກ 5 ນາທີ','Welcome back · five-minute practice','กลับมาเริ่มเบา ๆ ด้วยการฝึก 5 นาที')}</Muted>}
@@ -143,7 +142,7 @@ export function Dashboard() {
           onPress={() => go('exam')}
         />
       )}
-      <View style={{ flexDirection: large ? 'row' : 'column', gap: 12 }}>
+      <View style={{ flexDirection: large ? 'row' : 'column', gap: ui.page.gap }}>
         {[
           ['words', BookA, t('ຄັງຄຳສັບ', 'Word bank'), (wordCount+supplementalCount) + ' ' + t('ຄຳ', 'words') + ' · ' + stats.due + ' ' + t('ຄຳຕ້ອງທວນ', 'due')],
           ['path/reading', NotebookPen, t('ອ່ານແລະຂຽນ', 'Read & write'), readings.length + ' ' + t('ເລື່ອງ', 'texts') + ' · A1–C2'],
@@ -154,33 +153,34 @@ export function Dashboard() {
           </View>
         ))}
       </View>
-      <Txt bold size={19}>
+      <Txt bold size="section">
         {t('ເຄື່ອງມືກຽມສອບ', 'Exam prep toolkit')}
       </Txt>
-      <View style={{ flexDirection: large ? 'row' : 'column', gap: 12 }}>
+      <View style={{ flexDirection: large ? 'row' : 'column', gap: ui.page.gap }}>
         {spaces.map(([to, Icon, en, lo, bg, ink], i) => (
           <Reveal key={to} delay={80 + i * 65} style={{ flex: large ? 1 : undefined }}>
             <Pressable
               accessibilityRole="button"
               onPress={() => go(to)}
-              className="rounded-2xl p-4 gap-2"
+              className="gap-2"
               style={({ pressed }) => ({
                 flex: large ? 1 : undefined,
+                ...ui.card,
                 backgroundColor: bg,
                 opacity: pressed ? 0.8 : 1,
               })}
             >
               <View className="flex-row justify-between items-center">
-                <View className="rounded-xl p-2" style={{ backgroundColor: '#ffffffa0' }}>
+                <View className="rounded-lg p-2" style={{ backgroundColor: '#ffffffa0' }}>
                   <Icon color={ink} size={19} />
                 </View>
                 <ChevronRight color={ink} size={18} />
               </View>
               <View>
-                <Txt bold color={ink} size={17}>
+                <Txt bold color={ink} size="subtitle">
                   {t(lo, en)}
                 </Txt>
-                <Txt color={ink} size={13}>
+                <Txt color={ink} size="label">
                   {
                     [
                       course.filter(l => l.track === 'grammar').length + t(' ບົດ · A1 ຫາ C2', ' lessons · A1 to C2'),
@@ -194,19 +194,19 @@ export function Dashboard() {
           </Reveal>
         ))}
       </View>
-      <View style={{ flexDirection: large ? 'row' : 'column', gap: 12 }}>
+      <View style={{ flexDirection: large ? 'row' : 'column', gap: ui.page.gap }}>
         <Card style={{ flex: 1 }}>
-          <Txt bold size={19}>
+          <Txt bold size="section">
             {t('ຄວາມຄືບໜ້າ', 'Course progress')}
           </Txt>
-          <Txt size={27} bold color={p.brand}>
+          <Txt size="section" bold color={p.brand}>
             {completed} / {course.length}
           </Txt>
           <Bar value={completed} total={course.length} />
           <Muted>{t('ບົດຮຽນທີ່ຮຽນຈົບ', 'Lessons completed')}</Muted>
         </Card>
         <Card style={{ flex: 1 }}>
-          <Txt bold size={19}>
+          <Txt bold size="section">
             {t('ຝຶກຈື່ ແລະ ຝຶກສຽງ', 'Recall and pronunciation')}
           </Txt>
           <Row>
@@ -308,7 +308,7 @@ function Writing({ lesson }) {
   const value = state.drafts[lesson.id] || ''
   const count = value.match(/[A-Za-z]+(?:['’-][A-Za-z]+)*/g)?.length || 0
   return <Card>
-    <Txt bold size={20}>{t('ຝຶກຂຽນ', 'Your writing')}</Txt>
+    <Txt bold size="section">{t('ຝຶກຂຽນ', 'Your writing')}</Txt>
     <Txt>{lesson.write}</Txt>
     <Input multiline label={t('ຂຽນເປັນພາສາອັງກິດ', 'Write in English')} value={value}
       onChangeText={text => {
@@ -377,12 +377,12 @@ export function Lesson({ id }) {
       {stage === 'read' ? (
         <>
           <Card>
-            <Txt bold size={20}>
+            <Txt bold size="section">
               {l.passage ? t('ບົດອ່ານ', 'Reading passage') : t('ຫຼັກການໃຊ້', 'How it works')}
             </Txt>
             {l.form && (
               <View className="rounded-xl p-3" style={{ backgroundColor: p.tint }}>
-                <Txt color={p.brand} bold size={17}>
+                <Txt color={p.brand} bold size="subtitle">
                   {l.form}
                 </Txt>
               </View>
@@ -391,7 +391,7 @@ export function Lesson({ id }) {
             {l.passage && <Muted>{t('ອ່ານເລື່ອງ ສັງເກດຄຳສັບໃນຕົວຢ່າງ ແລ້ວຕອບຄຳຖາມ ແລະ ຝຶກຂຽນດ້ວຍຄຳຂອງເຈົ້າເອງ.', 'Notice the words in the examples, answer the questions and write a response in your own words.')}</Muted>}
           </Card>
           <Card>
-            <Txt bold size={20}>
+            <Txt bold size="section">
               {t('ຄຳອະທິບາຍ ແລະ ຕົວຢ່າງ', 'Explanations and examples')}
             </Txt>
             {parts>1 && <Row>{Array.from({length:parts},(_,i)=><Btn key={i} selected={section===i} onPress={()=>jump(i)}>
@@ -405,10 +405,10 @@ export function Lesson({ id }) {
             ))}
             {l.contrast && (
               <View className="rounded-xl p-3 gap-1" style={{ backgroundColor: p.tint }}>
-                <Txt size={13} bold color={p.brand}>
+                <Txt size="label" bold color={p.brand}>
                   {t('ແກ້ຈຸດທີ່ມັກຜິດ', 'Common exam trap')}
                 </Txt>
-                <Txt size={15} style={{ textDecorationLine: 'line-through' }}>
+                <Txt style={{ textDecorationLine: 'line-through' }}>
                   {l.contrast[0]}
                 </Txt>
                 <Txt bold>✓ {l.contrast[1]}</Txt>
@@ -440,7 +440,7 @@ export function Lesson({ id }) {
             {!!evidence && choice!==null && <Txt>{evidence===l.evidence?'✓':'×'} · {l.evidence}</Txt>}
           </>}
           <Reveal kind="slide" replay={idx}>
-            <Txt size={22} bold>
+            <Txt size="section" bold>
               {q.prompt}
             </Txt>
           </Reveal>
@@ -485,9 +485,9 @@ export function Lesson({ id }) {
         <Reveal>
           <Card>
             <Achievement>
-              <FileCheck2 color={p.brand} size={36} />
+              <FileCheck2 color={p.brand} size={26} />
             </Achievement>
-            <Txt size={23} bold>
+            <Txt size="section" bold>
               {t('ຈົບບົດຮຽນແລ້ວ', 'Lesson complete!')}
             </Txt>
             <Row>
@@ -550,7 +550,7 @@ export function Flashcards({ id }) {
               frontFace={
                 <>
                   <Layers color={p.brand} />
-                  <Txt bold size={22} style={{ textAlign: 'center' }}>
+                  <Txt bold size="section" style={{ textAlign: 'center' }}>
                     {card.ex.text}
                   </Txt>
                   <Muted>{t('ແຕະເພື່ອພິກບັດ', 'Tap to flip')}</Muted>
@@ -559,7 +559,7 @@ export function Flashcards({ id }) {
               backFace={
                 <>
                   <BookOpen color={p.brand} />
-                  <Txt bold size={22} style={{ textAlign: 'center' }}>
+                  <Txt bold size="section" style={{ textAlign: 'center' }}>
                     {t(...card.ex.note)}
                   </Txt>
                   <Muted>{t('ແຕະເພື່ອພິກບັດ', 'Tap to flip')}</Muted>

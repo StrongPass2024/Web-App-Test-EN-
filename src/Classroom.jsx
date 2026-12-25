@@ -54,7 +54,7 @@ function Room({room, data, send, busy}) {
   const deadline = new Date(due.replace(' ','T'))
   const openAt=new Date(reveal.replace(' ','T'))
   return <Card>
-    <Txt bold size={20}>{room.title} · {room.code}</Txt>
+    <Txt bold size="section">{room.title} · {room.code}</Txt>
     <Btn disabled={busy} onPress={()=>send(cloud.client.rpc('folio_rotate',{room:room.id}))}>{t('ປ່ຽນລະຫັດ','Rotate class code','เปลี่ยนรหัสห้อง')}</Btn>
     {enrolled.filter(m=>!m.approved).map(m=><Btn key={m.student_id} disabled={busy} onPress={()=>
       send(cloud.client.from('folio_members').update({approved:true}).eq('room_id',room.id).eq('student_id',m.student_id))}>
@@ -127,7 +127,7 @@ export default function Classroom() {
   if (!cloud?.user) return null
   return <>
     <Card>
-      <Txt bold size={20}>{t('ຫ້ອງຮຽນ','Classrooms','ห้องเรียน')}</Txt>
+      <Txt bold size="section">{t('ຫ້ອງຮຽນ','Classrooms','ห้องเรียน')}</Txt>
       {['teacher','admin'].includes(cloud.profile?.role) && <>
         <Input label={t('ຊື່ຫ້ອງ','Room name','ชื่อห้อง')} value={name} onChangeText={setName} maxLength={120} />
         <Btn disabled={busy || !name.trim()} onPress={async()=>{if(await send(client.from('folio_rooms').insert({title:name})))setName('')}}>{t('ສ້າງຫ້ອງ','Create classroom','สร้างห้องเรียน')}</Btn>

@@ -28,24 +28,46 @@ export const night = {
 export const font = (bold = false) => Platform.OS === 'web'
   ? '"Noto Sans Lao", "Noto Sans Thai", "Lao UI", "Phetsarath OT", sans-serif'
   : bold ? 'FolioBold' : 'Folio'
-export function Txt({ children, size = 15, bold = false, color, style, ...rest }) {
-  const { p,state } = useStudy()
-  const scale=state.preferences.largeText?2:1
+// Shared by the app shell, standard components and custom editors.
+export function getMetrics(wide, largeText) {
+  const scale = largeText ? 2 : 1
+  const type = {
+    title: wide ? 24 : 21,
+    section: wide ? 18 : 16,
+    subtitle: wide ? 16 : 15,
+    body: 14,
+    label: 13,
+    caption: 12,
+  }
+  const iconSize = wide ? 34 : 36
+  const controlRadius = 8
+  return {
+    scale, type,
+    page: { maxWidth: 1080, padding: wide ? 18 : 12, gap: wide ? 12 : 10 },
+    card: { borderRadius: 12, padding: wide ? 14 : 12 },
+    controlHeight: wide ? 38 : 40,
+    controlRadius,
+    iconButton: { width: iconSize, height: iconSize, borderRadius: controlRadius },
+    fieldText: { fontFamily: font(), fontSize: type.body * scale, lineHeight: type.body * scale * 1.5 },
+  }
+}
+export function Txt({ children, size = 'body', bold = false, color, style, ...rest }) {
+  const { p, ui } = useStudy()
+  const fontSize = (typeof size === 'number' ? size : ui.type[size]) * ui.scale
   return (
     <Text
       {...rest}
       style={[
         {
-          fontSize: size*scale,
+          fontSize,
           maxWidth: '100%',
           ...(Platform.OS==='web' && {overflowWrap:'anywhere'}),
-          lineHeight: Math.ceil(size * scale * 1.52),
+          lineHeight: Math.ceil(fontSize * (size === 'title' ? 1.25 : 1.5)),
           fontFamily: font(bold),
           color: color || p.ink,
           fontWeight: bold ? '700' : '400',
         },
         style,
-        scale===2 && {lineHeight:Math.ceil(size * scale * 1.52)},
       ]}
     >
       {children}
@@ -53,11 +75,10 @@ export function Txt({ children, size = 15, bold = false, color, style, ...rest }
   )
 }
 export function Heading({ title, sub, action }) {
-  const { wide } = useStudy()
   return (
     <View style={{ gap: 2, marginBottom: 2 }}>
       <View style={{flexDirection:'row', flexWrap:'wrap', alignItems:'center', justifyContent:'space-between', gap:6}}>
-        <Txt accessibilityRole="header" size={wide ? 25 : 22} bold>
+        <Txt accessibilityRole="header" size="title" bold>
           {title}
         </Txt>
         {action}
@@ -69,18 +90,17 @@ export function Heading({ title, sub, action }) {
 export function Muted({ children, ...rest }) {
   const { p } = useStudy()
   return (
-    <Txt color={p.dim} size={13} {...rest}>
+    <Txt color={p.dim} size="label" {...rest}>
       {children}
     </Txt>
   )
 }
 export function Card({ children, style, className = '' }) {
-  const { p, wide } = useStudy()
+  const { p, ui } = useStudy()
   return (
     <View
       className={className}
-      style={[{ borderWidth: 1, borderColor: p.line, backgroundColor: p.card,
-        borderRadius: 16, padding: wide ? 16 : 13, gap: 10 }, style]}
+      style={[ui.card, { borderWidth: 1, borderColor: p.line, backgroundColor: p.card, gap: 10 }, style]}
     >
       {children}
     </View>
@@ -96,7 +116,7 @@ export function Btn({
   style,
   label,
 }) {
-  const { p, wide } = useStudy()
+  const { p, ui } = useStudy()
   const ink = primary ? '#fff' : selected ? p.brand : p.ink
   return (
     <Pressable
@@ -110,11 +130,11 @@ export function Btn({
       style={({ pressed, hovered }) => [
         {
           maxWidth:'100%',
-          minHeight: wide ? 37 : 44,
-          minWidth: wide ? 37 : 44,
-          paddingHorizontal: wide ? 12 : 10,
+          minHeight: ui.controlHeight,
+          minWidth: ui.controlHeight,
+          paddingHorizontal: 10,
           paddingVertical: 6,
-          borderRadius: 10,
+          borderRadius: ui.controlRadius,
           borderWidth: 1,
           borderColor: primary ? '#5147c7' : selected || hovered ? p.brand : p.line,
           backgroundColor: primary ? (hovered ? '#4439b4' : '#5147c7') : selected ? p.tint : p.card,
@@ -124,7 +144,7 @@ export function Btn({
       ]}
     >
       {Icon && <Icon size={16} color={ink} />}
-      <Txt size={13} color={ink} bold style={{ flexShrink: 1, textAlign:'center' }}>
+      <Txt size="label" color={ink} bold style={{ flexShrink: 1, textAlign:'center' }}>
         {children}
       </Txt>
     </Pressable>
@@ -147,10 +167,10 @@ export function LevelFilter({ value, onChange, options = levels }) {
   </View>
 }
 export function Input({ label, ...props }) {
-  const { p,state,wide } = useStudy()
+  const { p, ui } = useStudy()
   return (
     <View className="gap-1">
-      <Txt bold size={13}>
+      <Txt bold size="label">
         {label}
       </Txt>
       <TextInput
@@ -162,12 +182,11 @@ export function Input({ label, ...props }) {
           backgroundColor: p.input,
           borderWidth: 1,
           borderColor: p.line,
-          borderRadius: 10,
-          fontFamily: font(),
-          fontSize: state.preferences.largeText?32:16,
-          paddingHorizontal: 11,
-          paddingVertical: 8,
-          minHeight: props.multiline ? 116 : wide ? 40 : 44,
+          borderRadius: ui.controlRadius,
+          ...ui.fieldText,
+          paddingHorizontal: 10,
+          paddingVertical: 6,
+          minHeight: props.multiline ? 100 : ui.controlHeight,
           textAlignVertical: props.multiline ? 'top' : 'center',
         }}
       />
@@ -177,35 +196,35 @@ export function Input({ label, ...props }) {
 export function LinkGrid({ children }) {
   const { wide, state } = useStudy()
   const columns = wide && !state.preferences.largeText
-  return <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:9}}>
+  return <View style={{flexDirection:'row',flexWrap:'wrap',gap:10}}>
     {React.Children.map(children, child => child && (
-      <View style={{width:columns?'49.5%':'100%'}}>{child}</View>
+      <View style={{flexBasis:columns?'48%':'100%',flexGrow:1}}>{child}</View>
     ))}
   </View>
 }
 export function LinkRow({ title, detail, onPress, icon: Icon = ArrowRight, accent, order }) {
-  const { p } = useStudy()
+  const { p, ui } = useStudy()
   const row = (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       className="flex-row items-center gap-2.5"
       style={({ pressed, hovered }) => ({
-        backgroundColor: pressed ? p.tint : p.card, minHeight: 52,
-        paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14,
+        backgroundColor: pressed ? p.tint : p.card,
+        paddingVertical: 8, paddingHorizontal: ui.card.padding, borderRadius: ui.card.borderRadius,
         flexGrow: 1,
         borderWidth: 1,
         borderColor: hovered ? p.brand : p.line,
       })}
     >
-      <View className="rounded-xl p-2" style={{ backgroundColor: p.tint }}>
+      <View className="rounded-lg p-2" style={{ backgroundColor: p.tint }}>
         <Icon color={accent || p.brand} size={17} />
       </View>
       <View className="flex-1">
-        <Txt bold size={15}>
+        <Txt bold size="subtitle">
           {title}
         </Txt>
-        {detail && <Muted size={12}>{detail}</Muted>}
+        {detail && <Muted size="caption">{detail}</Muted>}
       </View>
       <ChevronRight size={16} color={p.dim} />
     </Pressable>

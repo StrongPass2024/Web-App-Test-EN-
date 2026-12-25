@@ -117,7 +117,7 @@ function Exercise({ lesson, entry }) {
   }
   return <Card>
     <Row>
-      <Txt bold size={18}>{t('ຟັງຢ່າງຕັ້ງໃຈ', 'Listen closely')}</Txt>
+      <Txt bold size="section">{t('ຟັງຢ່າງຕັ້ງໃຈ', 'Listen closely')}</Txt>
       <Muted>{lesson.level} · {t(...lesson.title)}</Muted>
     </Row>
     <ListeningPlayer text={lesson.text} entry={entry}>

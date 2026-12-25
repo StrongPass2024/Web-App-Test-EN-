@@ -40,7 +40,7 @@ export default function Progress() {
       : skill === 'Listening' ? state.listening[id] : state.learning[id]?.completed).length
     if (!count) return null
     const label = skill === 'Speaking' ? t('ປະໂຫຍກທີ່ອັດສຽງ', 'Phrases recorded') : t('ບົດທີ່ຈົບ', 'Completed')
-    return <Muted size={12}>{label} · {count}/{items.length}</Muted>
+    return <Muted size="caption">{label} · {count}/{items.length}</Muted>
   }
   const end = today - week * 7
   return <>
@@ -68,8 +68,8 @@ export default function Progress() {
     </Card>
     <Card>
       <Row>
-        <Txt bold size={20}>{t('ຝຶກຕິດຕໍ່ກັນ', 'Daily streak')}</Txt>
-        <Txt bold color={p.brand} size={22}>{days} {t('ມື້', days === 1 ? 'day' : 'days', 'วัน')}</Txt>
+        <Txt bold size="section">{t('ຝຶກຕິດຕໍ່ກັນ', 'Daily streak')}</Txt>
+        <Txt bold color={p.brand} size="section">{days} {t('ມື້', days === 1 ? 'day' : 'days', 'วัน')}</Txt>
       </Row>
       <Txt bold>{t('ເປົ້າໝາຍຄຳສັບປະຈຳວັນ', 'Daily word goal')} · {wordGoal}</Txt>
       <Row>{[5,10,15,20,30].map(n => <Btn key={n} selected={n === wordGoal}
@@ -83,12 +83,12 @@ export default function Progress() {
           const count = state.daily[day]
           const date = new Date(day * 86400000)
           return <View key={day} style={{ flex: 1, gap: 5, alignItems: 'center' }}>
-            <Txt bold size={12} color={p.brand}>{count === undefined ? '–' : count >= wordGoal ? '✓ ' + count : count}</Txt>
+            <Txt bold size="caption" color={p.brand}>{count === undefined ? '–' : count >= wordGoal ? '✓ ' + count : count}</Txt>
             <View style={{ height: 64, width: '60%', maxWidth: 36, borderRadius: 8, overflow: 'hidden',
               justifyContent: 'flex-end', backgroundColor: p.tint }}>
               <View style={{ backgroundColor: p.brand, height: Math.min(64, 64 * (count || 0) / wordGoal) }} />
             </View>
-            <Muted size={11}>{date.getUTCDate()}/{date.getUTCMonth() + 1}</Muted>
+            <Muted size="caption">{date.getUTCDate()}/{date.getUTCMonth() + 1}</Muted>
           </View>
         })}
       </View>
@@ -99,7 +99,7 @@ export default function Progress() {
     </Card>
     <Calendar today={today} />
     <Card>
-      <Txt bold size={20}>{t('ຄວາມຄືບໜ້າແຕ່ລະທັກສະ', 'Progress by skill')}</Txt>
+      <Txt bold size="section">{t('ຄວາມຄືບໜ້າແຕ່ລະທັກສະ', 'Progress by skill')}</Txt>
       <Muted>{t('ສະແດງຄຳຕອບຖືກ, ລາຍການກວດວຽກຂຽນ ແລະ ຄຳເວົ້າທີ່ກົງກັນ.', 'Based on correct answers, writing checklist completion and matched spoken words.')}</Muted>
       {summary.map(({ skill, total, correct, percent }) => <View key={skill} style={{ gap: 6 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
@@ -125,18 +125,18 @@ function Calendar({ today }) {
   const title = new Intl.DateTimeFormat(state.lang, { month:'long', year:'numeric', calendar:'gregory', timeZone:'UTC' }).format(start)
   const weekdays = t('ຈ ອ ພ ພຫ ສຸ ສ ອາ', 'Mo Tu We Th Fr Sa Su', 'จ อ พ พฤ ศ ส อา').split(' ')
   return <Card>
-    <Txt bold size={20}>{t('ປະຕິທິນການຮຽນ', 'Study calendar', 'ปฏิทินการเรียน')}</Txt>
+    <Txt bold size="section">{t('ປະຕິທິນການຮຽນ', 'Study calendar', 'ปฏิทินการเรียน')}</Txt>
     <Row>
       <Btn label={t('ເດືອນກ່ອນ', 'Previous month', 'เดือนก่อน')} onPress={() => setOffset(offset - 1)}>‹</Btn>
       <Txt bold accessibilityLiveRegion="polite">{title}</Txt>
       <Btn label={t('ເດືອນຕໍ່ໄປ', 'Next month', 'เดือนถัดไป')} disabled={!offset} onPress={() => setOffset(offset + 1)}>›</Btn>
     </Row>
     <View style={{flexDirection:'row', flexWrap:'wrap'}}>
-      {weekdays.map((label,i) => <Muted key={i} size={12} style={{width:'14.28%', textAlign:'center'}}>{label}</Muted>)}
+      {weekdays.map((label,i) => <Muted key={i} size="caption" style={{width:'14.28%', textAlign:'center'}}>{label}</Muted>)}
       {days.map((day,i) => {
         const studied = state.daily[day] !== undefined
         return <View key={i} style={{width:'14.28%', padding:2}}>
-          {day !== null && <Txt size={13} bold={studied} color={studied ? p.brand : p.dim}
+          {day !== null && <Txt size="label" bold={studied} color={studied ? p.brand : p.dim}
             style={{borderWidth:1,borderColor:day === today ? p.brand : 'transparent',borderRadius:10,
               backgroundColor:studied ? p.tint : 'transparent', paddingVertical:6,textAlign:'center'}}>
             {new Date(day * 86400000).getUTCDate()}{studied ? '•' : ''}

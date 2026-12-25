@@ -24,7 +24,7 @@ const colors = [
 ]
 
 function Field({ inputRef, label, style, ...props }) {
-  const { p } = useStudy()
+  const { p, ui } = useStudy()
   return (
     <TextInput
       ref={inputRef}
@@ -33,8 +33,7 @@ function Field({ inputRef, label, style, ...props }) {
       placeholderTextColor={p.dim}
       selectionColor={p.brand}
       style={[{
-        color: p.ink, fontSize: 16, padding: 0, minWidth: 0,
-        fontFamily: font(),
+        ...ui.fieldText, color: p.ink, padding: 0, minWidth: 0, minHeight: ui.controlHeight - 2,
       }, style]}
       {...props}
     />
@@ -42,15 +41,15 @@ function Field({ inputRef, label, style, ...props }) {
 }
 
 function Tool({ icon: Icon, label, onPress, selected, disabled }) {
-  const { p } = useStudy()
+  const { p, ui } = useStudy()
   const color = selected ? p.brand : p.ink
   return (
     <Pressable
       accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected, disabled }}
       disabled={disabled} onPress={onPress}
-      className="items-center justify-center rounded-xl"
+      className="items-center justify-center"
       style={({ pressed }) => ({
-        width: 38, height: 38, opacity: disabled ? 0.35 : pressed ? 0.6 : 1,
+        ...ui.iconButton, opacity: disabled ? 0.35 : pressed ? 0.6 : 1,
         backgroundColor: selected || pressed ? p.card : 'transparent',
       })}
     >
@@ -61,11 +60,11 @@ function Tool({ icon: Icon, label, onPress, selected, disabled }) {
 
 function SaveStatus({ saved }) {
   const { p, state, t } = useStudy()
-  if (state.storageIssue) return <Muted size={13}>{t('ບັນທຶກລົງອຸປະກອນບໍ່ໄດ້', 'Unable to save on this device')}</Muted>
+  if (state.storageIssue) return <Muted size="label">{t('ບັນທຶກລົງອຸປະກອນບໍ່ໄດ້', 'Unable to save on this device')}</Muted>
   return (
     <View className="flex-row items-center gap-1.5">
       <CheckCheck size={16} color={saved ? p.brand : p.dim} />
-      <Muted size={13}>
+      <Muted size="label">
         {saved ? t('ບັນທຶກໃນອຸປະກອນແລ້ວ', 'Saved on this device') :
           t('ບັນທຶກອັດຕະໂນມັດໃນອຸປະກອນ', 'Autosaves on this device')}
       </Muted>
@@ -118,7 +117,7 @@ export function LessonNote({ lesson }) {
           <Txt bold>{linked?.title || t(...lesson.title)}</Txt>
           <Field
             label={t('ຈົດສິ່ງທີ່ຢາກຈື່ຈາກບົດຮຽນນີ້…', 'What do you want to remember from this lesson?')}
-            multiline autoFocus style={{ minHeight: 100, lineHeight: 26, textAlignVertical: 'top' }}
+            multiline autoFocus style={{ minHeight: 100, textAlignVertical: 'top' }}
             value={note.body}
             onChangeText={body => write({ ...note, body, title: linked ? note.title : t(...lesson.title) })}
           />
@@ -147,7 +146,7 @@ const NotePreview = memo(function NotePreview({ item, active, open }) {
   return (
     <Pressable
       accessibilityRole="button" accessibilityState={{ selected: active }} onPress={() => open(item)}
-      className="gap-1 rounded-2xl p-3"
+      className="gap-1 rounded-xl p-3"
       style={({ pressed }) => ({
         borderWidth: 1, borderColor: active ? color[2] : p.line,
         backgroundColor: active || pressed ? color[state.dark ? 4 : 3] : p.card,
@@ -160,9 +159,9 @@ const NotePreview = memo(function NotePreview({ item, active, open }) {
       </View>
       {!!preview && <Muted numberOfLines={2}>{preview}</Muted>}
       <View className="flex-row items-center gap-2 mt-1">
-        <Muted size={12}>{dateFormat.format(item.updatedAt)}</Muted>
-        {!!item.tasks.length && <Muted size={12}>✓ {progress}/{item.tasks.length}</Muted>}
-        <Txt numberOfLines={1} style={{ flex: 1 }} color={p.brand} size={12}>
+        <Muted size="caption">{dateFormat.format(item.updatedAt)}</Muted>
+        {!!item.tasks.length && <Muted size="caption">✓ {progress}/{item.tasks.length}</Muted>}
+        <Txt numberOfLines={1} style={{ flex: 1 }} color={p.brand} size="caption">
           {noteTags(item.tags).map(tag => '#' + tag).join(' ')}
         </Txt>
       </View>
@@ -180,12 +179,12 @@ function NoteList({ results, tab, query, filter, selected, open, split }) {
     <NotePreview key={item.id} item={item} active={split && selected === item.id} open={open} />
   ))
   return (
-    <Card style={{ width: split ? '34%' : '100%', minWidth: split ? 288 : undefined, padding: 14 }}>
-      <View className="flex-row items-center gap-2 rounded-xl px-3"
+    <Card style={{ width: split ? '34%' : '100%', minWidth: split ? 288 : undefined }}>
+      <View className="flex-row items-center gap-2 rounded-lg px-2.5"
         style={{ backgroundColor: p.input, borderWidth: 1, borderColor: p.line }}>
         <Search size={17} color={p.dim} />
         <Field label={t('ຄົ້ນຫາບັນທຶກ ຫຼື #ແທັກ', 'Search notes or #tags')}
-          value={query} onChangeText={value => filter(tab, value)} style={{ flex: 1, minHeight: 44, fontSize: 14 }} />
+          value={query} onChangeText={value => filter(tab, value)} style={{ flex: 1 }} />
         {!!query && <Tool icon={X} label={t('ລ້າງຄຳຄົ້ນ', 'Clear search')} onPress={() => filter(tab, '')} />}
       </View>
       <View className="flex-row items-center gap-1">
@@ -195,19 +194,19 @@ function NoteList({ results, tab, query, filter, selected, open, split }) {
           ['trash', Trash2, t('ຖັງຂີ້ເຫຍື້ອ', 'Trash')],
         ].map(([key, Icon, label]) => (
           <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: tab === key }}
-            onPress={() => filter(key, '')} className="flex-row items-center justify-center gap-1 rounded-xl"
+            onPress={() => filter(key, '')} className="flex-row items-center justify-center gap-1 rounded-lg"
             style={({ pressed }) => ({
               flex: key === 'all' ? 0.8 : 1.2, minHeight: 38, backgroundColor: tab === key || pressed ? p.tint : p.card,
             })}>
             {Icon && <Icon size={14} color={tab === key ? p.brand : p.dim} />}
-            <Txt size={13} bold={tab === key} color={tab === key ? p.brand : p.dim}>{label}</Txt>
+            <Txt style={{ flexShrink: 1 }} size="label" bold={tab === key} color={tab === key ? p.brand : p.dim}>{label}</Txt>
           </Pressable>
         ))}
       </View>
       {!results.length ? (
-        <View className="items-center justify-center gap-2 px-3 py-6">
+        <View className="items-center justify-center gap-2 p-3">
           <NoteArt />
-          <Txt bold size={18}>{query ? t('ບໍ່ພົບບັນທຶກ', 'No matching notes') : empty}</Txt>
+          <Txt bold size="section">{query ? t('ບໍ່ພົບບັນທຶກ', 'No matching notes') : empty}</Txt>
           <Muted style={{ textAlign: 'center' }}>
             {query ? t('ລອງໃຊ້ຄຳຄົ້ນອື່ນ', 'Try a different keyword or tag.')
               : tab === 'pinned' ? t('ກົດໝຸດໃນບັນທຶກເພື່ອເກັບໄວ້ທີ່ນີ້', 'Tap the pin on a note to keep it here.')
@@ -247,12 +246,12 @@ function Templates({ change }) {
               t('ລອງເຮັດຂໍ້ສອບ', 'Take a practice test'),
             ].map(text => ({ id: newId(), text, done: false })),
           })}
-          className="flex-row items-center gap-2 px-3 py-2 rounded-xl"
+          className="flex-row items-center gap-2 px-3 py-2 rounded-lg"
           style={({ pressed }) => ({
             backgroundColor: colors[color][3], opacity: pressed ? 0.7 : 1,
           })}>
           <Icon size={16} color="#413a70" />
-          <Txt bold size={13} color="#342f5e">{title}</Txt>
+          <Txt bold size="label" color="#342f5e">{title}</Txt>
         </Pressable>
       ))}
     </Row>
@@ -296,7 +295,7 @@ function Checklist({ tasks, change, readOnly }) {
         <Pressable accessibilityRole="button" onPress={add}
           className="flex-row items-center self-start gap-2" style={{ minHeight: 40 }}>
           <Plus size={18} color={p.brand} />
-          <Txt bold color={p.brand} size={14}>{tasks.length ? t('ເພີ່ມລາຍການ', 'Add task') : t('ເພີ່ມລາຍການກວດສອບ', 'Add checklist')}</Txt>
+          <Txt bold color={p.brand}>{tasks.length ? t('ເພີ່ມລາຍການ', 'Add task') : t('ເພີ່ມລາຍການກວດສອບ', 'Add checklist')}</Txt>
         </Pressable>
       )}
     </View>
@@ -304,7 +303,7 @@ function Checklist({ tasks, change, readOnly }) {
 }
 
 function Editor({ note, change, move, purge, titleRef, split }) {
-  const { t, p, state, go } = useStudy()
+  const { t, p, ui, state, go } = useStudy()
   const [confirm, setConfirm] = useState(false)
   const lesson = note.lessonId && course.find(item => item.id === note.lessonId)
   const readOnly = note.trashed
@@ -316,7 +315,7 @@ function Editor({ note, change, move, purge, titleRef, split }) {
         style={{ backgroundColor: tint }}>
         {readOnly ? (
           confirm ? <Row>
-            <Txt bold size={14}>{t('ລຶບຖາວອນບໍ? ຈະກູ້ຄືນບໍ່ໄດ້.', 'Delete forever? This cannot be undone.')}</Txt>
+            <Txt bold>{t('ລຶບຖາວອນບໍ? ຈະກູ້ຄືນບໍ່ໄດ້.', 'Delete forever? This cannot be undone.')}</Txt>
             <Btn onPress={() => setConfirm(false)}>{t('ຍົກເລີກ', 'Cancel')}</Btn>
             <Btn primary style={{ backgroundColor: '#ac2943', borderColor: '#ac2943' }} onPress={purge}>
               {t('ລຶບຖາວອນ', 'Delete forever')}
@@ -331,7 +330,7 @@ function Editor({ note, change, move, purge, titleRef, split }) {
               <Pressable key={en} accessibilityRole="button" accessibilityLabel={t(lo, en)}
                 accessibilityState={{ selected: note.color === index }}
                 onPress={() => change({ color: index })} className="items-center justify-center"
-                style={{ width: 34, height: 38 }}>
+                style={{ width: 34, height: 36 }}>
                 <View className="rounded-full items-center justify-center"
                   style={{ backgroundColor: swatch, height: 24, width: 24 }}>
                   {note.color === index && <Check strokeWidth={3} size={15} color="#242044" />}
@@ -347,40 +346,40 @@ function Editor({ note, change, move, purge, titleRef, split }) {
           </View>
         </>}
       </View>
-      <View style={{ padding: split ? 18 : 13, gap: 9, flexGrow: 1 }}>
+      <View style={{ padding: ui.card.padding, gap: 8, flexGrow: 1 }}>
         {lesson && (
           <Pressable className="flex-row items-center gap-2" accessibilityRole="button"
             onPress={() => go('lesson/' + lesson.id)}>
             <BookOpen size={16} color={p.brand} />
-            <Txt bold size={14} color={p.brand} numberOfLines={1} style={{ flexShrink: 1 }}>{t(...lesson.title)}</Txt>
+            <Txt bold color={p.brand} numberOfLines={1} style={{ flexShrink: 1 }}>{t(...lesson.title)}</Txt>
             <ChevronRight size={16} color={p.brand} />
           </Pressable>
         )}
         <Field inputRef={titleRef} label={t('ຊື່ບັນທຶກ', 'Note title')} value={note.title}
           editable={!readOnly} onChangeText={title => change({ title })}
-          style={{ fontSize: split ? 23 : 20, fontWeight: '700', minHeight: 38,
+          style={{ fontSize: ui.type.section * ui.scale, lineHeight: ui.type.section * ui.scale * 1.5, fontWeight: '700',
             fontFamily: font(true) }} />
-        <View className="flex-row items-center gap-2 pb-3" style={{ borderBottomWidth: 1, borderColor: p.line }}>
+        <View className="flex-row items-center gap-2 pb-2" style={{ borderBottomWidth: 1, borderColor: p.line }}>
           <Tag size={16} color={p.dim} />
           <Field label={t('ເພີ່ມແທັກ ເຊັ່ນ #ຄຳສັບ #A2', 'Add tags, e.g. #verbs #A2')}
             value={note.tags} editable={!readOnly} autoCapitalize="none"
-            onChangeText={tags => change({ tags })} style={{ color: p.brand, flex: 1, fontSize: 14, minHeight: 32 }} />
+            onChangeText={tags => change({ tags })} style={{ color: p.brand, flex: 1 }} />
         </View>
         <Field label={t('ເລີ່ມຂຽນບັນທຶກຢູ່ນີ້…', 'Start writing here…')} multiline
           editable={!readOnly} value={note.body} onChangeText={body => change({ body })}
-          style={{ minHeight: note.tasks.length ? 95 : templates ? 150 : 224,
-            lineHeight: 27, textAlignVertical: 'top', flexGrow: 1 }} />
+          style={{ minHeight: note.tasks.length ? 90 : templates ? 120 : 180,
+            textAlignVertical: 'top', flexGrow: 1 }} />
         {templates && (
           <View className="gap-2">
-            <Muted bold size={13}>{t('ເລີ່ມຈາກແບບຟອມ', 'Start with a template')}</Muted>
+            <Muted bold size="label">{t('ເລີ່ມຈາກແບບຟອມ', 'Start with a template')}</Muted>
             <Templates change={change} />
           </View>
         )}
         <Checklist tasks={note.tasks} change={change} readOnly={readOnly} />
-        <View className="flex-row flex-wrap items-center justify-between gap-2 pt-3"
+        <View className="flex-row flex-wrap items-center justify-between gap-2 pt-2"
           style={{ borderTopWidth: 1, borderColor: p.line }}>
           <SaveStatus saved={!!note.updatedAt} />
-          <Muted size={12}>{Array.from(note.body).length} {t('ຕົວອັກສອນ', 'characters')}</Muted>
+          <Muted size="caption">{Array.from(note.body).length} {t('ຕົວອັກສອນ', 'characters')}</Muted>
         </View>
       </View>
     </Card>
@@ -388,7 +387,7 @@ function Editor({ note, change, move, purge, titleRef, split }) {
 }
 
 export default function Notes({ id, scrollToTop }) {
-  const { t, p } = useStudy()
+  const { t, p, ui } = useStudy()
   const { notes, write, purge } = useNotebook()
   const split = useWindowDimensions().width >= 800
   const initial = notes.find(item => item.id === id && !item.trashed)
@@ -428,24 +427,24 @@ export default function Notes({ id, scrollToTop }) {
   }
   return (
     <>
-      <View className="flex-row items-center justify-between gap-2 mb-1">
+      <View className="flex-row flex-wrap items-center justify-between gap-2">
         {editing && !split ? (
           <Btn icon={ArrowLeft} onPress={() => { setEditing(false); scrollToTop() }}>
             {t('ກັບຄືນ', 'Back')}
           </Btn>
         ) : (
           <View className="flex-row items-center gap-2" style={{ flexShrink: 1 }}>
-            <Txt accessibilityRole="header" bold size={split ? 25 : 22} style={{ flexShrink: 1 }}>
+            <Txt accessibilityRole="header" bold size="title" style={{ flexShrink: 1 }}>
               {t('ບັນທຶກຂອງຂ້ອຍ', 'My notes')}
             </Txt>
             <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: p.tint }}>
-              <Txt size={13} bold color={p.brand}>{count}</Txt>
+              <Txt size="label" bold color={p.brand}>{count}</Txt>
             </View>
           </View>
         )}
         <Btn primary icon={Plus} onPress={create}>{t('ບັນທຶກໃໝ່', 'New note')}</Btn>
       </View>
-      <View style={{ flexDirection: split ? 'row' : 'column', gap: 16 }}>
+      <View style={{ flexDirection: split ? 'row' : 'column', gap: ui.page.gap }}>
         {(split || !editing) && <NoteList results={results} tab={tab} query={query} filter={filter}
           selected={note?.id} open={open} split={split} />}
         {(split || editing) && (note ? (
@@ -453,7 +452,7 @@ export default function Notes({ id, scrollToTop }) {
             move={() => remove(false)} purge={() => remove(true)} />
         ) : (
           <Card style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-            <NotebookPen color={p.brand} size={32} />
+            <NotebookPen color={p.brand} size={24} />
             <Btn icon={Plus} onPress={create}>{t('ບັນທຶກໃໝ່', 'New note')}</Btn>
           </Card>
         ))}

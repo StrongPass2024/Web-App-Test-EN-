@@ -19,7 +19,7 @@ export default function SaveInfo() {
     refresh()
   }
   return <>
-    {(saving.at || state.storageIssue) && <Muted size={12} accessibilityLiveRegion="polite">
+    {(saving.at || state.storageIssue) && <Muted size="caption" accessibilityLiveRegion="polite">
       {t('ໃນເຄື່ອງ','Device','ในเครื่อง')} · {state.storageIssue?error:saved}{time(saving.at)}
       {cloud?.user && '   ·   '+t('ບັນຊີ','Account','บัญชี')+' · '+(cloud.status==='error'?error:cloud.status==='pending'?pending:cloud.status==='ready'?t('ພ້ອມ','Ready','พร้อม'):saved)+time(cloud.syncedAt)}
     </Muted>}

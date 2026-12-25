@@ -19,13 +19,13 @@ export default function Rewards() {
   return <Card>
     <Row>
       <Award color={p.brand} size={26}/>
-      <Txt bold size={22}>{a.xp} XP · {t('ຂັ້ນ','Level','ขั้น')} {a.level}</Txt>
+      <Txt bold size="section">{a.xp} XP · {t('ຂັ້ນ','Level','ขั้น')} {a.level}</Txt>
     </Row>
     <Bar value={a.xp%100} total={100}/>
     <Muted>{t('20 XP ຕໍ່ບົດ · 5 ຕໍ່ມື້ທີ່ຝຶກ · 2 ຕໍ່ຄຳໃໝ່','20 XP per completed lesson · 5 per study day · 2 per new word practised','20 XP ต่อบทที่จบ · 5 ต่อวันที่เรียน · 2 ต่อคำใหม่ที่ฝึก')}</Muted>
     <Row>
-      {badges.filter(([earned])=>earned).map(([,label])=><View key={label} style={{backgroundColor:p.tint,borderRadius:18,padding:9}}>
-        <Txt color={p.brand} bold size={13}>★ {label}</Txt>
+      {badges.filter(([earned])=>earned).map(([,label])=><View key={label} style={{backgroundColor:p.tint,borderRadius:10,paddingHorizontal:9,paddingVertical:5}}>
+        <Txt color={p.brand} bold size="label">★ {label}</Txt>
       </View>)}
     </Row>
     <Txt bold>{t('ພາລະກິດມື້ນີ້','Daily missions','ภารกิจวันนี้')}</Txt>

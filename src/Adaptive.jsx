@@ -23,11 +23,11 @@ export default function Adaptive() {
       {q ? <>
         <Muted>{n+1} / {placementLength} · {skillName(q.skill)} · {q.level}</Muted>
         {q.skill === 'Listening' ? <ListeningPlayer key={q.id} text={q.passage} /> : !!q.passage && <Txt>{q.passage}</Txt>}
-        <Txt bold size={20}>{q.prompt}</Txt>
+        <Txt bold size="section">{q.prompt}</Txt>
         {q.options.map(o => <Btn key={o} selected={o === a.choice} onPress={() => update({...a,choice:o})}>{o}</Btn>)}
         <Btn primary disabled={a.choice === null} onPress={() => { update(advance(a)); activity() }}>{t('ຕໍ່ໄປ','Next')}</Btn>
       </> : <>
-        <Txt bold size={24}>{t('ລະດັບທີ່ແນະນຳ','Suggested level')} · {a.level}</Txt>
+        <Txt bold size="section">{t('ລະດັບທີ່ແນະນຳ','Suggested level')} · {a.level}</Txt>
         {skills.map(skill => <Txt key={skill}>{skillName(skill)} · {a.items.filter((v,i) => v.skill === skill && correct(a,i)).length}/4</Txt>)}
         <Btn primary onPress={() => { state.level = a.level; save('level'); go('learn') }}>{t('ໃຊ້ລະດັບນີ້','Use this level','ใช้ระดับนี้')}</Btn>
         <Btn onPress={() => go('library')}>{t('ຝຶກຂຽນ ແລະ ເວົ້າ','Writing and speaking tests','ข้อสอบเขียนและพูด')}</Btn>

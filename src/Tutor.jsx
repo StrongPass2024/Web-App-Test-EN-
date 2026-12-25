@@ -27,7 +27,7 @@ export default function Tutor() {
     } catch { setError(true) } finally { setPending(false) }
   }
   return <Card>
-    <Txt bold size={20}>AI Tutor · {level}</Txt>
+    <Txt bold size="section">AI Tutor · {level}</Txt>
     <Row>{levels.map(l=><Btn key={l} disabled={pending} selected={level===l} onPress={()=>setLevel(l)}>{l}</Btn>)}</Row>
     <Row>{modes.map(m => <Btn key={m} selected={m===mode} disabled={pending}
       onPress={() => {setMode(m);setTurns([]);setError(false)}}>{m}</Btn>)}</Row>

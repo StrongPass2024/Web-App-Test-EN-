@@ -29,11 +29,11 @@ export default function Author({ scrollToTop }) {
   }
   if (editor)
     return editor.kind === 'q' ? (
-      <Reveal style={{ gap: 14 }}>
+      <Reveal style={{ gap: 10 }}>
         <Question item={editor.item} close={() => open(null)} />
       </Reveal>
     ) : (
-      <Reveal style={{ gap: 14 }}>
+      <Reveal style={{ gap: 10 }}>
         <SetForm item={editor.item} close={() => open(null)} scrollToTop={scrollToTop} />
       </Reveal>
     )

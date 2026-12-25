@@ -41,7 +41,7 @@ export default function Account() {
     refresh()
   }
   return <Card>
-    <Txt bold size={20}>{user ? user.email : t('ບັນຊີ','Account','บัญชี')}</Txt>
+    <Txt bold size="section">{user ? user.email : t('ບັນຊີ','Account','บัญชี')}</Txt>
     {!user ? <>
       <Muted>{t('ເມື່ອເຂົ້າລະບົບ ຂໍ້ມູນການຮຽນໃໝ່ຈະຊິງກັບ Supabase.','Signing in syncs new study activity with Supabase. Guest data stays separate.','เมื่อเข้าสู่ระบบ ข้อมูลการเรียนใหม่จะซิงก์กับ Supabase แยกจากข้อมูลผู้เยี่ยมชม')}</Muted>
       <Input label={t('ອີເມວ','Email','อีเมล')} value={email} onChangeText={setEmail} autoCapitalize="none" />

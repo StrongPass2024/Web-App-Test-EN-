@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react'
 import { Linking, Pressable, TextInput, View, useWindowDimensions } from 'react-native'
 import { ArrowUp, Bookmark, BookmarkCheck, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Headphones, ListChecks, Pencil, Search, SlidersHorizontal, X } from 'lucide-react-native'
 import * as Speech from 'expo-speech'
-import { Bar, Btn, Card, font, Input, LevelFilter, Muted, Row, Txt, useStudy } from './ui'
+import { Bar, Btn, Card, Input, LevelFilter, Muted, Row, Txt, useStudy } from './ui'
 import { loadStarter, loadWords } from './wordData'
 import { dictionary, glossesFor } from './glossary'
 import { studyDay, choicesFor, markWord, practiceDeck, selectWords, spellingMatches, wordStats } from './wordPractice'
@@ -38,7 +38,7 @@ function Listen({ text, language = 'en-US', children }) {
 }
 
 export function SaveWord({ word, compact = false }) {
-  const { t, state, save, p } = useStudy()
+  const { t, state, save, p, ui } = useStudy()
   const record = state.words[word.id]
   const saved = !!record?.saved
   const label = saved ? t('ບັນທຶກແລ້ວ', 'Saved') : t('ບັນທຶກ', 'Save')
@@ -49,14 +49,14 @@ export function SaveWord({ word, compact = false }) {
   }
   if (compact) return <Pressable accessibilityRole="button" accessibilityLabel={label + ' ' + word.word}
     accessibilityState={{selected:saved}} onPress={toggle}
-    style={({pressed})=>({width:44,height:44,alignItems:'center',justifyContent:'center',backgroundColor:pressed?p.tint:'transparent'})}>
+    style={({pressed})=>({...ui.iconButton,alignItems:'center',justifyContent:'center',backgroundColor:pressed?p.tint:'transparent'})}>
     <Icon size={18} color={saved ? p.brand : p.dim} />
   </Pressable>
   return <Btn selected={saved} label={label + ' ' + word.word} icon={Icon} onPress={toggle}>{label}</Btn>
 }
 
 function Entry({ word: w, compact, first }) {
-  const { t, p, go, state, view, remember } = useStudy()
+  const { t, p, ui, go, state, view, remember } = useStudy()
   const glosses = glossesFor(w.word)
   const changes = state.revisions.filter(r=>r.word===w.id && r.status==='published')
   const translated=(field,original)=>['lo','th'].map(lang=>translation(w,field,original,lang,changes)).filter(Boolean).join(' · ')
@@ -71,17 +71,17 @@ function Entry({ word: w, compact, first }) {
     <View style={{flexDirection:'row',alignItems:'center',backgroundColor:open?p.tint:p.card}}>
       <Pressable accessibilityRole="button" accessibilityState={{expanded:open}}
         onPress={() => {remember({openWords:{...view.openWords,[w.id]:!open}});setOpen(!open)}}
-        style={({pressed})=>({flex:1,minWidth:0,minHeight:50,flexDirection:'row',alignItems:'center',
-          gap:8,paddingLeft:14,paddingVertical:compact?8:6,backgroundColor:pressed?p.tint:'transparent'})}>
-        <View style={{flex:1,minWidth:0,flexDirection:compact?'column':'row',alignItems:compact?'stretch':'center',gap:compact?1:14}}>
+        style={({pressed})=>({flex:1,minWidth:0,minHeight:ui.controlHeight,flexDirection:'row',alignItems:'center',
+          gap:8,paddingLeft:ui.card.padding,paddingVertical:6,backgroundColor:pressed?p.tint:'transparent'})}>
+        <View style={{flex:1,minWidth:0,flexDirection:compact?'column':'row',alignItems:compact?'stretch':'center',gap:compact?1:10}}>
           <View style={{flexDirection:'row',alignItems:'center',gap:10,width:compact?'100%':'30%'}}>
             <View style={{borderRadius:6,backgroundColor:open?p.card:p.tint,paddingVertical:2,paddingHorizontal:6}}>
-              <Txt size={12} bold color={p.brand}>{w.level}</Txt>
+              <Txt size="caption" bold color={p.brand}>{w.level}</Txt>
             </View>
-            <Txt size={16} bold style={{flexShrink:1}}>{w.word}</Txt>
+            <Txt size="subtitle" bold style={{flexShrink:1}}>{w.word}</Txt>
           </View>
           <View style={compact?{}:{flex:1,minWidth:0}}>
-            {!!summary && <Txt color={p.brand} size={14} numberOfLines={open?undefined:1}>{summary}</Txt>}
+            {!!summary && <Txt color={p.brand} numberOfLines={open?undefined:1}>{summary}</Txt>}
             {(!summary || !compact || open) && <Muted numberOfLines={open?undefined:1}>{w.meanings[0]}</Muted>}
           </View>
         </View>
@@ -89,7 +89,7 @@ function Entry({ word: w, compact, first }) {
       </Pressable>
       <SaveWord word={w} compact/>
     </View>
-    {open && <View style={{padding:14,gap:10}}>
+    {open && <View style={{padding:ui.card.padding,gap:10}}>
       <Muted>{topicName(t, w.topic)}</Muted>
       {w.meanings.slice(1).map((m, i) => <Txt key={i}>{m} {translated('meanings',m)}</Txt>)}
       {w.uk && <Muted>UK {w.uk} · US {w.us}</Muted>}
@@ -98,7 +98,7 @@ function Entry({ word: w, compact, first }) {
         {g.sentence && <><Txt>{g.sentence}</Txt><Muted>{g.lao}{'\n'}{g.thai}</Muted></>}
       </View>)}
       <Row><Listen text={w.word} language="en-GB">UK</Listen><Listen text={w.word}>US</Listen></Row>
-      {w.examples.map((example, i) => <View key={i} style={{ padding: 14, gap: 8, backgroundColor: p.tint, borderRadius: 16 }}>
+      {w.examples.map((example, i) => <View key={i} style={{ ...ui.card, gap: 8, backgroundColor: p.tint }}>
         <Txt>{example}</Txt>
         {!!translated('examples',example) && <Muted>{translated('examples',example)}</Muted>}
         <Row><Listen text={example} /></Row>
@@ -122,7 +122,7 @@ function Entry({ word: w, compact, first }) {
 }
 
 function Round({ session, close, words }) {
-  const { state, t, p, save, activity } = useStudy()
+  const { state, t, p, ui, save, activity } = useStudy()
   const { deck, spelling, index, value, result } = session
   const missed = session.missed.map(id => words.get(id)).filter(Boolean)
   const item = deck[index]
@@ -131,7 +131,7 @@ function Round({ session, close, words }) {
     save('wordRound')
   }
   if (!item) return <Card>
-    <Txt bold size={24}>{t('ຄະແນນ', 'Score')} · {deck.length - missed.length} / {deck.length}</Txt>
+    <Txt bold size="section">{t('ຄະແນນ', 'Score')} · {deck.length - missed.length} / {deck.length}</Txt>
     {missed.map(w => <View key={w.id}><Txt bold>{w.word}</Txt><Muted>{w.meanings[0]}</Muted></View>)}
     <Row>
       {!!missed.length && <Btn primary onPress={() => close(missed)}>{t('ຝຶກຄຳທີ່ພາດ', 'Retry missed words')}</Btn>}
@@ -158,7 +158,7 @@ function Round({ session, close, words }) {
       <Btn onPress={() => close()}>{t('ອອກ', 'End practice')}</Btn>
     </Row>
     <Bar value={index + Number(result !== null)} total={deck.length} />
-    <Txt bold size={22}>{w.meanings[0]}</Txt>
+    <Txt bold size="section">{w.meanings[0]}</Txt>
     {studyDay()-state.words[w.id]?.last>=7 && w.examples[1] && <Muted>{w.examples[1].split(/\b/).map(s=>s.toLowerCase().startsWith(w.word.toLowerCase())?'___':s).join('')}</Muted>}
     {spelling ? <>
       <Row><Listen text={w.word}>{t('ຟັງຄຳສັບ', 'Hear the word')}</Listen></Row>
@@ -172,7 +172,7 @@ function Round({ session, close, words }) {
     </> : options.map(option => <Btn key={option} selected={value === option}
       disabled={result !== null} onPress={() => check(option)}>{option}</Btn>)}
     {result !== null && <>
-      <View accessibilityLiveRegion="polite" style={{ padding: 16, borderRadius: 16, backgroundColor: p.tint, gap: 6 }}>
+      <View accessibilityLiveRegion="polite" style={{ ...ui.card, backgroundColor: p.tint, gap: 6 }}>
         <Txt color={p.brand} bold>{result ? t('ຖືກຕ້ອງ', 'Correct') : t('ຄຳຕອບ', 'Answer')} · {w.word}</Txt>
         <Txt>{w.examples[0]}</Txt>
       </View>
@@ -187,26 +187,26 @@ function Round({ session, close, words }) {
 }
 
 function PageControls({ page, total, jump }) {
-  const { t, p } = useStudy()
+  const { t, p, ui } = useStudy()
   if (total < 2) return null
   const arrow = (Icon, label, to) => {
     const disabled = to < 1 || to > total
     return <Pressable accessibilityRole="button" accessibilityLabel={label}
       disabled={disabled} accessibilityState={{disabled}} onPress={()=>jump(to)}
-      style={({pressed})=>({width:44,height:44,justifyContent:'center',alignItems:'center',
-        borderRadius:12,backgroundColor:pressed?p.tint:'transparent',opacity:disabled?0.35:1})}>
+      style={({pressed})=>({...ui.iconButton,justifyContent:'center',alignItems:'center',
+        backgroundColor:pressed?p.tint:'transparent',opacity:disabled?0.35:1})}>
       <Icon size={19} color={p.brand}/>
     </Pressable>
   }
   return <View style={{flexDirection:'row',alignItems:'center'}}>
     {arrow(ChevronLeft,t('ໜ້າກ່ອນ','Previous page','หน้าก่อน'),page-1)}
-    <Txt bold size={13}>{page} / {total}</Txt>
+    <Txt bold size="label">{page} / {total}</Txt>
     {arrow(ChevronRight,t('ໜ້າຕໍ່ໄປ','Next page','หน้าถัดไป'),page+1)}
   </View>
 }
 
 export default function Words({ mode, scrollToTop }) {
-  const { t, state, p, save, view, remember, saving } = useStudy()
+  const { t, state, p, ui, save, view, remember, saving } = useStudy()
   const { width } = useWindowDimensions()
   const large = state.preferences.largeText
   const compact = width < 720 || large
@@ -278,39 +278,38 @@ export default function Words({ mode, scrollToTop }) {
   const page = Math.max(1,Math.min(current,pages))
   const pageControls = <PageControls page={page} total={pages} jump={jump}/>
   const searchLabel = t('ຄົ້ນຫາຄຳ ຫຼື ວະລີ', 'Find a word or phrase')
-  const smallButton = {paddingHorizontal:10,paddingVertical:6,borderRadius:12}
   const clearFilters = () => { update({...initial,query:filters.query}); setShowTopics(false) }
-  return <View style={{gap:10}}>
+  return <View style={{gap:ui.page.gap}}>
     <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:6}}>
-      <Txt accessibilityRole="header" bold size={compact?21:25}>{t('ຄັງຄຳສັບ', 'Word bank')}</Txt>
+      <Txt accessibilityRole="header" bold size="title">{t('ຄັງຄຳສັບ', 'Word bank')}</Txt>
       <Row>
-        <Btn primary style={smallButton} icon={compact?null:ListChecks} disabled={!words || !matches.length} onPress={() => start(practiceDeck(matches, state.words), false)}>
+        <Btn primary icon={compact?null:ListChecks} disabled={!words || !matches.length} onPress={() => start(practiceDeck(matches, state.words), false)}>
           {t('ເລືອກຄຳຕອບ', 'Word quiz')}
         </Btn>
-        <Btn style={smallButton} icon={compact?null:Pencil} disabled={!words || !matches.length} onPress={() => start(practiceDeck(matches, state.words), true)}>
+        <Btn icon={compact?null:Pencil} disabled={!words || !matches.length} onPress={() => start(practiceDeck(matches, state.words), true)}>
           {t('ຝຶກສະກົດຄຳ', 'Spelling')}
         </Btn>
       </Row>
     </View>
     <View style={{flexDirection:large?'column':'row',gap:8}}>
       <View style={{flex:large?undefined:1,minWidth:0,flexDirection:'row',alignItems:'center',paddingLeft:12,
-        borderColor:p.line,borderWidth:1,borderRadius:12,backgroundColor:p.card}}>
+        borderColor:p.line,borderWidth:1,borderRadius:ui.controlRadius,backgroundColor:p.card}}>
         <Search size={18} color={p.dim}/>
         <TextInput accessibilityLabel={searchLabel} placeholder={searchLabel} placeholderTextColor={p.dim}
           autoCapitalize="none" autoCorrect={false} returnKeyType="search" value={filters.query}
           onChangeText={query=>{setAlphabet(false);update({query,letter:''})}}
-          style={{flex:1,minWidth:0,minHeight:44,paddingHorizontal:9,color:p.ink,fontSize:large?32:16,fontFamily:font()}}/>
+          style={{flex:1,minWidth:0,minHeight:ui.controlHeight-2,paddingHorizontal:8,paddingVertical:4,color:p.ink,...ui.fieldText}}/>
         {!!filters.query && <Pressable accessibilityRole="button" accessibilityLabel={t('ລ້າງຄຳຄົ້ນ','Clear search','ล้างคำค้น')}
-          onPress={()=>update({query:''})} style={{width:44,height:44,alignItems:'center',justifyContent:'center'}}>
+          onPress={()=>update({query:''})} style={{...ui.iconButton,alignItems:'center',justifyContent:'center'}}>
           <X size={17} color={p.dim}/>
         </Pressable>}
       </View>
-      <Btn style={smallButton} selected={expanded || count>0} icon={SlidersHorizontal}
+      <Btn selected={expanded || count>0} icon={SlidersHorizontal}
         onPress={()=>{remember({expanded:!expanded});setExpanded(!expanded);setAlphabet(false)}}>
         {t('ຕົວກອງ','Filters','ตัวกรอง')} · {count}
       </Btn>
     </View>
-    {expanded && <Card style={{padding:12}}>
+    {expanded && <Card>
       <LevelFilter value={filters.level} onChange={level => update({level})} />
       <Row>
         <Btn selected={showTopics || !!filters.topic} icon={showTopics ? ChevronUp : ChevronDown}
@@ -333,30 +332,30 @@ export default function Words({ mode, scrollToTop }) {
     </Card>}
     <View style={{flexDirection:'row',alignItems:'center',flexWrap:'wrap',justifyContent:'space-between',gap:4}}>
       <Row>
-        <Btn style={smallButton} selected={alphabet || !!filters.letter} icon={alphabet?ChevronUp:ChevronDown}
+        <Btn selected={alphabet || !!filters.letter} icon={alphabet?ChevronUp:ChevronDown}
           onPress={()=>setAlphabet(!alphabet)}>{filters.letter || 'A–Z'}</Btn>
-        <Muted size={13} accessibilityLiveRegion="polite">{matches.length} {t('ຄຳ',matches.length===1?'word':'words','คำ')}</Muted>
+        <Muted size="label" accessibilityLiveRegion="polite">{matches.length} {t('ຄຳ',matches.length===1?'word':'words','คำ')}</Muted>
       </Row>
       {pageControls}
     </View>
     {alphabet && <Row>
       {['', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(letter=><Btn key={letter} selected={filters.letter===letter}
-        style={{...smallButton,minWidth:44}} onPress={()=>{update({letter,query:''});setAlphabet(false)}}>
+        onPress={()=>{update({letter,query:''});setAlphabet(false)}}>
         {letter || t('ທັງໝົດ','All')}
       </Btn>)}
     </Row>}
     {!words && <Muted>{t('ກຳລັງໂຫຼດຄັງຄຳສັບ…', 'Loading words…')}</Muted>}
     {words && !matches.length && <Muted>{excluded ? t('ຕົວກອງຕັດທຸກຄຳ','No words match these filters.','ตัวกรองตัดผลลัพธ์ทั้งหมด') : t('ບໍ່ພົບຄຳ','No matching word. Check the spelling.','ไม่พบคำ ลองตรวจการสะกด')}</Muted>}
     {!!excluded && !expanded && <Btn onPress={clearFilters}>{t('ລ້າງຕົວກອງ', 'Clear filters')}</Btn>}
-    {!!matches.length && <View style={{backgroundColor:p.card,borderWidth:1,borderColor:p.line,borderRadius:16,overflow:'hidden'}}>
+    {!!matches.length && <View style={{backgroundColor:p.card,borderWidth:1,borderColor:p.line,borderRadius:ui.card.borderRadius,overflow:'hidden'}}>
       {matches.slice((page-1)*pageSize,page*pageSize).map((w,i)=>
         <Entry key={w.id} word={w} compact={compact} first={i===0}/>)}
     </View>}
     {matches.length > 5 && <View style={{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between'}}>
-      <Btn icon={ArrowUp} style={smallButton} onPress={scrollToTop}>{t('ກັບໄປເທິງ','Back to top','กลับด้านบน')}</Btn>
+      <Btn icon={ArrowUp} onPress={scrollToTop}>{t('ກັບໄປເທິງ','Back to top','กลับด้านบน')}</Btn>
       {pageControls}
     </View>}
-    <Card style={{padding:12}}>
+    <Card>
       <Muted>{t('ເປົ້າໝາຍຄຳສັບມື້ນີ້', 'Daily word goal')} · {stats.today} / {wordGoal}</Muted>
       {!!recalled.length && <Muted>{t('ຈື່ໄດ້ຫຼັງ 7 ມື້','Remembered after 7+ days','จำได้หลังเว้นอย่างน้อย 7 วัน')} · {recalled.filter(w=>state.words[w.id].retained).length}/{recalled.length} · {recalled.filter(w=>state.words[w.id].retained).map(w=>w.word).join(', ')}</Muted>}
       <Bar value={Math.min(stats.today,wordGoal)} total={wordGoal} />

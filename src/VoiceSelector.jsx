@@ -24,7 +24,7 @@ export function useEnglishVoice() {
 }
 
 export function VoiceSelector({ voices, voice, stop, hasClip }) {
-  const { p, state, save, t } = useStudy()
+  const { p, ui, state, save, t } = useStudy()
   if (Platform.OS !== 'web') return null
   const label = t('ເລືອກສຽງອ່ານ', 'Reading voice')
   return <>
@@ -33,9 +33,9 @@ export function VoiceSelector({ voices, voice, stop, hasClip }) {
       stop()
       state.voice = event.target.value
       save('voice')
-    }} style={{ background: p.input, border: '1px solid ' + p.line, borderRadius: 10,
-      color: p.ink, width: '100%', padding: 8, minHeight:44,
-      font: (state.preferences.largeText ? 32 : 16) + 'px "Noto Sans Lao", "Noto Sans Thai", sans-serif' }}>
+    }} style={{ background: p.input, border: '1px solid ' + p.line, borderRadius: ui.controlRadius,
+      color: p.ink, width: '100%', padding: '6px 10px', minHeight: ui.controlHeight,
+      ...ui.fieldText, lineHeight: '1.5' }}>
       <option value="">{hasClip ? t('ສຽງບົດຮຽນ', 'Lesson audio') : t('ສຽງມາດຕະຖານ', 'Device default')}</option>
       {voices.map((v, i) => <option key={v.voiceURI + i} value={v.voiceURI}>{v.name} ({v.lang})</option>)}
     </select>

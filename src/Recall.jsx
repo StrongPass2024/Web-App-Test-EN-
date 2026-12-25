@@ -54,7 +54,7 @@ export default function Recall({lesson}) {
       <Btn key={i} onPress={()=>start(['reading','notes','mistakes','saved'][i])}>{label}</Btn>)}</Row>
     {!!status && <Muted>{status}</Muted>}
     {w && <>
-      <Txt bold size={21}>{glossesFor(w.word).map(g=>g[lang]).join(' · ')}</Txt>
+      <Txt bold size="section">{glossesFor(w.word).map(g=>g[lang]).join(' · ')}</Txt>
       <Muted>{cards.length} {t('ບັດທີ່ເຫຼືອ','remaining')}</Muted>
       {!open?<Btn onPress={()=>flip(true)}>{t('ເບິ່ງຄຳຕອບ','Show answer','ดูคำตอบ')}</Btn>:<>
         <Txt bold>{w.word} · {w.meanings[0]}</Txt>

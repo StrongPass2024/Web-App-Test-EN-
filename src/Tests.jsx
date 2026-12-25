@@ -60,7 +60,7 @@ export function TestLibrary() {
       {pick ? (
         <Reveal immediate>
           <Card>
-            <Txt bold size={22}>
+            <Txt bold size="section">
               {title(pick)}
             </Txt>
             <Muted>
@@ -103,9 +103,9 @@ export function TestLibrary() {
             </Row>
             {a && replaceId === a.id && (
               <Modal transparent animationType="none" onRequestClose={() => setReplaceId(null)}>
-                <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20, backgroundColor: 'rgba(18,18,38,0.44)' }}>
+                <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 12, backgroundColor: 'rgba(18,18,38,0.44)' }}>
                   <Card style={{ width: '100%', maxWidth: 460 }}>
-                    <Txt bold size={21}>{t('ຍົກເລີກຊຸດສອບເດີມບໍ?', 'Discard current test?')}</Txt>
+                    <Txt bold size="section">{t('ຍົກເລີກຊຸດສອບເດີມບໍ?', 'Discard current test?')}</Txt>
                     <Muted>{t(
                       'ຄຳຕອບໃນຊຸດ “' + title(a.set) + '” ຈະຖືກລຶບໂດຍບໍ່ບັນທຶກຄະແນນ. ຈະເລີ່ມ “' + title(pick) + '” ທັນທີ.',
                       'Your answers for “' + title(a.set) + '” will be lost without a score. “' + title(pick) + '” will start immediately.',
@@ -159,9 +159,9 @@ function Question({ q, value, change, disabled, t, retry = false }) {
   }
   return <>
     {q.skill === 'Listening' ? <ListeningPlayer text={q.passage} /> : !!q.passage && <Txt>{q.passage}</Txt>}
-    {retry ? <Txt bold size={20}>{q.prompt}</Txt> : (
+    {retry ? <Txt bold size="section">{q.prompt}</Txt> : (
       <Reveal kind="slide" replay={q.id}>
-        <Txt bold size={22}>{q.prompt}</Txt>
+        <Txt bold size="section">{q.prompt}</Txt>
       </Reveal>
     )}
     <Options q={q} t={t} disabled={disabled} value={value} change={change} />
@@ -241,7 +241,7 @@ export function Exam() {
       />
       {confirm ? (
         <Card>
-          <Txt bold size={22}>
+          <Txt bold size="section">
             {t('ສົ່ງຄຳຕອບບໍ?', 'Submit this test?')}
           </Txt>
           <Muted>
@@ -397,9 +397,9 @@ export function Journal({ id }) {
         <Heading title={title(r)} sub={examDate(r.at, state.lang)} />
         <Card>
           <Achievement>
-            <Trophy color="#b8801e" size={28} />
+            <Trophy color="#b8801e" size={24} />
           </Achievement>
-          <Txt size={32} bold>
+          <Txt size="section" bold>
             {r.score} / {r.rows.length} · {pct}%
           </Txt>
           <Muted>
@@ -473,7 +473,7 @@ export function Journal({ id }) {
       <Card>
         <View className="flex-row items-center justify-between flex-wrap gap-1">
           <Txt bold>{t('ບົດຮຽນທີ່ຈົບ', 'Lessons completed')}</Txt>
-          <Txt bold size={18}>{completed} / {course.length}</Txt>
+          <Txt bold size="section">{completed} / {course.length}</Txt>
         </View>
         <Bar value={completed} total={course.length} />
       </Card>
@@ -482,7 +482,7 @@ export function Journal({ id }) {
       <Portfolio/>
       <Recordings/>
       <DataBackup />
-      <Txt bold size={21}>
+      <Txt bold size="section">
         {t('ຜົນສອບ', 'Exam history')}
       </Txt>
       {!state.session.results.length && (
@@ -572,7 +572,7 @@ export function Mistakes() {
         </Card>
       ) : (
         <Card>
-          <NotebookPen size={27} color="#687381" />
+          <NotebookPen size={24} color="#687381" />
           <Txt bold>
             {rows.length
               ? t('ທົບທວນຄົບແລ້ວ', 'Review complete')

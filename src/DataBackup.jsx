@@ -78,7 +78,7 @@ export default function DataBackup({ testsOnly = false }) {
   }
 
   return <Card>
-    <Txt bold size={20}>{testsOnly ? t('ແບ່ງປັນຊຸດຝຶກ JSON', 'Share test JSON') : t('ຂໍ້ມູນ ແລະ ການສຳຮອງ', 'Data & Backup')}</Txt>
+    <Txt bold size="section">{testsOnly ? t('ແບ່ງປັນຊຸດຝຶກ JSON', 'Share test JSON') : t('ຂໍ້ມູນ ແລະ ການສຳຮອງ', 'Data & Backup')}</Txt>
     <Muted>{testsOnly
       ? t('ເປີດຊຸດຝຶກເພື່ອສົ່ງອອກພ້ອມເຉລີຍ. ນຳເຂົ້າເປັນສຳເນົາໃໝ່.', 'Open a test to export it with its answer keys. Imports add a new copy.')
       : t('ໄຟລ໌ສຳຮອງລວມທັງບັນທຶກສ່ວນຕົວ. ເກັບໄວ້ໃຫ້ປອດໄພ.', 'Backups include private notes and drafts. Keep the file safe.')}</Muted>

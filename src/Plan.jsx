@@ -23,7 +23,7 @@ export default function Plan({ plan }) {
   }
   return <Card>
     <Row>
-      <Txt bold size={20}>{t('ແຜນການຮຽນ','Study plan')}</Txt>
+      <Txt bold size="section">{t('ແຜນການຮຽນ','Study plan')}</Txt>
       <Muted>{prefs.minutes || 10} {t('ນາທີ','min')} · {plan.level}</Muted>
       <Btn onPress={() => setOpen(!open)}>{open ? t('ຫຍໍ້','Collapse','ย่อ') : t('ແຜນ 7 ມື້','7-day plan','แผน 7 วัน')}</Btn>
     </Row>

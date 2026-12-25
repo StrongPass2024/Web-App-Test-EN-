@@ -33,7 +33,7 @@ export default function Passage({ lesson }) {
       <Txt>{lesson.sentences[index]}</Txt>
       <ListeningPlayer key={index} text={lesson.sentences[index]}/>
     </>}
-    {selected && <View accessibilityLiveRegion="polite" style={{padding:12, backgroundColor:p.tint, borderRadius:14, gap:6}}>
+    {selected && <View accessibilityLiveRegion="polite" style={{padding:12, backgroundColor:p.tint, borderRadius:12, gap:6}}>
       <Txt bold>{selected.text}</Txt>
       {gloss && <Txt>{gloss.lo} · {gloss.th}</Txt>}
       <Txt>{gloss?.en || selected.word?.meanings[0]}</Txt>

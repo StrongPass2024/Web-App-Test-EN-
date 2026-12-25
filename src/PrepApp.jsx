@@ -44,7 +44,7 @@ import { createPractice } from './practice'
 import { connect } from './connect'
 import { course } from './curriculum'
 import { deviceStore, initialRoute, pushRoute, listenRoute } from './deviceStore'
-import { StudyContext, Txt, Muted, Btn, Bar, light, night } from './ui'
+import { StudyContext, getMetrics, Txt, Muted, Btn, Bar, light, night } from './ui'
 import { Dashboard, Directory, Lesson, Flashcards } from './Study'
 import { TestLibrary, Exam, Journal, Mistakes } from './Tests'
 import Placement from './Placement'
@@ -211,9 +211,10 @@ export default function PrepApp() {
       document.title = 'Folio · ' + ({ en: 'Exam prep', th: 'เตรียมสอบ', lo: 'ຝຶກກ່ອນສອບ' })[lang]
     }
   }, [web, lang])
+  const ui = getMetrics(wide, practice?.state.preferences.largeText)
   if (!practice || (!web && !fonts && !error)) return <View accessibilityLabel="Folio" accessibilityState={{ busy: true }}
-    style={{ flex: 1, backgroundColor: light.page, padding: 24, gap: 18 }}>
-    {[40, 206, 76, 76].map((height, i) => <View key={i} style={{ height, borderRadius: 22, width: i ? '100%' : '42%', backgroundColor: light.tint }} />)}
+    style={{ flex: 1, backgroundColor: light.page, ...ui.page, width: '100%', alignSelf: 'center' }}>
+    {[32, 180, 62, 62].map((height, i) => <View key={i} style={{ height, borderRadius: ui.card.borderRadius, width: i ? '100%' : '42%', backgroundColor: light.tint }} />)}
   </View>
   const { state, t } = practice,
     p = state.dark ? night : light,
@@ -238,7 +239,7 @@ export default function PrepApp() {
     save('lang')
   }
   const ctx = {
-    ...practice, view, remember, p, go, refresh, save, setLanguage, persist: practice.save, completed, wide,
+    ...practice, view, remember, p, go, refresh, save, setLanguage, persist: practice.save, completed, wide, ui,
     slowListening, setSlowListening,
   }
   const theme = () => {
@@ -261,20 +262,20 @@ export default function PrepApp() {
   ]
   const nav = navigation.map(([key, Icon, lo, en]) => (
     <React.Fragment key={key}>
-    {sections[key] && <Txt bold size={11.5} color={p.dim} style={{ marginLeft: 10, marginTop: 7, marginBottom: 2 }}>{sections[key]}</Txt>}
+    {sections[key] && <Txt bold size="caption" color={p.dim} style={{ marginLeft: 8, marginTop: 5, marginBottom: 1 }}>{sections[key]}</Txt>}
     <Pressable
       key={key}
       accessibilityRole="button"
       accessibilityState={{ selected: selected === key }}
       onPress={() => go(key)}
-      className="flex-row items-center gap-2.5 px-2.5 py-1.5"
+      className="flex-row items-center gap-2"
       style={({ pressed, hovered }) => ({
-        minHeight: wide ? 34 : 44, borderRadius: 10,
+        minHeight: wide ? 36 : 40, padding: 8, borderRadius: ui.controlRadius,
         backgroundColor: selected === key || pressed ? p.tint : hovered ? p.page : 'transparent',
       })}
     >
-      <Icon size={17} color={selected === key ? p.brand : p.dim} />
-      <Txt size={wide ? 13 : 14} style={{flexShrink:1}} bold={selected === key} color={selected === key ? p.brand : p.dim}>
+      <Icon size={18} color={selected === key ? p.brand : p.dim} />
+      <Txt size="label" style={{flexShrink:1}} bold={selected === key} color={selected === key ? p.brand : p.dim}>
         {t(lo, en)}
       </Txt>
     </Pressable>
@@ -284,10 +285,10 @@ export default function PrepApp() {
     <View
       className="flex-row items-center gap-2"
     >
-      <View className="rounded-xl bg-iris p-2">
+      <View className="rounded-lg bg-iris p-1.5">
         <BookOpen size={19} strokeWidth={2.4} color="#fff2a9" />
       </View>
-      <Txt bold size={24} style={{ letterSpacing: -1.2 }}>
+      <Txt bold size={20} style={{ letterSpacing: -0.8 }}>
         Folio
       </Txt>
     </View>
@@ -322,21 +323,21 @@ export default function PrepApp() {
                   onPress={closeMenu}
                 />
                 <SafeAreaView
-                  style={{ flex: 1, width: '86%', maxWidth: 340, backgroundColor: p.card }}
+                  style={{ flex: 1, width: '86%', maxWidth: 300, backgroundColor: p.card }}
                 >
                   <View
-                    style={{ padding: 16, borderBottomWidth: 1, borderColor: p.line }}
+                    style={{ padding: 10, borderBottomWidth: 1, borderColor: p.line }}
                     className="flex-row items-center justify-between"
                   >
-                    <Txt bold size={20}>
+                    <Txt bold size="section">
                       {t('ເມນູ', 'Menu')}
                     </Txt>
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={t('ປິດເມນູ', 'Close menu')}
                       onPress={closeMenu}
-                      className="items-center justify-center rounded-xl"
-                      style={{ width: 44, height: 44, backgroundColor: p.tint }}
+                      className="items-center justify-center"
+                      style={{ ...ui.iconButton, backgroundColor: p.tint }}
                     >
                       <X size={20} color={p.brand} />
                     </Pressable>
@@ -344,7 +345,7 @@ export default function PrepApp() {
                   <ScrollView
                     style={{ flex: 1 }}
                     keyboardShouldPersistTaps="handled"
-                    contentContainerStyle={{ padding: 12, paddingBottom: 28, gap: 4 }}
+                    contentContainerStyle={{ padding: 10, paddingBottom: 20, gap: 2 }}
                   >
                     {nav}
                   </ScrollView>
@@ -362,21 +363,21 @@ export default function PrepApp() {
                   borderColor: p.line,
                   backgroundColor: p.card,
                 }}
-                className="py-4 px-3 gap-3"
+                className="py-3 px-2.5 gap-2"
               >
                 {logo}
                 <ScrollView>
                   <View>{nav}</View>
                 </ScrollView>
-                <View className="gap-1.5 rounded-2xl p-3" style={{ backgroundColor: p.tint }}>
+                <View className="gap-1 rounded-xl p-2.5" style={{ backgroundColor: p.tint }}>
                   <View className="flex-row items-center gap-1.5">
                     <ClipboardCheck color={p.brand} size={16} />
-                    <Txt bold size={12} style={{flexShrink:1}}>
+                    <Txt bold size="caption" style={{flexShrink:1}}>
                       {t('ບົດຮຽນທີ່ຈົບ', 'Lessons completed')}
                     </Txt>
                   </View>
                   <Bar value={completed} total={course.length} />
-                  <Muted size={12}>
+                  <Muted size="caption">
                     {completed} / {course.length}
                   </Muted>
                 </View>
@@ -386,14 +387,14 @@ export default function PrepApp() {
               <View
                 className="flex-row flex-wrap items-center justify-between"
                 style={{ backgroundColor: p.card, borderBottomWidth: 1, borderColor: p.line,
-                  paddingHorizontal: wide ? 22 : 10, paddingVertical: wide ? 9 : 6 }}
+                  minHeight: 50, paddingHorizontal: ui.page.padding, paddingVertical: 4 }}
               >
                 {wide ? (
                   <View className="flex-row items-center gap-2">
                     <BookOpen size={16} color={p.dim} />
                     <Muted>{t('ພາສາອັງກິດ', 'English')}</Muted>
                     <ChevronRight size={14} color={p.dim} />
-                    <Txt size={14} bold>
+                    <Txt bold>
                       {t(current[2], current[3])}
                     </Txt>
                   </View>
@@ -404,14 +405,13 @@ export default function PrepApp() {
                       accessibilityLabel={t('ເປີດເມນູ', 'Open menu')}
                       accessibilityState={{ expanded: menuOpen }}
                       onPress={() => setMenuOpen(true)}
-                      className="items-center justify-center rounded-xl"
+                      className="items-center justify-center"
                       style={({ pressed }) => ({
-                        width: 44,
-                        height: 44,
+                        ...ui.iconButton,
                         backgroundColor: pressed ? p.tint : p.page,
                       })}
                     >
-                      <Menu size={22} color={p.ink} />
+                      <Menu size={20} color={p.ink} />
                     </Pressable>
                     {width >= 360 && !state.preferences.largeText && logo}
                   </View>
@@ -429,11 +429,11 @@ export default function PrepApp() {
                         onPress={() => setLanguage(code)}
                         className="items-center justify-center rounded-full"
                         style={({ pressed, hovered }) => ({
-                          minHeight: wide ? 32 : 44, minWidth: 44, paddingHorizontal: 8,
+                          minHeight: 36, minWidth: 40, paddingHorizontal: 6,
                           backgroundColor: active ? p.brand : pressed || hovered ? p.tint : 'transparent',
                         })}
                       >
-                        <Txt bold size={13} color={active ? p.card : p.dim}>{label}</Txt>
+                        <Txt bold size="label" color={active ? p.card : p.dim}>{label}</Txt>
                       </Pressable>
                     })}
                   </View>
@@ -442,7 +442,7 @@ export default function PrepApp() {
                     accessibilityLabel={t('ປ່ຽນໂໝດສີ', 'Change theme')}
                     onPress={theme}
                     className="items-center justify-center"
-                    style={{minHeight:wide?36:44, minWidth:44}}
+                    style={ui.iconButton}
                   >
                     {state.dark ? (
                       <Sun size={19} color={p.ink} />
@@ -460,11 +460,7 @@ export default function PrepApp() {
                   style={{
                     alignSelf: 'center',
                     width: '100%',
-                    maxWidth: 1220,
-                    paddingHorizontal: wide ? 24 : 14,
-                    paddingTop: wide ? 18 : 12,
-                    paddingBottom: 40,
-                    gap: wide ? 12 : 10,
+                    ...ui.page,
                   }}
                   key={route + (practice.saving.generation || 0)}
                 >
@@ -473,7 +469,7 @@ export default function PrepApp() {
                   {(practice.cloudError || practice.cloud?.error) && <Txt accessibilityRole="alert">{t('ເຊື່ອມຕໍ່ບັນຊີບໍ່ໄດ້', 'Account unavailable. Using guest data.', 'เชื่อมบัญชีไม่ได้ กำลังใช้ข้อมูลผู้เยี่ยมชม')}</Txt>}
                   {practice.cloud?.status === 'error' && <Btn onPress={practice.cloud.queue.flush}>{t('ຊິງບໍ່ສຳເລັດ ລອງໃໝ່','Cloud sync failed. Retry or restore from My progress.','ซิงก์ไม่ได้ ลองใหม่หรือกู้คืนที่ผลการเรียน')}</Btn>}
                   {state.storageIssue && (
-                    <View style={{ backgroundColor: p.tint, padding: 14, borderRadius: 16, gap: 8 }}>
+                    <View style={{ backgroundColor: p.tint, ...ui.card, gap: 8 }}>
                       <Txt accessibilityRole="alert">{t('ບັນທຶກບໍ່ໄດ້. ກວດພື້ນທີ່ ແລະ ແຖບອື່ນ. ສຳຮອງຂໍ້ມູນກ່ອນປິດໜ້າ.', 'Storage error. Check free space and other tabs. Export a backup before leaving.')}</Txt>
                       {!!practice.blocked.size && <Muted>{t('ອ່ານບໍ່ໄດ້ ແລະ ຈະບໍ່ຂຽນທັບ', 'Unreadable data kept untouched and excluded from backup') + ' · ' + [...practice.blocked].join(', ')}</Muted>}
                       {!!practice.dirty.size && <Btn onPress={() => { practice.retry(); refresh() }}>{t('ລອງບັນທຶກອີກຄັ້ງ', 'Retry saving')}</Btn>}
@@ -514,17 +510,17 @@ export default function PrepApp() {
                 </Reveal>
               </ScrollView>
               {!wide && <View style={{ flexDirection: 'row', backgroundColor: p.card, borderTopWidth: 1,
-                borderColor: p.line, paddingHorizontal: 5, paddingTop: 4, paddingBottom: Platform.OS === 'ios' ? 24 : 4 }}>
+                borderColor: p.line, paddingHorizontal: 5, paddingTop: 3, paddingBottom: Platform.OS === 'ios' ? 24 : 3 }}>
                 {tabs.map(([key, Icon, ...labels]) => {
                   const active = selected === key || (key === 'courses' && ['path/reading','grammar'].includes(selected))
                   const color = active ? p.brand : p.dim
                   return <Pressable key={key} accessibilityRole="button" accessibilityState={{selected: active}}
                     onPress={() => go(key)} style={{flexGrow: 1, flexShrink: 1,
                       flexBasis: state.preferences.largeText ? 'auto' : 0,
-                      minHeight: 46, borderRadius: 11, gap: 1,
+                      minHeight: 42, borderRadius: ui.controlRadius, gap: 1,
                       justifyContent: 'center', alignItems: 'center', backgroundColor: active ? p.tint : 'transparent'}}>
                     <Icon color={color} size={19} />
-                    <Txt color={color} size={11} bold={active} style={{textAlign:'center'}}>{t(...labels)}</Txt>
+                    <Txt color={color} size="caption" bold={active} style={{textAlign:'center'}}>{t(...labels)}</Txt>
                   </Pressable>
                 })}
               </View>}

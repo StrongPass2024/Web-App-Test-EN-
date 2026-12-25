@@ -306,12 +306,12 @@ export function Voice({ phraseId, ex, entry, answer, onAnswer }) {
   return (
     <Container>
       <Row>
-        <Headphones size={24} color={p.brand} />
+        <Headphones size={20} color={p.brand} />
         <VoiceActivity active={phase === 'recording' || phase === 'speaking'} color={p.brand} />
       </Row>
       {exam && <Muted>{t('ອ່ານອອກສຽງຕາມຕົວຢ່າງ', 'Read aloud · Model answer')}</Muted>}
       <Reveal kind="slide">
-        <Txt bold size={22}>
+        <Txt bold size="section">
           {ex.text}
         </Txt>
       </Reveal>
@@ -379,7 +379,7 @@ export function Voice({ phraseId, ex, entry, answer, onAnswer }) {
       {(exam ? !!answer?.matches : !!heard) && <>
         <Txt bold>{t('✓ ກົງກັນ   ↻ ຝຶກອີກ', '✓ Matched   ↻ Practise again')} · {matches.filter(v => v.matched).length}/{matches.length}</Txt>
         <Row>{matches.map(({ word, matched }, i) => <View key={i} style={{
-          paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, backgroundColor: matched ? '#d5efe5' : '#ffebbc',
+          paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, backgroundColor: matched ? '#d5efe5' : '#ffebbc',
         }}><Txt bold color={matched ? '#21523d' : '#784111'}>{matched ? '✓ ' : '↻ '}{word}</Txt></View>)}</Row>
       </>}
       <Muted>

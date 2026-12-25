@@ -3,7 +3,7 @@ import Svg, { Circle, G, Path, Rect } from 'react-native-svg'
 
 export default function NoteArt() {
   return (
-    <Svg width={172} height={136} viewBox="0 0 200 160" accessible={false}>
+    <Svg width={130} height={104} viewBox="0 0 200 160" accessible={false}>
       <Circle cx="99" cy="80" r="67" fill="#dcd7ff" opacity=".56" />
       <Path d="M20 52l3 8 8 3-8 3-3 8-3-8-8-3 8-3zM158 14l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" fill="#ffbb46" />
       <G transform="rotate(-10 100 80)">

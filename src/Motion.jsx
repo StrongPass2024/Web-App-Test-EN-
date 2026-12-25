@@ -86,7 +86,7 @@ function AnimatedReveal({ children, replay, delay, kind = 'rise', style }) {
 export function FlipSurface({ back, frontFace, backFace, color }) {
   const v = useMotionValue(back ? 1 : 0, { duration: 340 })
   return (
-    <View pointerEvents="none" style={{ borderRadius: 16, overflow: 'hidden' }}>
+    <View pointerEvents="none" style={{ borderRadius: 12, overflow: 'hidden' }}>
       {[frontFace, backFace].map((face, i) => {
         const visible = back === Boolean(i)
         const angle = v.interpolate({
@@ -106,10 +106,10 @@ export function FlipSurface({ back, frontFace, backFace, color }) {
             style={[
               !visible && StyleSheet.absoluteFill,
               {
-                minHeight: 168,
-                padding: 18,
-                gap: 12,
-                borderRadius: 16,
+                minHeight: 136,
+                padding: 12,
+                gap: 10,
+                borderRadius: 12,
                 alignItems: 'center',
                 justifyContent: 'center',
                 backgroundColor: color,
