@@ -29,7 +29,7 @@ export const readings = texts.map((unit, index) => {
     ['ຫຼັກຖານໃນເລື່ອງ · ' + evidence, 'Text evidence · ' + evidence], 'หลักฐานจากเรื่อง · ' + evidence))
   return {
     id, level, title, track: 'reading', minutes: level.startsWith('A') ? 5 : 8,
-    passage, write, examples, checks, intro: [passage, passage],
+    passage, sentences, evidence, write, examples, checks, intro: [passage, passage],
     th: 'อ่านเรื่องแล้วสังเกตคำที่ใช้ในสองประโยคตัวอย่าง จากนั้นตอบคำถามและฝึกเขียนด้วยสำนวนของคุณเอง',
   }
 })

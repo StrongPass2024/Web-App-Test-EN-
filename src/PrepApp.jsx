@@ -1,3 +1,6 @@
+import {Mission} from './PracticeTools'
+import SaveInfo from './SaveInfo'
+import { UpdateNotice } from './Offline'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
   AppState,
@@ -77,6 +80,9 @@ export default function PrepApp() {
   const web = Platform.OS === 'web',
     stack = useRef([]),
     scroll = useRef(null)
+  const view = practice ? (practice.views ??= new Map()).get(route) || {} : {}
+  if (practice) practice.views.set(route,view)
+  const remember = data => Object.assign(view,data)
   const [fonts, error] = useFonts(web ? {} : {
     Folio: require('../fonts/PhetsarathOT-Regular.ttf'),
     FolioBold: require('../fonts/PhetsarathOT-Bold.ttf'),
@@ -136,7 +142,8 @@ export default function PrepApp() {
   }, [web, practice])
   useEffect(() => {
     setMenuOpen(false)
-    scroll.current?.scrollTo({ y: 0, animated: false })
+    const restore = /^(words|courses|grammar|path|library)(\/|$)/.test(route)
+    scroll.current?.scrollTo({ y: restore ? view.y || 0 : 0, animated: false })
     if (web) {
       window.scrollTo(0, 0)
       const heading = document.querySelector('#root [role="heading"]')
@@ -223,7 +230,7 @@ export default function PrepApp() {
     save('lang')
   }
   const ctx = {
-    ...practice, p, go, refresh, save, setLanguage, persist: practice.save, completed, wide,
+    ...practice, view, remember, p, go, refresh, save, setLanguage, persist: practice.save, completed, wide,
     slowListening, setSlowListening,
   }
   const theme = () => {
@@ -266,10 +273,7 @@ export default function PrepApp() {
     </React.Fragment>
   ))
   const logo = (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Folio"
-      onPress={() => go('learn')}
+    <View
       className="flex-row items-center gap-2"
     >
       <View className="rounded-xl bg-iris p-2">
@@ -278,7 +282,7 @@ export default function PrepApp() {
       <Txt bold size={27} style={{ letterSpacing: -1.7 }}>
         Folio
       </Txt>
-    </Pressable>
+    </View>
   )
   return (
     <MotionProvider>
@@ -370,7 +374,7 @@ export default function PrepApp() {
             )}
             <View className="flex-1 min-w-0">
               <View
-                className="flex-row items-center justify-between px-5 py-3"
+                className="flex-row flex-wrap items-center justify-between px-5 py-3"
                 style={{ backgroundColor: p.card, borderBottomWidth: 1, borderColor: p.line }}
               >
                 {wide ? (
@@ -398,7 +402,7 @@ export default function PrepApp() {
                     >
                       <Menu size={22} color={p.ink} />
                     </Pressable>
-                    {logo}
+                    {!state.preferences.largeText && logo}
                   </View>
                 )}
                 <View className="flex-row items-center">
@@ -427,7 +431,9 @@ export default function PrepApp() {
                   </Pressable>
                 </View>
               </View>
-              <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets style={{ flex: 1 }}>
+              <ScrollView ref={scroll} scrollEventThrottle={60}
+                onScroll={event=>remember({y:event.nativeEvent.contentOffset.y})}
+                onContentSizeChange={()=>{ if (view.y && ['words','courses','grammar','path','library'].includes(page)) scroll.current?.scrollTo({y:view.y,animated:false}) }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets style={{ flex: 1 }}>
                 <Reveal
                   immediate={['studio', 'grammar', 'courses', 'library'].includes(page) || route === 'path/reading'}
                   style={{
@@ -438,8 +444,10 @@ export default function PrepApp() {
                     paddingBottom: 60,
                     gap: 14,
                   }}
-                  key={route}
+                  key={route + (practice.saving.generation || 0)}
                 >
+                  <UpdateNotice />
+                  <SaveInfo />
                   {(practice.cloudError || practice.cloud?.error) && <Txt accessibilityRole="alert">{t('ເຊື່ອມຕໍ່ບັນຊີບໍ່ໄດ້', 'Account unavailable. Using guest data.', 'เชื่อมบัญชีไม่ได้ กำลังใช้ข้อมูลผู้เยี่ยมชม')}</Txt>}
                   {practice.cloud?.status === 'error' && <Btn onPress={practice.cloud.queue.flush}>{t('ຊິງບໍ່ສຳເລັດ ລອງໃໝ່','Cloud sync failed. Retry or restore from My progress.','ซิงก์ไม่ได้ ลองใหม่หรือกู้คืนที่ผลการเรียน')}</Btn>}
                   {state.storageIssue && (
@@ -450,10 +458,10 @@ export default function PrepApp() {
                       {web && page !== 'history' && <Btn onPress={() => go('history')}>{t('ສຳຮອງຂໍ້ມູນ', 'Data & Backup')}</Btn>}
                     </View>
                   )}
-                  {page === 'lesson' ? (
+                  {page === 'mission' ? <Mission/> : page === 'lesson' ? (
                     <Lesson id={id} />
                   ) : page === 'placement' ? (
-                    <Placement />
+                    <Placement mode={id} />
                   ) : page === 'notes' ? (
                     <Notes id={id} scrollToTop={() => scroll.current?.scrollTo({ y: 0, animated: false })} />
                   ) : ['grammar', 'courses', 'path'].includes(page) ? (

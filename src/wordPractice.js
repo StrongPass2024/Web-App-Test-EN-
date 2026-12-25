@@ -1,9 +1,10 @@
 import { shuffle } from './practice.js'
 import { studyDay } from './progress.js'
-import { translations } from './glossary.js'
+import { glossesFor, lemma, normalizeTerm, dictionary } from './glossary.js'
 export { studyDay }
 
 export const wordCount = 7298
+export const supplementalCount = 92
 const intervals = [1, 3, 7, 14, 30, 60]
 
 export function wordStats(records, day = studyDay()) {
@@ -18,24 +19,51 @@ export function wordStats(records, day = studyDay()) {
 export function markWord(record, correct, day = studyDay()) {
   // Extra practice counts toward today's goal without skipping future reviews.
   if (correct && record?.due > day) return { ...record, last: day }
+  const retention=Number.isInteger(record?.last) && day-record.last>=7?{retained:correct,recalledAt:day}:{}
   const stage = correct ? Math.min(intervals.length, (record?.stage || 0) + 1) : 0
-  return { ...record, ...(!correct && { misses: (record?.misses || 0) + 1 }), stage, last: day, due: day + (intervals[stage - 1] || 0) }
+  return { ...record,...retention, ...(!correct && { misses: (record?.misses || 0) + 1 }), stage, last: day, due: day + (intervals[stage - 1] || 0) }
 }
 
-export function selectWords(words, records, { query, level, topic, mode }, day = studyDay()) {
-  const term = query.toLowerCase().trim()
-  const list = words.filter(w => (!level || w.level === level) && (!topic || w.topic === topic)
-    && (mode !== 'saved' || records[w.id]?.saved)
-    && (mode !== 'due' || records[w.id]?.due <= day)
-    && (mode !== 'missed' || records[w.id]?.misses >= 2)
-    && (!term || w.word.toLowerCase().includes(term) || w.phrases.some(p => p.toLowerCase().includes(term))
-      || translations.get(w.word)?.some(g => g.lo.includes(term) || g.th.includes(term))))
-  if (mode === 'missed') list.sort((a,b) => records[b.id].misses - records[a.id].misses)
-  if (term) {
-    const rank = w => w.word.toLowerCase() === term ? 0 : w.word.toLowerCase().startsWith(term) ? 1 : 2
-    list.sort((a, b) => rank(a) - rank(b))
+function near(a,b) {
+  if (a.length < 3 || Math.abs(a.length-b.length)>1) return false
+  let i=0
+  while (i < a.length && a[i]===b[i]) i++
+  if (a.length!==b.length) return a.slice(i+Number(a.length>b.length))===b.slice(i+Number(b.length>a.length))
+  return a.slice(i+1)===b.slice(i+1) || (a[i]===b[i+1] && a[i+1]===b[i] && a.slice(i+2)===b.slice(i+2))
+}
+
+const aliases = {book:['ປື້ມ','ຫນັງສື','จองล่วงหน้า'],cat:['เหมียว','น้องแมว'],apple:['แอปเปิ้ล'],library:['ຫໍສະຫມຸດ']}
+export function selectWords(words, records, { query='', level, topic, mode,revisions=[] }, day = studyDay()) {
+  const term = normalizeTerm(query)
+  const {list,index} = dictionary(words)
+  const root = lemma(term.replace(/^as /,''),index)
+  const custom = new Map()
+  const seen=new Set()
+  for(const r of revisions){
+    const key=JSON.stringify([r.word,r.lang,r.original])
+    if (r.status!=='published' || r.field!=='meanings' || seen.has(key)) continue
+    if (!list.some(w=>w.id===r.word && w.meanings.includes(r.original)))continue
+    seen.add(key)
+    custom.set(r.word,[...(custom.get(r.word)||[]),normalizeTerm(r.value)])
   }
-  return list
+  const ranks = [[],[],[],[],[]]
+  for (const w of list) {
+    const name = w.word.toLowerCase()
+    if (level && w.level!==level || topic && w.topic!==topic ||
+        mode==='saved' && !records[w.id]?.saved || mode==='due' && !(records[w.id]?.due<=day) ||
+        mode==='missed' && !(records[w.id]?.misses>=2)) continue
+    if (!term || name===term) { ranks[0].push(w); continue }
+    const terms = glossesFor(name).flatMap(g=>[g.text || '',...g.lo.split(' / '),...g.th.split(' / ')])
+      .concat(Object.hasOwn(aliases,name) ? aliases[name] : []).map(normalizeTerm)
+    if (custom.has(w.id)) terms.push(...custom.get(w.id))
+    if (name===root || terms.includes(term)) ranks[1].push(w)
+    else if (name.startsWith(term)) ranks[2].push(w)
+    else if (name.includes(term) || w.phrases.some(p=>p.toLowerCase().includes(term)) || terms.some(v=>v.includes(term))) ranks[3].push(w)
+    else if (near(term,name) || terms.some(v=>near(term,v))) ranks[4].push(w)
+  }
+  if (mode==='missed') for (const group of ranks) group.sort((a,b)=> records[b.id].misses-records[a.id].misses)
+  const results = ranks.slice(0,4).flat()
+  return results.length ? results : ranks[4]
 }
 
 export function practiceDeck(list, records, day = studyDay()) {

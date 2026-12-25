@@ -49,9 +49,9 @@ export const mocks = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].map((level) => ({
   log: false,
   limit: 0,
 }))
-export function missedQuestions(results) {
+export function missedQuestions(results,includeUnsure=false) {
   const latest = new Map()
   for (const result of results)
     for (const row of result.rows) if (!latest.has(row.q.id)) latest.set(row.q.id, row)
-  return [...latest.values()].filter((row) => row.q.type !== 'writing' && !row.ok)
+  return [...latest.values()].filter((row) => row.q.type !== 'writing' && (!row.ok || includeUnsure && row.unsure))
 }

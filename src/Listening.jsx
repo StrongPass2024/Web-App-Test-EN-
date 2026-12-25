@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Platform, View } from 'react-native'
 import * as Speech from 'expo-speech'
 import { Headphones, Square } from 'lucide-react-native'
-import { Btn, Card, Heading, Muted, Row, Txt, useStudy } from './ui'
+import { Btn, Card, Heading, Input, Muted, Row, Txt, useStudy } from './ui'
 import { VoiceSelector, useEnglishVoice } from './VoiceSelector'
 import { levels } from './practice'
 import { listeningLessons } from './listening'
@@ -33,7 +33,7 @@ export default function Listening({ id }) {
   </>
 }
 
-export function ListeningPlayer({ text, entry, children }) {
+export function ListeningPlayer({ text, entry, children, repeatable=false }) {
   const { t, slowListening: slow, setSlowListening: setSlow } = useStudy()
   const [error, setError] = useState('')
   const [audioFailed, setAudioFailed] = useState(false)
@@ -47,6 +47,8 @@ export function ListeningPlayer({ text, entry, children }) {
   const hasClip = Platform.OS === 'web' && !!entry && !audioFailed
   const ready = hasClip && !voice
   const generation = useRef(0)
+  const loop = useRef(false)
+  const [repeating,setRepeating]=useState(false)
   const stop = () => {
     generation.current++
     return Speech.stop().catch(() => {})
@@ -67,10 +69,12 @@ export function ListeningPlayer({ text, entry, children }) {
     if (token !== generation.current) return
     if (Platform.OS === 'web' && (!window.speechSynthesis || !window.SpeechSynthesisUtterance)) return failed()
     try {
-      Speech.speak(text, {
+      const play=()=>Speech.speak(text, {
+        onDone:()=>{if(loop.current && generation.current===token)play()},
         language: voice?.lang || 'en-US', voice: voice?.voiceURI, rate: slow ? 0.7 : 0.9,
         onError: failed,
       })
+      play()
     } catch { failed() }
   }
   return <>
@@ -82,7 +86,13 @@ export function ListeningPlayer({ text, entry, children }) {
       ref={attachAudio}
       src={audioUrl(entry.file)}
       onError={() => setAudioFailed(true)} style={{ width: '100%' }} />
-      : <Row><Btn primary icon={Headphones} onPress={speak}>{t('ຟັງ', 'Listen / replay')}</Btn><Btn icon={Square} onPress={stop}>{t('ຢຸດ', 'Stop')}</Btn></Row>}
+      : <Row><Btn primary icon={Headphones} onPress={speak}>{t('ຟັງ', 'Listen / replay')}</Btn><Btn icon={Square} onPress={()=>{loop.current=false;setRepeating(false);stop()}}>{t('ຢຸດ', 'Stop')}</Btn></Row>}
+    {repeatable && !ready && <Btn selected={repeating} onPress={()=>{
+      loop.current=!loop.current
+      setRepeating(loop.current)
+      if(loop.current)speak()
+      else stop()
+    }}>{t('ຟັງຊ້ຳ','Loop this sentence','วนเสียงประโยคนี้')}</Btn>}
     <Row><Btn selected={slow} onPress={() => { stop(); setSlow(!slow) }}>{slow ? t('ຊ້າ', 'Slow') : t('ປົກກະຕິ', 'Normal speed')}</Btn>
       {children}</Row>
     {!!error && <Txt accessibilityRole="alert">{error}</Txt>}
@@ -91,6 +101,11 @@ export function ListeningPlayer({ text, entry, children }) {
 
 function Exercise({ lesson, entry }) {
   const { t, p, state, save, activity } = useStudy()
+  const [part,select]=useState(-1)
+  const [dictation,write]=useState('')
+  const [show,check]=useState(false)
+  const segments=lesson.text.split(/(?<=[.!?])\s+/)
+  const clean=v=>v.toLowerCase().replace(/[^a-z0-9 ]/g,'').trim().replace(/\s+/g,' ')
   const [reveal, setReveal] = useState(false)
   const draft = state.audioQuiz[lesson.id]
   const answer = lesson.options.includes(draft?.option) ? lesson.options.indexOf(draft.option) : null
@@ -106,6 +121,15 @@ function Exercise({ lesson, entry }) {
     <ListeningPlayer text={lesson.text} entry={entry}>
       <Btn selected={reveal} onPress={() => setReveal(!reveal)}>{reveal ? t('ເຊື່ອງຂໍ້ຄວາມ', 'Hide transcript') : t('ເບິ່ງຂໍ້ຄວາມ', 'Show transcript')}</Btn>
     </ListeningPlayer>
+    <Row><Muted>{t('ຂຽນຕາມສຽງ','Dictation','เขียนตามเสียง')}</Muted>
+      {segments.map((_,i)=><Btn key={i} selected={part===i} onPress={()=>{select(part===i?-1:i);write('');check(false)}}>{i+1}</Btn>)}
+    </Row>
+    {part>=0 && <>
+      <ListeningPlayer key={part} repeatable text={segments[part]}/>
+      <Input label={t('ພິມຕາມສຽງ','Type what you hear','พิมพ์ตามที่ได้ยิน')} value={dictation} onChangeText={v=>{write(v);check(false)}}/>
+      <Btn disabled={!dictation.trim()} onPress={()=>check(true)}>{t('ກວດ','Check')}</Btn>
+      {show && <Txt>{clean(dictation)===clean(segments[part])?'✓ ':'× '}{segments[part]}</Txt>}
+    </>}
     {reveal && <Txt>{lesson.text}</Txt>}
     <Txt bold>{lesson.question}</Txt>
     <View style={{ gap: 8 }}>{lesson.options.map((option, i) => <Btn key={option} selected={answer === i} disabled={checked} onPress={() => update(i)}>{option}</Btn>)}</View>

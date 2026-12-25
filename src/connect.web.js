@@ -43,13 +43,14 @@ export async function connect(guest, show, refresh) {
       removeItem:k => records.delete(k),
     })
     if (source && !account.commit(parseFile(JSON.stringify(source.payload)))) throw Error()
-    const cloud = { client, profile, user, guest, cacheKey, revision:source?.revision, status:'ready' }
-    const cache = pending => sessionStorage.setItem(cacheKey, JSON.stringify({revision:cloud.revision, pending, payload:backup(account.state)}))
+    const cloud = { client, profile, user, guest, cacheKey, revision:source?.revision, status:'ready', syncedAt:cached?.syncedAt }
+    const cache = pending => sessionStorage.setItem(cacheKey, JSON.stringify({revision:cloud.revision, syncedAt:cloud.syncedAt, pending, payload:backup(account.state)}))
     cloud.queue = syncQueue(async () => {
       cloud.revision = await upload(client, account.state, id, cloud.revision)
       cache(true)
     }, status => {
       cloud.status = status
+      if (status==='saved') cloud.syncedAt=Date.now()
       try { cache(status !== 'saved') } catch { cloud.status = 'error' }
       refresh()
     })

@@ -4,7 +4,7 @@ import { advance } from './adaptive'
 import { placement, recommend } from './placementTest'
 import { Bar, Btn, Card, Heading, Muted, Row, Txt, useStudy } from './ui'
 
-export default function Placement() {
+export default function Placement({mode}) {
   const { state, t, save, go, activity, skillName } = useStudy()
   const { answers, choice } = state.placement || { answers: [], choice: null }
   function update(answers, choice = null) {
@@ -13,14 +13,17 @@ export default function Placement() {
   }
   const q = placement[answers.length]
   const result = recommend(answers)
-  if (state.adaptive) return <>
+  React.useEffect(()=>{
+    if (mode==='adaptive' && !state.adaptive) { state.adaptive=advance(); save('adaptive') }
+  },[mode])
+  if (mode==='adaptive') return state.adaptive ? <>
     <Adaptive />
-    <Btn onPress={() => { state.adaptive = null; save('adaptive') }}>{t('ຈົບຊຸດນີ້ ແລະ ກັບໄປຊຸດ 12 ຂໍ້','End adaptive test and return to 12 questions','จบชุดปรับระดับและกลับไปชุด 12 ข้อ')}</Btn>
-  </>
+    <Btn onPress={()=>go('placement')}>{t('ກັບໄປຊຸດ 12 ຂໍ້','Standard placement · 12 questions','กลับไปแบบปกติ 12 ข้อ')}</Btn>
+  </> : null
   return <>
     <Heading title={t('ທົດສອບວັດລະດັບ', 'Placement test')}
       sub={t('ຜົນ CEFR ເປັນການປະເມີນເບື້ອງຕົ້ນເພື່ອເລືອກລະດັບຮຽນ', 'Preliminary CEFR estimate to help you choose a starting level.', 'ผล CEFR เป็นการประเมินเบื้องต้นเพื่อเลือกระดับเริ่มเรียน')} />
-    <Btn onPress={() => { state.adaptive = advance(); save('adaptive') }}>
+    <Btn onPress={() => go('placement/adaptive')}>
       {t('ວັດລະດັບແບບປັບຄວາມຍາກ · 16 ຂໍ້','Adaptive placement · 16 questions','วัดระดับแบบปรับความยาก · 16 ข้อ')}
     </Btn>
     <Card>
@@ -47,7 +50,7 @@ export default function Placement() {
         <Btn onPress={() => update([])}>{t('ລອງອີກຄັ້ງ', 'Try again')}</Btn>
       </>}
       {state.placement && !state.storageIssue && <Muted>{t('ບັນທຶກໃນອຸປະກອນແລ້ວ', 'Saved on this device')}</Muted>}
-      <Btn onPress={() => go('learn')}>{t('ໜ້າຫຼັກ', 'Overview')}</Btn>
+
     </Card>
   </>
 }

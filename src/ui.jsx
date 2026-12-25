@@ -28,19 +28,23 @@ export const font = (bold = false) => Platform.OS === 'web'
   ? '"Noto Sans Lao", "Noto Sans Thai", "Lao UI", "Phetsarath OT", sans-serif'
   : bold ? 'FolioBold' : 'Folio'
 export function Txt({ children, size = 16, bold = false, color, style, ...rest }) {
-  const { p } = useStudy()
+  const { p,state } = useStudy()
+  const scale=state.preferences.largeText?2:1
   return (
     <Text
       {...rest}
       style={[
         {
-          fontSize: size,
-          lineHeight: Math.ceil(size * 1.52),
+          fontSize: size*scale,
+          maxWidth: '100%',
+          ...(Platform.OS==='web' && {overflowWrap:'anywhere'}),
+          lineHeight: Math.ceil(size * scale * 1.52),
           fontFamily: font(bold),
           color: color || p.ink,
           fontWeight: bold ? '700' : '400',
         },
         style,
+        scale===2 && {lineHeight:Math.ceil(size * scale * 1.52)},
       ]}
     >
       {children}
@@ -80,7 +84,7 @@ export function Btn({
   children,
   onPress,
   primary = false,
-  selected = false,
+  selected,
   disabled = false,
   icon: Icon,
   style,
@@ -91,14 +95,16 @@ export function Btn({
   return (
     <Pressable
       accessibilityRole="button"
+      aria-pressed={Platform.OS==='web' ? selected : undefined}
       accessibilityLabel={label}
-      accessibilityState={{ disabled, selected }}
+      accessibilityState={{ disabled, ...(selected!==undefined && { selected }) }}
       disabled={disabled}
       onPress={onPress}
       className="flex-row gap-2 items-center justify-center rounded-2xl px-4 py-2.5"
       style={({ pressed }) => [
         {
-          minHeight: 43,
+          maxWidth:'100%',
+          minHeight: 44,
           borderWidth: 1,
           borderColor: primary ? '#5147c7' : selected ? p.brand : p.line,
           backgroundColor: primary ? '#5147c7' : selected ? p.tint : p.card,
@@ -118,7 +124,7 @@ export function Row({ children }) {
   return <View className="flex-row flex-wrap items-center gap-2">{children}</View>
 }
 export function Input({ label, ...props }) {
-  const { p } = useStudy()
+  const { p,state } = useStudy()
   return (
     <View className="gap-1">
       <Txt bold size={14}>
@@ -135,7 +141,7 @@ export function Input({ label, ...props }) {
           borderColor: p.line,
           borderRadius: 13,
           fontFamily: font(),
-          fontSize: 16,
+          fontSize: state.preferences.largeText?32:16,
           padding: 12,
           minHeight: props.multiline ? 136 : 43,
           textAlignVertical: props.multiline ? 'top' : 'center',

@@ -1,3 +1,4 @@
+import Quality from './Quality.jsx'
 import React, { useState } from 'react'
 import { View } from 'react-native'
 import DataBackup, { ExportTest } from './DataBackup'
@@ -57,6 +58,7 @@ export default function Author({ scrollToTop }) {
         <Btn onPress={() => open({ kind: 's' })}>{t('ສ້າງຊຸດຝຶກ', 'Build test')}</Btn>
       </Row>
       <Classroom />
+      <Quality bank={examLibrary(state.catalog).bank} />
       <DataBackup testsOnly />
       <Card>
         <Input label={t('ຄົ້ນຫາ', 'Search')} value={search} onChangeText={setSearch} />

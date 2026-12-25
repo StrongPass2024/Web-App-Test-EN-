@@ -1,3 +1,6 @@
+import {Platform} from 'react-native'
+import {printReport} from './reports'
+import {weekSummary} from './progress'
 import React, { useState } from 'react'
 import { View } from 'react-native'
 import { Bar, Btn, Card, Muted, Row, Txt, useStudy } from './ui'
@@ -7,9 +10,17 @@ import { calendarMonth, skillSummary, streak, studyDay } from './progress'
 
 export default function Progress() {
   const { state, t, skillName, go, p, save } = useStudy()
+  const steps=[
+    t('ເລືອກເມນູ','Choose an item','เลือกเมนู'),
+    t('ສັ່ງຢ່າງສຸພາບ','Order politely','สั่งอย่างสุภาพ'),
+    t('ຢືນຢັນອາຫານ','Confirm the order','ยืนยันรายการ')
+  ]
+  const goals=state.preferences.ordering || []
   const { wordGoal } = state.preferences
   const [week, setWeek] = useState(0)
   const today = studyDay()
+  const weekly=weekSummary(state.session.results,today)
+  const done=course.filter(l=>state.learning[l.id]?.completed)
   const summary = skillSummary(state)
   const weakest = summary.filter(s => s.percent !== null && s.percent < 100 && s.skill !== 'Writing')
     .sort((a, b) => a.percent - b.percent)[0]
@@ -33,6 +44,28 @@ export default function Progress() {
   }
   const end = today - week * 7
   return <>
+    <Card>
+      <Btn selected={!!state.preferences.largeText} onPress={()=>{state.preferences.largeText=!state.preferences.largeText;save('preferences')}}>
+        {t('ຂະໜາດໂຕໜັງສື','Text size','ขนาดตัวอักษร')} · {state.preferences.largeText?'100%':'200%'}
+      </Btn>
+      <Txt bold>{t('ຜົນສອບ 7 ມື້','Exams · last seven days','ผลสอบ 7 วันล่าสุด')}</Txt>
+      {!weekly.changes.length && <Muted>{t('ຍັງບໍ່ມີຄະແນນ','No graded tests yet','ยังไม่มีผลสอบที่ให้คะแนน')}</Muted>}
+      {weekly.changes.map(v=><Txt key={v.skill}>{skillName(v.skill)} · {v.hits}/{v.n} {v.delta===null?'':(v.delta>0?'+':'')+v.delta+' '+t('ຈຸດເປີເຊັນ','percentage points vs last week','จุดเปอร์เซ็นต์เทียบสัปดาห์ก่อน')}</Txt>)}
+      {weekly.repeated.map(([id,n])=>{
+        const lesson=course.find(l=>l.id===id)
+        return <Muted key={id}>{t('ຜິດຊ້ຳ','Repeated misses','ผิดซ้ำ')} · {lesson?t(...lesson.title):id} × {n}</Muted>
+      })}
+      <Txt bold>{t('ສັ່ງອາຫານ · ກວດເອງ','Ordering lunch · self-check','สั่งอาหาร · ประเมินด้วยตัวเอง')} · {goals.length}/3</Txt>
+      <Row>{steps.map((label,i)=><Btn key={i} selected={goals.includes(i)} onPress={()=>{
+        state.preferences.ordering=goals.includes(i)?goals.filter(n=>n!==i):[...goals,i]
+        save('preferences')
+      }}>{label}</Btn>)}</Row>
+      {weakest && <Btn onPress={()=>go(routes[weakest.skill])}>{t('ຝຶກຕໍ່','Next goal','เป้าหมายถัดไป')} · {skillName(weakest.skill)}</Btn>}
+      {Platform.OS==='web' && <Btn onPress={()=>printReport('Folio · '+t('ບັນທຶກການຮຽນ','Learning record','บันทึกการเรียน'),[
+        [t('ບໍ່ແມ່ນໃບຢັ້ງຢືນ CEFR','Personal record only. No CEFR qualification.','บันทึกส่วนตัว ไม่ใช่ใบรับรอง CEFR')],
+        ...done.map(l=>[l.level,t(...l.title)]),...summary.filter(v=>v.total).map(v=>[skillName(v.skill),v.correct+'/'+v.total])
+      ])}>{t('ພິມລາຍງານ','Print learning record','พิมพ์ใบสรุปบทเรียนและทักษะ')}</Btn>}
+    </Card>
     <Card>
       <Row>
         <Txt bold size={20}>{t('ຝຶກຕິດຕໍ່ກັນ', 'Daily streak')}</Txt>

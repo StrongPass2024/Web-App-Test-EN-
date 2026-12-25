@@ -61,7 +61,8 @@ function active(a) {
   if (!object(a) || !id(a.id) || !list(a.items, q => validQuestion(q, true)) ||
     !int(a.index, 0, a.items.length - 1) || !int(a.exits) || !int(a.deadline)) return false
   const bank = new Map(a.items.map(q => [q.id, q]))
-  return testSet(a.set, bank) && a.set.ids.length === bank.size &&
+  return (a.unsure===undefined || map(a.unsure,(flag,k)=>bank.has(k) && bool(flag))) &&
+    testSet(a.set, bank) && a.set.ids.length === bank.size &&
     map(a.answers, (value, k) => answer(bank.get(k), value)) && map(a.flags, (flag, k) => bank.has(k) && bool(flag))
 }
 
@@ -69,7 +70,7 @@ function result(r) {
   return object(r) && id(r.id) && id(r.setId) && text(r.title) && optional(r.en) && text(r.level) &&
     int(r.at, 0, 8640000000000000) && int(r.pass, 0, 100) && bool(r.timedOut) && (r.exits === null || int(r.exits)) &&
     array(r.rows) && r.rows.length > 0 && int(r.score, 0, r.rows.length) &&
-    r.rows.every(row => object(row) && validQuestion(row.q, true) && answer(row.q, row.value) &&
+    r.rows.every(row => object(row) && (row.unsure===undefined || bool(row.unsure)) && validQuestion(row.q, true) && answer(row.q, row.value) &&
       (row.q.type === 'writing' ? row.ok === null : bool(row.ok)) &&
       (row.q.type === 'writing') === (r.rows[0].q.type === 'writing')) &&
     unique(r.rows.map(row => row.q.id))
@@ -77,6 +78,10 @@ function result(r) {
 
 export const checks = {
   catalog,
+  archive: v => list(v, a=>object(a) && id(a.id) && id(a.lesson) && text(a.body) && int(a.at,0,8640000000000000) && bool(a.saved)),
+  revisions: v => list(v, a=>object(a) && id(a.id) && wordId(a.word) && ['th','lo'].includes(a.lang) &&
+    ['draft','review','published'].includes(a.status) && text(a.value) && text(a.source) && text(a.rights) &&
+    string(a.reviewer) && int(a.at,0,8640000000000000) && text(a.original) && ['meanings','examples'].includes(a.field)),
   session: v => object(v) && (v.active === null || active(v.active)) && list(v.results, result),
   adaptive: v => v === null || (object(v) && levels.includes(v.level) && array(v.answers) && v.answers.length <= 16 &&
     list(v.items, q => validQuestion(q, true) && q.type === 'single') && v.items.length === Math.min(16, v.answers.length + 1) &&
@@ -86,7 +91,11 @@ export const checks = {
     v.answers.every((a, i) => int(a, 0, placement[i].options.length - 1)) &&
     (v.choice === null || (v.answers.length < placement.length && int(v.choice, 0, placement[v.answers.length].options.length - 1)))),
   lang: v => ['lo', 'en', 'th'].includes(v),
-  preferences: v => object(v) && int(v.wordGoal, 1, 100) && optional(v.goal) &&
+  preferences: v => object(v) && int(v.wordGoal, 1, 100) && optional(v.goal) && (v.quiet===undefined || bool(v.quiet)) && optional(v.explain) && optional(v.purpose) &&
+    (v.largeText===undefined || bool(v.largeText)) &&
+    (v.ordering===undefined || unique(v.ordering) && v.ordering.every(i=>int(i,0,2))) &&
+    (v.rest===undefined || unique(v.rest) && v.rest.every(d=>int(d))) &&
+    (v.order===undefined || map(v.order,id,k=>/^\d+$/.test(k))) &&
     (v.minutes === undefined || [5,10,15,30,60].includes(v.minutes)) &&
     optional(v.examDate) && (!v.examDate || (/^\d{4}-\d\d-\d\d$/.test(v.examDate) && Number.isFinite(Date.parse(v.examDate)))),
   dark: bool,
@@ -100,11 +109,11 @@ export const checks = {
     (v.result === null || bool(v.result)) && list(v.deck, d => object(d) && wordId(d.id) && unique(d.options) && d.options.every(text)) &&
     int(v.deck.length,1,10) && int(v.index,0,v.deck.length) && unique(v.missed) && v.missed.every(k => v.deck.some(d => d.id === k))),
   spoken: v => map(v, bool),
-  learning: v => map(v, l => object(l) && ['read', 'quiz', 'done'].includes(l.stage) && int(l.index) && bool(l.completed) && optional(l.selected)),
+  learning: v => map(v, l => object(l) && ['read', 'quiz', 'done'].includes(l.stage) && int(l.index) && bool(l.completed) && (l.section===undefined || int(l.section)) && (l.sentence===undefined || int(l.sentence,0,1000)) && optional(l.selected)),
   notes: v => list(v, n => object(n) && id(n.id) && string(n.title) && string(n.body) && string(n.tags) &&
       int(n.color, 0, 4) && bool(n.pinned) && bool(n.trashed) && (n.lessonId === null || id(n.lessonId)) &&
       int(n.updatedAt, 0, 8640000000000000) && list(n.tasks, task => object(task) && id(task.id) && string(task.text) && bool(task.done))),
-  words: v => map(v, w => object(w) && (w.saved === undefined || bool(w.saved)) && (w.misses === undefined || int(w.misses)) &&
+  words: v => map(v, w => object(w) && (w.recalledAt===undefined || int(w.recalledAt) && bool(w.retained)) && (w.saved === undefined || bool(w.saved)) && (w.misses === undefined || int(w.misses)) &&
       (w.stage === undefined && w.last === undefined && w.due === undefined || int(w.stage, 0, 6) && int(w.last) && int(w.due)), wordId),
   rubrics: v => map(v, values => unique(values) && values.every(i => int(i, 0, 3))),
   daily: v => map(v, (count, day) => int(count) && /^\d+$/.test(day) && int(+day, 0, 100000000)),
@@ -115,7 +124,7 @@ const validData = d => object(d) && Object.keys(d).length === keys.length &&
   keys.every(k => Object.hasOwn(d, k) && checks[k](d[k]))
 
 export function backup(state) {
-  return { format: 'folio-backup', version: 2, data: Object.fromEntries(keys.map(k => [k, state[k]])) }
+  return { format: 'folio-backup', version: 3, data: Object.fromEntries(keys.map(k => [k, state[k]])) }
 }
 
 export function shareTest(catalog, set) {
@@ -138,6 +147,10 @@ export function parseFile(source, testsOnly = false) {
     if (Object.hasOwn(record, 'prototype') && (testsOnly || record !== d?.words)) throw Error('Invalid key')
     for (const value of Object.values(record)) if (value && typeof value === 'object') pending.push(value)
   }
+  if (object(d) && file?.format==='folio-backup' && [1,2].includes(file.version)) {
+    if (!Object.hasOwn(d,'archive')) d.archive=[]
+    if (!Object.hasOwn(d,'revisions')) d.revisions=[]
+  }
   if (file?.format === 'folio-backup' && file.version === 1 && object(d)) {
     d.placement ??= null
     d.adaptive ??= null
@@ -147,7 +160,7 @@ export function parseFile(source, testsOnly = false) {
   }
   const valid = testsOnly
     ? file?.version === 1 && file.format === 'folio-test' && catalog(d) && d.sets.length === 1 && d.sets[0].ids.length === d.questions.length
-    : [1, 2].includes(file?.version) && file.format === 'folio-backup' && validData(d)
+    : [1, 2, 3].includes(file?.version) && file.format === 'folio-backup' && validData(d)
   if (!valid) throw Error('Invalid Folio file')
   return d
 }
@@ -167,4 +180,35 @@ export function resetProgress(state) {
   const bookmarks = Object.entries(state.words).filter(([, w]) => w.saved).map(([k]) => [k, { saved: true }])
   return { session: { active: null, results: [] }, placement: null, adaptive: null, learning: {}, listening: {}, spoken: {}, words: Object.fromEntries(bookmarks),
     wordRound: null, audioQuiz: {}, daily: {}, scores: {}, rubrics: {}, level: '' }
+}
+
+// Count stable IDs. A changed item with an existing ID is an overlap, never a new record.
+export function compareBackup(current,incoming) {
+  const groups = data => ({
+    notes:data.notes, archive:data.archive, revisions:data.revisions, results:data.session.results,
+    lessons:Object.keys(data.learning), words:Object.keys(data.words), drafts:Object.keys(data.drafts),
+    questions:data.catalog.questions, sets:data.catalog.sets,
+  })
+  const old = groups(current)
+  const key = v => v.id ?? v
+  return Object.entries(groups(incoming)).map(([name,list])=>{
+    const ids = new Set(old[name].map(key))
+    const overlap = list.filter(v=>ids.has(key(v))).length
+    return {name,current:ids.size,incoming:list.length,added:list.length-overlap,overlap,removed:ids.size-overlap}
+  })
+}
+
+// Keep account settings, existing IDs and active attempts. Only import independent additions.
+export function mergeGuest(account,guest) {
+  const union = (a,b)=>[...new Map([...b,...a].map(item=>[item.id,item])).values()]
+  const next = {...account}
+  for (const key of ['learning','drafts','words','spoken','listening','audioQuiz','rubrics','daily']) {
+    next[key]={...guest[key],...account[key]}
+  }
+  for (const key of ['notes','archive','revisions']) next[key]=union(account[key],guest[key])
+  next.revisions.sort((a,b)=>b.at-a.at)
+  next.archive.sort((a,b)=>b.at-a.at)
+  next.session={active:account.session.active || guest.session.active,
+    results:union(account.session.results,guest.session.results).sort((a,b)=>b.at-a.at)}
+  return parseFile(JSON.stringify(backup(next)))
 }

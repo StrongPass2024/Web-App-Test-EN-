@@ -5,17 +5,30 @@ import { Btn, Muted, Txt, useStudy } from './ui'
 import { sampleAnswer } from './writing'
 
 const criteria = [
-  ['ຂ້ອຍຕອບຄົບທຸກສ່ວນຂອງໂຈດ', 'I answered every part of the prompt.'],
-  ['ປະໂຫຍກສົມບູນ ແລະ ລຽງຄວາມຄິດຊັດເຈນ', 'My sentences are complete and my ideas follow a clear order.'],
-  ['ຂ້ອຍເລືອກຄຳສັບໃຫ້ເໝາະກັບຄວາມໝາຍ', 'My vocabulary fits what I want to say.'],
-  ['ຂ້ອຍກວດໄວຍາກອນ ການສະກົດ ແລະ ເຄື່ອງໝາຍແລ້ວ', 'I checked verb forms, spelling and punctuation.'],
+  ['ຂ້ອຍຕອບຄົບທຸກສ່ວນຂອງໂຈດ', 'I answered every part of the prompt.', 'ฉันตอบโจทย์ครบทุกส่วนแล้ว'],
+  ['ປະໂຫຍກສົມບູນ ແລະ ລຽງຄວາມຄິດຊັດເຈນ', 'My sentences are complete and my ideas follow a clear order.', 'ฉันเขียนประโยคสมบูรณ์และเรียงความคิดอย่างเป็นลำดับ'],
+  ['ຂ້ອຍເລືອກຄຳສັບໃຫ້ເໝາະກັບຄວາມໝາຍ', 'My vocabulary fits what I want to say.', 'ฉันเลือกคำศัพท์ได้ตรงความหมายที่ต้องการสื่อ'],
+  ['ຂ້ອຍກວດໄວຍາກອນ ການສະກົດ ແລະ ເຄື່ອງໝາຍແລ້ວ', 'I checked verb forms, spelling and punctuation.', 'ฉันตรวจรูปกริยา การสะกด และเครื่องหมายวรรคตอนแล้ว'],
 ]
 
 export default function WritingReview({ lessonId, reviewId = lessonId, value, sample }) {
   const { t, p, state, save, activity } = useStudy()
+  const [ignored,ignore]=useState([])
   const [open, setOpen] = useState(false)
   const checks = state.rubrics[reviewId] || []
   return <View style={{ gap: 8 }}>
+    {state.drafts[lessonId]===value && [
+      [/\bi\b/g,'I',t('ໃຊ້ I ຕົວໃຫຍ່','Capitalise the pronoun I.','สรรพนาม I ต้องใช้ตัวพิมพ์ใหญ่')],
+      [/\b(he|she|it) are\b/gi,'$1 is',t('ໃຊ້ is ກັບປະທານເອກະພົດ','Use is with a singular subject.','ใช้ is กับประธานเอกพจน์บุรุษที่สาม')],
+      [/\b(we|they|you) is\b/gi,'$1 are',t('ໃຊ້ are','Use are with we, they and you.','ใช้ are กับ we, they และ you')],
+    ].map(([pattern,replacement,why],i)=>{
+      const corrected=value.replace(pattern,replacement)
+      if(corrected===value || ignored.includes(i))return null
+      return <View key={i}><Muted>{why}</Muted><Txt>{corrected}</Txt>
+        <Btn onPress={()=>{state.drafts[lessonId]=corrected;state.rubrics[lessonId]=[];save('rubrics');save('drafts')}}>{t('ຍອມຮັບ','Accept','ยอมรับ')}</Btn>
+        <Btn onPress={()=>ignore([...ignored,i])}>{t('ຂ້າມ','Skip')}</Btn>
+      </View>
+    })}
     <Btn selected={open} onPress={() => setOpen(!open)}>
       {open ? t('ເຊື່ອງຄຳຕອບຕົວຢ່າງ', 'Hide sample answer') : t('ຄຳຕອບຕົວຢ່າງ', 'Sample answer')}
     </Btn>

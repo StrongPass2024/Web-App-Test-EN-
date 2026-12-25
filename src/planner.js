@@ -4,7 +4,9 @@ import { skillSummary, studyDay } from './progress.js'
 
 export const budgets = [5,10,15,30,60]
 export function plan(state, today = studyDay()) {
-  const { minutes = 10, examDate } = state.preferences
+  const { minutes = 10, examDate, rest=[],order={},purpose } = state.preferences
+  const last=Object.keys(state.daily).reduce((n,d)=>Math.max(n,Number(d)),-Infinity)
+  const returning=Number.isFinite(last) && today-last>2
   const countdown = examDate ? Date.parse(examDate) / 86400000 - today : null
   const graded = state.session.results.filter(r => r.rows[0].q.type !== 'writing' && levels.includes(r.level))
   const latest = graded[0]
@@ -22,15 +24,26 @@ export function plan(state, today = studyDay()) {
   const targeted = missed.map(row => course.find(l => l.id === row.q.lessonId)).filter(Boolean)
   const candidates = course.filter(l => l.level === level && !state.learning[l.id]?.completed)
   const preferred = candidates.filter(l => l.track === (weak?.skill === 'Grammar' ? 'grammar' : 'reading'))
-  const list = [...new Set([...inProgress,...targeted,...(weak ? preferred : []),...candidates,...course.filter(l => l.level === level)])]
+  const focus = candidates.filter(l=>purpose==='daily'?l.track!=='grammar' && !l.passage:purpose==='exam'?l.track==='grammar':false)
+  const list = [...new Set([...targeted,...inProgress,...focus,...(weak ? preferred : []),...candidates,...course.filter(l => l.level === level)])]
   const practice = {Speaking:'speak', Listening:'listen', Reading:'path/reading', Grammar:'grammar', Vocabulary:'words'}
-  const week = list.slice(0,7).map((lesson,i) => {
+  const planned = list.slice(0,7)
+  for (let i=0;i<planned.length;i++) {
+    const wanted=course.find(l=>l.id===order[today+i])
+    if (!wanted) continue
+    const previous=planned.indexOf(wanted)
+    if (previous>=0) planned[previous]=planned[i]
+    planned[i]=wanted
+  }
+  const week = planned.slice(0,7).map((lesson,i) => {
     const reason = inProgress.includes(lesson) ? 'resume' : targeted.includes(lesson) ? 'missed'
       : weak && preferred.includes(lesson) && ['Reading','Grammar','Vocabulary'].includes(weak.skill) ? 'weak' : 'level'
     const review = countdown !== null && countdown >= i && countdown-i <= 2 && missed.length ? 'mistakes'
       : due && i === 0 ? 'words/due' : practice[weak?.skill] || 'cards/' + lesson.id
-    const lessonMinutes = Math.min(lesson.minutes, minutes)
-    return {day:today+i, lesson, reason, review, lessonMinutes, reviewMinutes:minutes-lessonMinutes}
+    const resting=rest.includes(today+i)
+    const budget=returning && i===0?5:minutes
+    const lessonMinutes = resting?0:Math.min(lesson.minutes,budget)
+    return {day:today+i, lesson, rest:resting, reason, review, lessonMinutes, reviewMinutes:resting?0:budget-lessonMinutes}
   })
-  return { week, level, weak, due, countdown, missed:missed.length }
+  return { week, returning, level, weak, due, countdown, missed:missed.length }
 }

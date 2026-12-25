@@ -1,3 +1,6 @@
+import Recall from './Recall'
+import {Versions,FollowUp,Dialogue} from './PracticeTools'
+import {lessonThai} from './lessonThai'
 import React, { useEffect, useState } from 'react'
 import { Pressable, View, useWindowDimensions } from 'react-native'
 import {
@@ -21,7 +24,7 @@ import { paths } from './paths'
 import { levels, shuffle } from './practice'
 import { readings } from './reading'
 import { listeningLessons } from './listening'
-import { wordStats, wordCount } from './wordPractice'
+import { wordStats, wordCount, supplementalCount } from './wordPractice'
 import { Bar, Btn, Card, Heading, Input, LinkRow, Muted, Row, Txt, useStudy } from './ui'
 import { Achievement, FlipSurface, Reveal } from './Motion'
 import WritingReview from './WritingReview'
@@ -39,7 +42,7 @@ const spaces = [
   ['mistakes', NotebookPen, 'Mistake notebook', 'ປຶ້ມຂໍ້ທີ່ພາດ', '#d5efe5', '#306451'],
 ]
 export function Dashboard() {
-  const { state, t, go, p, completed } = useStudy(),
+  const { state, t, go, p, completed, save } = useStudy(),
     large = useWindowDimensions().width >= 730
   const schedule = plan(state)
   const next = schedule.week[0].lesson
@@ -61,6 +64,11 @@ export function Dashboard() {
           {t('ບັນທຶກຂອງຂ້ອຍ', 'My notes')}
         </Btn>
       </View>
+      {!state.preferences.purpose && <Card>
+        <Txt bold>{t('ເປົ້າໝາຍຂອງເຈົ້າ','What are you learning for?','อยากเรียนไปใช้เรื่องอะไร')}</Txt>
+        <Row>{[t('ຊີວິດປະຈຳວັນ','Everyday English','ชีวิตประจำวัน'),t('ກຽມສອບ','Exam preparation','เตรียมสอบ'),t('ຮຽນຕາມຫ້ອງ','Classwork','เรียนตามห้อง'),t('ຂ້າມ','Skip')].map((label,i)=>
+          <Btn key={i} onPress={()=>{state.preferences.purpose=['daily','exam','class','skip'][i];save('preferences')}}>{label}</Btn>)}</Row>
+      </Card>}
       <View
         className="rounded-3xl overflow-hidden"
         style={{
@@ -82,7 +90,7 @@ export function Dashboard() {
               </Txt>
             </View>
             <Txt size={13} color="#ede8ff">
-              {next.level} · {next.minutes} {t('ນາທີ', 'min')}
+              {next.level} · {schedule.week[0].lessonMinutes} {t('ນາທີ', 'min')}
             </Txt>
           </Row>
           <Txt
@@ -102,9 +110,7 @@ export function Dashboard() {
             className="flex-row items-center gap-3 self-start rounded-full px-5 py-3 mt-2 bg-lemon"
           >
             <Txt color="#322844" bold size={15}>
-              {state.learning[next.id]
-                ? t('ຮຽນຕໍ່', 'Continue lesson')
-                : t('ເລີ່ມບົດຮຽນ', 'Start lesson')}
+              {schedule.week[0].rest?t('ຮຽນໃນວັນພັກ','Study on rest day','เรียนในวันพัก'):t('ເລີ່ມມື້ນີ້','Start today','เริ่มวันนี้')}
             </Txt>
             <ArrowRight size={17} color="#322844" />
           </Pressable>
@@ -113,14 +119,24 @@ export function Dashboard() {
           <BookArt height={large ? 210 : 144} />
         </Reveal>
       </View>
+      {schedule.returning && !schedule.week[0].rest && <Muted>{t('ກັບມາຝຶກ 5 ນາທີ','Welcome back · five-minute practice','กลับมาเริ่มเบา ๆ ด้วยการฝึก 5 นาที')}</Muted>}
       <Plan plan={schedule} />
+      {schedule.week[0].reason==='missed' && next.track==='grammar' && <FollowUp key={next.id} lessonId={next.id}
+        exclude={state.session.results.slice(0,1).flatMap(r=>r.rows.map(row=>row.q.id))}/>}
+      <LinkRow title={t('ພາລະກິດ · ປ່ຽນເວລາລົດ','Mission · A change of departure time','ภารกิจ · รถเปลี่ยนเวลา')} icon={Headphones} onPress={()=>go('mission')}/>
       <Tutor />
       <LinkRow icon={BookmarkCheck} title={t('ຜົນການຮຽນ', 'My progress')}
         detail={t('ຝຶກຕິດຕໍ່ກັນ', 'Daily streak') + ' · ' + streak(state.daily) + '   /   ' + t('ເປົ້າໝາຍຄຳສັບປະຈຳວັນ', 'Daily word goal') + ' · ' + stats.today + '/' + state.preferences.wordGoal}
         onPress={() => go('history')} />
-      <LinkRow icon={GraduationCap} title={t('ທົດສອບວັດລະດັບ', 'Placement test')}
-        detail={'12 / 16 ' + t('ຂໍ້', 'questions') + ' · CEFR A1–C2' + (state.level ? ' · ' + t('ລະດັບຂອງເຈົ້າ', 'Your level') + ' ' + state.level : '')}
-        onPress={() => go('placement')} />
+      {['placement','adaptive'].map((kind,i)=>{
+        const total=i?16:12
+        const done=state[kind]?.answers.length || 0
+        const action=done===total?t('ເບິ່ງຜົນ','See result'):state[kind]?t('ເຮັດຕໍ່','Resume','ทำต่อ'):t('ເລີ່ມ','Start','เริ่ม')
+        return <LinkRow key={kind} icon={GraduationCap}
+          title={(i?t('ວັດລະດັບແບບປັບຄວາມຍາກ','Adaptive placement','วัดระดับแบบปรับความยาก'):t('ທົດສອບວັດລະດັບ','Placement test'))+' · '+total+' '+t('ຂໍ້','questions')}
+          detail={action+' · '+done+' / '+total+' · CEFR A1–C2'}
+          onPress={()=>go(i?'placement/adaptive':'placement')} />
+      })}
       {state.session.active && (
         <LinkRow
           icon={Timer}
@@ -130,7 +146,7 @@ export function Dashboard() {
       )}
       <View style={{ flexDirection: large ? 'row' : 'column', gap: 12 }}>
         {[
-          ['words', BookA, t('ຄັງຄຳສັບ', 'Word bank'), wordCount + ' ' + t('ຄຳ', 'words') + ' · ' + stats.due + ' ' + t('ຄຳຕ້ອງທວນ', 'due')],
+          ['words', BookA, t('ຄັງຄຳສັບ', 'Word bank'), (wordCount+supplementalCount) + ' ' + t('ຄຳ', 'words') + ' · ' + stats.due + ' ' + t('ຄຳຕ້ອງທວນ', 'due')],
           ['path/reading', NotebookPen, t('ອ່ານແລະຂຽນ', 'Read & write'), readings.length + ' ' + t('ເລື່ອງ', 'texts') + ' · A1–C2'],
           ['listen', Headphones, t('ຝຶກຟັງ', 'Listening'), listeningLessons.length + ' ' + t('ບົດຝຶກ', 'exercises') + ' · A1–C2'],
         ].map(([route, icon, title, detail]) => (
@@ -216,12 +232,12 @@ export function Dashboard() {
   )
 }
 export function Directory({ page, id }) {
-  const { t, state, go } = useStudy(),
-    [filter, setFilter] = useState(''),
-    [query, setQuery] = useState('')
+  const { t, state, go, view, remember, refresh } = useStudy()
+  const {filter='',query='',draftsOnly=false}=view
+  const change = patch=>{remember({...patch,y:0});refresh()}
   const isGrammar = page === 'grammar',
     track = paths.find((p) => p.id === id)
-  const [draftsOnly, setDraftsOnly] = useState(false)
+
   const list = course.filter(
     (l) =>
       (!isGrammar || l.track === 'grammar') &&
@@ -262,14 +278,14 @@ export function Directory({ page, id }) {
         </Row>
       )}
       <Card>
-        <Input label={t('ຄົ້ນຫາບົດຮຽນ', 'Search lessons')} value={query} onChangeText={setQuery} />
+        <Input label={t('ຄົ້ນຫາບົດຮຽນ', 'Search lessons')} value={query} onChangeText={query=>change({query})} />
         <Row>
           {['', ...levels.filter(n => course.some(l => l.level === n && (!isGrammar || l.track === 'grammar') && (!track || l.track === id)))].map((n) => (
-            <Btn key={n} selected={filter === n} onPress={() => setFilter(n)}>
+            <Btn key={n} selected={filter === n} onPress={() => change({filter:n})}>
               {n || t('ທຸກລະດັບ', 'All levels')}
             </Btn>
           ))}
-          {id === 'reading' && <Btn selected={draftsOnly} icon={NotebookPen} onPress={() => setDraftsOnly(!draftsOnly)}>
+          {id === 'reading' && <Btn selected={draftsOnly} icon={NotebookPen} onPress={() => change({draftsOnly:!draftsOnly})}>
             {t('ຮ່າງຂອງຂ້ອຍ', 'My drafts')}
           </Btn>}
         </Row>
@@ -310,12 +326,13 @@ function Writing({ lesson }) {
         if (text.trim()) activity()
         save('drafts')
       }} />
-    <Muted>{count} {t('ຄຳ', 'words')}{!state.storageIssue && t(' · ບັນທຶກໃນອຸປະກອນອັດຕະໂນມັດ', ' · Autosaved on this device')}</Muted>
+    <Muted>{count} {t('ຄຳ', count===1?'word':'words','คำ')}{!state.storageIssue && t(' · ບັນທຶກໃນອຸປະກອນອັດຕະໂນມັດ', ' · Autosaved on this device')}</Muted>
+    <Versions lesson={lesson.id} value={value}/>
     <WritingReview lessonId={lesson.id} value={value} />
   </Card>
 }
 export function Lesson({ id }) {
-  const { state, p, t, go, save, activity, setLanguage } = useStudy(),
+  const { state, p, t, go, save, activity } = useStudy(),
     l = course.find((x) => x.id === id)
   useEffect(() => {
     if (l && !state.learning[id]) {
@@ -323,6 +340,10 @@ export function Lesson({ id }) {
       save('learning')
     }
   }, [id])
+  const [evidence,pick]=useState('')
+  const lang = state.preferences.explain || state.lang
+  const explain = (lo,en,th) => lang==='lo'?lo:lang==='th' && th ? th : en
+  const setLanguage = code => {state.preferences.explain=code; save('preferences')}
   if (!l) return <LinkRow title={t('ເບິ່ງບົດຮຽນ', 'Browse lessons')} onPress={() => go('courses')} />
   const entry = state.learning[id] || {},
     stage = entry.stage || 'read',
@@ -330,9 +351,12 @@ export function Lesson({ id }) {
     q = l.checks[idx],
     choice = q.options.includes(entry.selected) ? q.options.indexOf(entry.selected) : null
   const step = (stage, index = 0) => {
-    state.learning[id] = { stage, index, completed: !!entry.completed || stage === 'done' }
+    state.learning[id] = { stage, index, sentence:entry.sentence ?? 0, completed: !!entry.completed || stage === 'done' }
     save('learning')
   }
+  const parts=Math.min(l.examples.length,Math.ceil(l.minutes/(state.preferences.minutes || 10)))
+  const section=Math.min(entry.section || 0,parts-1)
+  const jump=i=>{entry.section=i;save('learning')}
   const next = course.find(
     (x) => x.track === l.track && x.id !== id && !state.learning[x.id]?.completed,
   )
@@ -343,10 +367,12 @@ export function Lesson({ id }) {
         <Btn icon={BookOpen} onPress={() => go('path/reading')}>{t('ທຸກເລື່ອງ', 'All texts')}</Btn>
         <Btn icon={Headphones} onPress={() => go('listen/' + id)}>{t('ຟັງເລື່ອງນີ້', 'Listen to this text')}</Btn>
       </Row>}
-      {(l.passage || l.track === 'grammar') && <Row>
-        <Btn selected={state.lang === 'lo'} onPress={() => setLanguage('lo')}>ຄຳອະທິບາຍລາວ</Btn>
-        <Btn selected={state.lang === 'en'} onPress={() => setLanguage('en')}>English notes</Btn>
-      </Row>}
+      <Row>
+        <Btn selected={lang === 'lo'} onPress={() => setLanguage('lo')}>ຄຳອະທິບາຍລາວ</Btn>
+        <Btn selected={lang === 'en'} onPress={() => setLanguage('en')}>English notes</Btn>
+        <Btn selected={lang==='th'} onPress={()=>setLanguage('th')}>คำอธิบายไทย</Btn>
+      </Row>
+      {id==='borrowing-things' && <Dialogue/>}
       {stage === 'read' ? (
         <>
           <Card>
@@ -360,17 +386,20 @@ export function Lesson({ id }) {
                 </Txt>
               </View>
             )}
-            {l.passage ? <Passage lesson={l} /> : <Txt>{t(l.intro[0], l.intro[1], l.th)}</Txt>}
+            {l.passage ? <Passage lesson={l} /> : <Txt>{explain(l.intro[0], l.intro[1], l.th || l.intro[2] || lessonThai[id])}</Txt>}
             {l.passage && <Muted>{t('ອ່ານເລື່ອງ ສັງເກດຄຳສັບໃນຕົວຢ່າງ ແລ້ວຕອບຄຳຖາມ ແລະ ຝຶກຂຽນດ້ວຍຄຳຂອງເຈົ້າເອງ.', 'Notice the words in the examples, answer the questions and write a response in your own words.')}</Muted>}
           </Card>
           <Card>
             <Txt bold size={20}>
               {t('ຄຳອະທິບາຍ ແລະ ຕົວຢ່າງ', 'Explanations and examples')}
             </Txt>
-            {l.examples.map((ex, i) => (
+            {parts>1 && <Row>{Array.from({length:parts},(_,i)=><Btn key={i} selected={section===i} onPress={()=>jump(i)}>
+              {t('ຕອນ','Part','ช่วง')} {i+1}/{parts}
+            </Btn>)}</Row>}
+            {l.examples.map((ex, i) => Math.floor(i*parts/l.examples.length)===section && (
               <View key={ex.text} className="gap-1 py-2">
                 <Txt bold>{ex.text}</Txt>
-                <Muted>{t(...ex.note)}</Muted>
+                <Muted>{explain(ex.note[0],ex.note[1],ex.note[2] || l.checks[i]?.th || lessonThai[id])}</Muted>
               </View>
             ))}
             {l.contrast && (
@@ -386,9 +415,10 @@ export function Lesson({ id }) {
             )}
           </Card>
           <Row>
+            {section+1<parts?<Btn primary onPress={()=>jump(section+1)}>{t('ຕໍ່ໄປ','Next')}</Btn>:
             <Btn primary icon={ListChecks} onPress={() => step('quiz')}>
               {t('ລອງເຮັດໂຈດ', 'Try the questions')}
-            </Btn>
+            </Btn>}
             <Btn icon={Headphones} onPress={() => go('speak/' + id)}>
               {t('ຝຶກສຽງ', 'Practise aloud')}
             </Btn>
@@ -403,7 +433,11 @@ export function Lesson({ id }) {
             {idx + 1} / {l.checks.length}
           </Muted>
           <Bar value={idx} total={l.checks.length} />
-          {l.passage && idx === 0 && <Txt>{l.passage}</Txt>}
+          {l.passage && idx===0 && <>
+            <Muted>{t('ເລືອກຫຼັກຖານ','Select a sentence as evidence','เลือกประโยคที่เป็นหลักฐาน')}</Muted>
+            {l.sentences.map(sentence=><Btn key={sentence} selected={sentence===evidence} onPress={()=>pick(sentence)}>{sentence}</Btn>)}
+            {!!evidence && choice!==null && <Txt>{evidence===l.evidence?'✓':'×'} · {l.evidence}</Txt>}
+          </>}
           <Reveal kind="slide" replay={idx}>
             <Txt size={22} bold>
               {q.prompt}
@@ -423,13 +457,14 @@ export function Lesson({ id }) {
               {opt}
             </Btn>
           ))}
+          {choice!==null && choice!==q.answer && l.track==='grammar' && <FollowUp key={idx} lessonId={id} exclude={[id+'-'+idx]}/>}
           {choice !== null && (
             <Reveal kind="pop" replay={choice}>
               <View accessibilityLiveRegion="polite" className="gap-2">
                 <Txt bold color={p.brand}>
                   {choice === q.answer ? t('ຖືກຕ້ອງ', 'Correct') : t('ລອງອີກຄັ້ງ', 'Try again')}
                 </Txt>
-                <Txt>{t(q.why[0], q.why[1], q.th)}</Txt>
+                <Txt>{explain(q.why[0], q.why[1], q.th || q.why[2] || lessonThai[id])}</Txt>
               </View>
             </Reveal>
           )}
@@ -491,6 +526,8 @@ export function Flashcards({ id }) {
   return (
     <>
       <Heading title={t('ບັດທົບທວນ', 'Flashcards')} />
+      <Recall lesson={lesson}/>
+      <Dialogue/>
       <DeckFilters lessons={course} value={filters} onChange={selection => {
         setFilters(selection)
         setQueue(deck(selection))

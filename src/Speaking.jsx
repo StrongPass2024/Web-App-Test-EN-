@@ -1,3 +1,4 @@
+import {KeepClip} from './Recordings'
 import React, { useEffect, useRef, useState } from 'react'
 import { AppState, Platform, View } from 'react-native'
 import * as Speech from 'expo-speech'
@@ -11,7 +12,7 @@ import {
 import { Headphones, Mic, Play, Square, Volume2 } from 'lucide-react-native'
 import { Reveal, VoiceActivity } from './Motion'
 import { useEnglishVoice, VoiceSelector } from './VoiceSelector'
-import { wordsOf, compareSpeech, recognize, pronunciation, speechAnswer } from './speechPractice'
+import { recordingWarning, wordsOf, compareSpeech, recognize, pronunciation, speechAnswer } from './speechPractice'
 import { course } from './curriculum'
 import { audioEntry, speakingAudioId } from './audioCatalog'
 import { audioUrl, useAudioManifest } from './useAudioManifest'
@@ -86,6 +87,22 @@ export function Voice({ phraseId, ex, entry, answer, onAnswer }) {
     [words, setWords] = useState(false),
     [nativeVoices, setNativeVoices] = useState([])
   const { voices, voice, lao: webLao } = useEnglishVoice()
+  const [warning,warn]=useState('')
+  useEffect(()=>{
+    warn('')
+    if (Platform.OS!=='web' || !clip.startsWith('blob:') || !window.AudioContext)return
+    let live=true
+    async function inspect(){
+      const context=new window.AudioContext()
+      try{
+        const data=await (await fetch(clip)).arrayBuffer()
+        const audio=await context.decodeAudioData(data)
+        if(live)warn(recordingWarning(audio.getChannelData(0),audio.sampleRate))
+      } finally {await context.close()}
+    }
+    inspect().catch(()=>{})
+    return ()=>{live=false}
+  },[clip])
   const [heard, setHeard] = useState('')
   const [unavailable, setUnavailable] = useState(false)
   const cancelRecognition = useRef(null)
@@ -336,7 +353,7 @@ export function Voice({ phraseId, ex, entry, answer, onAnswer }) {
           </Row>
         </>
       )}
-      {!exam && <View className="rounded-2xl p-4 gap-2" style={{ backgroundColor: p.tint }}>
+      {!exam && ex.note && <View className="rounded-2xl p-4 gap-2" style={{ backgroundColor: p.tint }}>
         <Txt>{t(...ex.note)}</Txt>
         <Muted>{t('ຄຳອະທິບາຍ: ສຽງຈາກອຸປະກອນ', 'Explanation: device voice')}</Muted>
         <Btn
@@ -410,6 +427,13 @@ export function Voice({ phraseId, ex, entry, answer, onAnswer }) {
           </Btn>
         )}
       </Row>
+      {!!warning && <Muted accessibilityLiveRegion="polite">{{
+        short:t('ສຽງສັ້ນເກີນໄປ','The recording is very short.','เสียงที่อัดสั้นมาก'),
+        quiet:t('ສຽງຄ່ອຍເກີນໄປ','The recording is very quiet.','เสียงที่อัดเบามาก'),
+        clipping:t('ສຽງດັງເກີນໄປ','The signal may be distorted.','เสียงอาจดังจนแตก'),
+        steady:t('ອາດມີສຽງລົບກວນ','There may be steady background noise.','อาจมีเสียงรบกวนต่อเนื่อง'),
+      }[warning]} {t('ລອງອັດໃໝ່','Try recording again.','ลองอัดใหม่อีกครั้ง')}</Muted>}
+      {!exam && !!clip && <KeepClip key={clip} clip={clip} phrase={phraseId}/>}
       {exam && !!clip && !answer?.matches && <>
         <Muted>{t('ຟັງສຽງຂອງເຈົ້າ ແລ້ວເລືອກຜົນກ່ອນໄປຂໍ້ຕໍ່ໄປ.', 'Play your recording and choose a rating before leaving this question.')}</Muted>
         <Row>
@@ -424,6 +448,7 @@ export function Voice({ phraseId, ex, entry, answer, onAnswer }) {
       {exam && answer?.self !== undefined && <Muted accessibilityLiveRegion="polite">
         {t('ປະເມີນຕົນເອງ', 'Self-assessed')} · {answer.self ? '≥ 80%' : '< 80%'}
       </Muted>}
+      {!exam && <Muted>{t('ບໍ່ໃຊ້ໄມກໍໄດ້ ອ່ານຕາມແລະສັງເກດຄຳເນັ້ນ','Without a microphone, read along and mark the stressed words. This is ungraded.','ถ้าไม่ใช้ไมค์ ให้อ่านตามและสังเกตคำที่ลงเสียงหนัก ส่วนนี้ไม่คิดคะแนน')}</Muted>}
       {!canRecord && (
         <Muted>
           {t(

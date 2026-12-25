@@ -33,7 +33,7 @@ export default function Adaptive() {
         <Btn onPress={() => go('library')}>{t('ຝຶກຂຽນ ແລະ ເວົ້າ','Writing and speaking tests','ข้อสอบเขียนและพูด')}</Btn>
         <Btn onPress={() => update(advance())}>{t('ລອງອີກຄັ້ງ','Try again')}</Btn>
       </>}
-      <Btn onPress={() => go('learn')}>{t('ໜ້າຫຼັກ','Overview')}</Btn>
+
     </Card>
     {!q && a.items.map((item,i) => <Card key={item.id}>
       <Txt bold>{correct(a,i) ? '✓ ' : '× '}{item.prompt}</Txt>

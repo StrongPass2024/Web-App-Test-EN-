@@ -59,3 +59,26 @@ export function recognize(Engine, onResult, onFailure) {
   } catch { finish() }
   return () => finish(null)
 }
+
+// Compare short-window levels in this take only. This does not assess pronunciation.
+export function recordingWarning(samples,sampleRate) {
+  const size=Math.max(1,Math.round(sampleRate*0.05))
+  const levels=[]
+  let clipped=0
+  for(let i=0;i+size<=samples.length;i+=size){
+    let power=0
+    for(let j=i;j<i+size;j++){
+      power+=samples[j]**2
+      if(Math.abs(samples[j])>=0.995)clipped++
+    }
+    levels.push(Math.sqrt(power/size))
+  }
+  if(levels.length<10)return 'short'
+  levels.sort((a,b)=>a-b)
+  const floor=levels[Math.floor(levels.length*0.1)]
+  const high=levels[Math.floor(levels.length*0.9)]
+  if(high<0.003)return 'quiet'
+  if(clipped>samples.length*0.01)return 'clipping'
+  if(floor>0.02 && high<floor*3)return 'steady'
+  return ''
+}

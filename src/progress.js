@@ -51,3 +51,27 @@ export function skillSummary(state) {
     ...item, percent: item.total ? Math.round(100 * item.correct / item.total) : null,
   }))
 }
+
+export function weekSummary(results,today=studyDay()) {
+  const bySkill=new Map(), misses=new Map()
+  for(const r of results){
+    const age=today-studyDay(new Date(r.at))
+    if (age<0 || age>=14) continue
+    for(const {q,ok} of r.rows){
+      if(ok===null) continue
+      if(!bySkill.has(q.skill)) bySkill.set(q.skill,[{hits:0,n:0},{hits:0,n:0}])
+      const sample=bySkill.get(q.skill)[Number(age>=7)]
+      sample.n++
+      sample.hits+=Number(ok)
+      if(age<7 && !ok){
+        const key=q.lessonId || q.id
+        misses.set(key,(misses.get(key)||0)+1)
+      }
+    }
+  }
+  const changes=[...bySkill].map(([skill,[recent,prior]])=>({
+    skill,...recent,delta:recent.n && prior.n ? Math.round(100*(recent.hits/recent.n-prior.hits/prior.n)):null,
+  })).filter(s=>s.n>0)
+  const repeated=[...misses].filter(([,n])=>n>=2).sort((a,b)=>b[1]-a[1])
+  return {changes,repeated}
+}

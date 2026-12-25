@@ -39,7 +39,12 @@ export function createPractice(storage, makeId = () => crypto.randomUUID()) {
   const snapshot = new Map()
   const blocked = new Set()
   const dirty = new Set()
+  const conflicts = new Map()
+  const saving = {at:null, failures:0, noResults:0, retries:0}
   let changed
+  const listeners=new Set()
+  const watchSave=fn=>{listeners.add(fn);return ()=>listeners.delete(fn)}
+  function notifySave(){for(const fn of listeners)fn()}
   const onChange = fn => { changed = fn }
   function read(key, fallback) {
     try {
@@ -56,6 +61,8 @@ export function createPractice(storage, makeId = () => crypto.randomUUID()) {
     learning: read('learning', {}),
     drafts: read('drafts', {}),
     notes: read('notes', []),
+    archive: read('archive', []),
+    revisions: read('revisions', []),
     words: read('words', {}),
     listening: read('listening', {}),
     lang: read('lang', 'lo'), dark: read('dark', false), placement: read('placement', null),
@@ -77,7 +84,12 @@ export function createPractice(storage, makeId = () => crypto.randomUUID()) {
   function stage(key, value) {
     const name = prefix + key
     const before = storage.getItem(name)
-    if (blocked.has(key) || before !== snapshot.get(key)) throw Error('Reload required')
+    if (blocked.has(key)) throw Error('Invalid data')
+    if (before !== snapshot.get(key)) {
+      const latest = JSON.parse(before)
+      if (before !== null && checks[key](latest)) conflicts.set(key,{before,latest})
+      throw Error('Reload required')
+    }
     return { key, name, before, after: JSON.stringify(value) }
   }
 
@@ -97,8 +109,12 @@ export function createPractice(storage, makeId = () => crypto.randomUUID()) {
         dirty.delete(key)
       }
       Object.assign(state, changes)
-      state.storageIssue = blocked.size + dirty.size > 0
-      if (written.length) changed?.()
+      state.storageIssue = blocked.size + dirty.size + conflicts.size > 0
+      if (written.length) {
+        saving.at = Date.now()
+        notifySave()
+        changed?.()
+      }
       return true
     } catch {
       for (const { name, before } of written.reverse()) {
@@ -107,11 +123,26 @@ export function createPractice(storage, makeId = () => crypto.randomUUID()) {
           else storage.setItem(name, before)
         } catch { state.storageIssue = true }
       }
+      saving.failures++
+      notifySave()
       state.storageIssue = true
       return false
     }
   }
 
+  function resolve(key,keepMine) {
+    const conflict = conflicts.get(key)
+    if (!conflict) return false
+    const previous = snapshot.get(key)
+    snapshot.set(key,conflict.before)
+    if (!commit({[key]: keepMine ? state[key] : conflict.latest})) {
+      snapshot.set(key,previous)
+      return false
+    }
+    conflicts.delete(key)
+    state.storageIssue = blocked.size + dirty.size + conflicts.size > 0
+    return true
+  }
   function activity(skill, correct, total = 1, word = false) {
     const day = studyDay()
     if (state.daily[day] === undefined || word) {
@@ -156,7 +187,7 @@ export function createPractice(storage, makeId = () => crypto.randomUUID()) {
     for (const q of items) q.options = shuffle(q.options)
     if (set.limit || set.log) mode = 'timed'
     const active = { id: makeId(), set: copy(set), mode, items: set.shuffle ? shuffle(items) : items,
-      index: 0, answers: {}, flags: {}, deadline: mode === 'practice' ? Number.MAX_SAFE_INTEGER : Date.now() + set.minutes * 60000, exits: 0 }
+      index: 0, answers: {}, flags: {}, unsure:{}, deadline: mode === 'practice' ? Number.MAX_SAFE_INTEGER : Date.now() + set.minutes * 60000, exits: 0 }
     if (mode === 'simulation') active.set.log = true
     // Replace only the confirmed attempt, in one write. Keep the original if storage is full.
     return commit({ session: { ...state.session, active } })
@@ -164,7 +195,7 @@ export function createPractice(storage, makeId = () => crypto.randomUUID()) {
   function finish(timedOut = false) {
     const a = state.session.active
     if (!a) return
-    const rows = a.items.map(q => ({ q, value: a.answers[q.id] ?? '', ok: q.type === 'writing' ? null : isCorrect(q, a.answers[q.id]) }))
+    const rows = a.items.map(q => ({ q, unsure:!!a.unsure?.[q.id], value: a.answers[q.id] ?? '', ok: q.type === 'writing' ? null : isCorrect(q, a.answers[q.id]) }))
     const result = { id: a.id, mode: a.mode || 'timed', setId: a.set.id, title: a.set.title, en: a.set.en, level: a.set.level,
       pass: a.set.pass, at: Date.now(), score: rows.filter(row => row.ok ?? hasAnswer(row.value)).length, rows, timedOut, exits: a.set.log ? a.exits : null }
     state.session = { active: null, results: [result, ...state.session.results] }
@@ -174,5 +205,5 @@ export function createPractice(storage, makeId = () => crypto.randomUUID()) {
   function checkDeadline() {
     if (state.session.active && Date.now() >= state.session.active.deadline) return finish(true)
   }
-  return { state, save, retry, dirty, blocked, onChange, activity, commit, t, skillName, title, laoTitle, explanation, attempts, begin, finish, checkDeadline }
+  return { state, watchSave, saving, conflicts, resolve, save, retry, dirty, blocked, onChange, activity, commit, t, skillName, title, laoTitle, explanation, attempts, begin, finish, checkDeadline }
 }

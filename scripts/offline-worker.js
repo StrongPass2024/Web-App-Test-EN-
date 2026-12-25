@@ -6,6 +6,7 @@ const urls = new Set(files.map(file=>new URL(file,scope).href))
 self.addEventListener('install', event => event.waitUntil((async () => {
   const cache = await caches.open(cacheName)
   await cache.addAll([...urls].map(url=>new Request(url,{cache:'reload',credentials:'omit'})))
+  await cache.put(new URL('folio-installed',scope),new Response(String(Date.now())))
 })()))
 self.addEventListener('activate', event => event.waitUntil((async () => {
   for (const name of await caches.keys()) {
@@ -27,5 +28,32 @@ self.addEventListener('fetch', event => {
     const response = await fetch(request)
     if (response.ok && !response.redirected) await cache.put(url,response.clone())
     return response
+  })())
+})
+self.addEventListener('message',event=>{
+  const port=event.ports[0]
+  if (!port) return
+  event.waitUntil((async()=>{
+    try {
+      if (event.data==='activate') {
+        const tabs=await self.clients.matchAll({type:'window',includeUncontrolled:true})
+        if (tabs.filter(tab=>tab.url.startsWith(scope)).length>1) throw Error()
+        await self.skipWaiting()
+        port.postMessage(true)
+        return
+      }
+      const cache=await caches.open(cacheName)
+      const installed=await cache.match(new URL('folio-installed',scope))
+      const date=Number(await installed?.text()) || null
+      const items=await Promise.all([...urls].map(async url=>{
+        let res=await cache.match(url)
+        if (!res && event.data===url) {
+          await cache.add(new Request(url,{cache:'reload',credentials:'omit'}))
+          res=await cache.match(url)
+        }
+        return {url,date,bytes:res?(await res.blob()).size:null}
+      }))
+      port.postMessage(items)
+    } catch {port.postMessage(false)}
   })())
 })

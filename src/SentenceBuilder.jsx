@@ -6,8 +6,20 @@ import DeckFilters, { filterDeck } from './DeckFilters'
 import { course } from './curriculum'
 import { grammar } from './grammar'
 import { shuffle } from './practice'
-import { Bar, Btn, Card, Heading, Muted, Row, Txt, useStudy } from './ui'
+import { Bar, Btn, Card, Heading, Input, Muted, Row, Txt, useStudy } from './ui'
 
+const alternatives = {
+  'Is she ready?':['Is she ready now?'],
+  "She doesn't like tea.":['She does not like tea.'],
+  'We arrived on Tuesday.':['On Tuesday, we arrived.'],
+  "You mustn't copy answers.":['You must not copy answers.'],
+  "If it rains, I'll stay in.":["I'll stay in if it rains.",'I will stay in if it rains.','If it rains, I will stay in.'],
+  'He had seen it before we arrived.':['Before we arrived, he had seen it.'],
+  'If I knew, I would tell you.':['I would tell you if I knew.'],
+  'If she had come, she would have seen us.':['She would have seen us if she had come.'],
+  'She told me that it was late.':['She told me it was late.'],
+}
+const normal=text=>text.toLowerCase().replace(/’/g,"'").replace(/[.,?!]/g,'').trim().replace(/\s+/g,' ')
 function makeRound(lesson) {
   const words = lesson.contrast[1].split(/\s+/)
   const ids = shuffle(words.map((_, i) => i))
@@ -18,6 +30,8 @@ export default function SentenceBuilder() {
   const { p, t, state, go, activity } = useStudy()
   const inProgress = Object.keys(state.learning).reverse().find(id => !state.learning[id].completed)
   const current = course.find(l => l.id === inProgress)
+  const [fix,toggle]=useState(false)
+  const [answer,write]=useState('')
   const [filters, setFilters] = useState({ level: state.level || current?.level || grammar.find(l => !state.learning[l.id]?.completed)?.level || 'A1', topic: '' })
   const rounds = selection => shuffle(filterDeck(grammar, selection)).map(makeRound)
   const [deck, setDeck] = useState(() => rounds(filters))
@@ -28,6 +42,7 @@ export default function SentenceBuilder() {
   const completed = feedback === 'correct'
   function choose(next) {
     setChosen(next)
+    write('')
     setFeedback('')
   }
   function advance() {
@@ -58,6 +73,9 @@ export default function SentenceBuilder() {
           <Txt bold size={20}>
             {t(...round.lesson.title)}
           </Txt>
+          <Btn selected={fix} onPress={()=>{toggle(!fix);choose([])}}>{t('ແກ້ປະໂຫຍກ','Correct the sentence','แก้ประโยคผิด')}</Btn>
+          {fix?<><Txt>{round.lesson.contrast[0]}</Txt>
+            <Input label={t('ຂຽນໃໝ່','Rewrite','เขียนใหม่')} value={answer} editable={!completed} onChangeText={write}/></>:<>
           <View
             className="rounded-2xl p-4 gap-2"
             style={{ backgroundColor: p.tint, minHeight: 82 }}
@@ -88,6 +106,7 @@ export default function SentenceBuilder() {
               </Btn>
             ))}
           </Row>
+          </>}
           {feedback !== '' && (
             <Reveal kind="slide">
               <View accessibilityLiveRegion="polite">
@@ -112,16 +131,18 @@ export default function SentenceBuilder() {
                 <Btn
                   primary
                   icon={Check}
-                  disabled={chosen.length !== round.words.length}
+                  disabled={fix?!answer.trim():chosen.length !== round.words.length}
                   onPress={() => {
-                    const correct = chosen.every((id, i) => round.words[id] === round.words[i])
+                    const target=round.lesson.contrast[1]
+                    const response=fix?answer:chosen.map(id=>round.words[id]).join(' ')
+                    const correct=[target,...(alternatives[target]||[])].some(v=>normal(v)===normal(response))
                     if (!feedback) activity('Grammar', Number(correct))
                     setFeedback(correct ? 'correct' : 'retry')
                   }}
                 >
                   {t('ກວດຄຳຕອບ', 'Check sentence')}
                 </Btn>
-                <Btn disabled={!chosen.length} icon={RotateCcw} onPress={() => choose([])}>
+                <Btn disabled={fix?!answer:!chosen.length} icon={RotateCcw} onPress={() => choose([])}>
                   {t('ເລີ່ມຄືນ', 'Clear')}
                 </Btn>
               </>

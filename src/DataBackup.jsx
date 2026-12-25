@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react'
 import { Platform } from 'react-native'
 import { randomUUID } from 'expo-crypto'
 import { Btn, Card, Muted, Row, Txt, useStudy } from './ui'
-import { backup, mergeTest, parseFile, resetProgress, shareTest } from './storageBackup'
+import { backup, compareBackup, mergeTest, parseFile, resetProgress, shareTest } from './storageBackup'
 
 export function download(file) {
   const url = URL.createObjectURL(new Blob([JSON.stringify(file)], { type: 'application/json' }))
@@ -16,16 +16,38 @@ export function download(file) {
 export function ExportTest({ prepare }) {
   const { t } = useStudy()
   if (Platform.OS !== 'web') return null
-  return <Btn onPress={() => {
+  return <Row>
+    <Btn onPress={()=>{
+      const draft=prepare()
+      if (!draft) return
+      const {questions}=shareTest(draft.catalog,draft.test).data
+      download({format:'folio-worksheet',version:1,title:draft.test.title,
+        questions:questions.map(({prompt,passage,options})=>({prompt,passage,options}))})
+    }}>{t('ໃບຝຶກບໍ່ມີເຉລີຍ','Student worksheet without keys','ใบงานนักเรียนไม่มีเฉลย')}</Btn>
+    <Btn onPress={() => {
     const draft = prepare()
     if (draft) download(shareTest(draft.catalog, draft.test))
   }}>
-    {t('ສົ່ງອອກຊຸດຝຶກ JSON', 'Export test JSON')}
-  </Btn>
+    {t('ສົ່ງອອກຊຸດຄູພ້ອມເຉລີຍ', 'Teacher JSON with keys','ชุดครู JSON พร้อมเฉลย')}
+  </Btn></Row>
+}
+
+export function BackupSummary({incoming}) {
+  const {state,t}=useStudy()
+  const labels = {
+    notes:t('ບັນທຶກ','Notes','โน้ต'),archive:t('ສະສົມ','Portfolio','ผลงาน'),revisions:t('ຄຳແປ','Translations','คำแปล'),
+    results:t('ຜົນສອບ','Results','ผลสอบ'),lessons:t('ບົດຮຽນ','Lessons','บทเรียน'),
+    words:t('ຄຳສັບ','Words','คำศัพท์'),drafts:t('ຮ່າງ','Drafts','ร่าง'),questions:t('ຄຳຖາມ','Questions','คำถาม'),sets:t('ຊຸດຝຶກ','Tests','ชุดฝึก'),
+  }
+  return <>
+    <Txt bold>{t('ປັດຈຸບັນ / ນຳເຂົ້າ / ໃໝ່ / ຊ້ຳ / ຈະຫາຍຖ້າແທນທີ່','Current / Incoming / New / Same ID / Lost if replaced','ปัจจุบัน / นำเข้า / ใหม่ / รหัสซ้ำ / หายหากแทนที่')}</Txt>
+    {compareBackup(state,incoming).map(v=><Muted key={v.name}>{labels[v.name]} · {v.current} / {v.incoming} / {v.added} / {v.overlap} / {v.removed}</Muted>)}
+  </>
 }
 
 export default function DataBackup({ testsOnly = false }) {
   const { state, t, commit, refresh, go } = useStudy()
+  const [preview,setPreview]=useState(null)
   const input = useRef(null)
   const [status, setStatus] = useState('')
   if (Platform.OS !== 'web') return null
@@ -34,6 +56,7 @@ export default function DataBackup({ testsOnly = false }) {
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
+    setPreview(null)
     setStatus('')
     let data
     try {
@@ -42,7 +65,7 @@ export default function DataBackup({ testsOnly = false }) {
       setStatus('invalid')
       return
     }
-    if (!testsOnly && !window.confirm(t('ຂຽນທັບຂໍ້ມູນ Folio ທັງໝົດໃນອຸປະກອນນີ້ບໍ?', 'Replace all Folio data on this device with this backup?'))) return
+    if (!testsOnly) {setPreview(data); return}
     const changes = testsOnly ? { catalog: mergeTest(state.catalog, data, randomUUID) } : data
     setStatus(commit(changes) ? 'loaded' : 'failed')
     refresh()
@@ -66,6 +89,17 @@ export default function DataBackup({ testsOnly = false }) {
       {!testsOnly && <Btn onPress={reset}>{t('ລ້າງຄວາມຄືບໜ້າ', 'Reset progress')}</Btn>}
       {testsOnly && status === 'loaded' && <Btn onPress={() => go('library')}>{t('ຝຶກສອບ', 'Mock exams')}</Btn>}
     </Row>
+    {preview && <>
+      <BackupSummary incoming={preview} />
+      <Muted>{t('ຈະແທນທີ່ທຸກຢ່າງ ລວມທັງການສອບທີ່ຄ້າງ','Replaces all data, including active attempts. Save the downloaded copy securely.','แทนที่ข้อมูลทั้งหมดรวมถึงข้อสอบที่ค้าง เก็บไฟล์สำรองที่ดาวน์โหลดไว้ให้ปลอดภัย')}</Muted>
+      <Btn disabled={state.storageIssue} onPress={()=>{
+        download(backup(state))
+        setStatus(commit(preview)?'loaded':'failed')
+        setPreview(null)
+        refresh()
+      }}>{t('ສຳຮອງແລ້ວແທນທີ່','Back up and replace','สำรองแล้วแทนที่')}</Btn>
+      <Btn onPress={()=>setPreview(null)}>{t('ຍົກເລີກ','Cancel')}</Btn>
+    </>}
     {!!status && <Muted accessibilityLiveRegion="polite">{{
       invalid: t('ໄຟລ໌ບໍ່ຖືກຕ້ອງ. ຂໍ້ມູນບໍ່ປ່ຽນແປງ.', 'Invalid file. No data changed.'),
       loaded: t('ນຳເຂົ້າແລ້ວ', 'Import complete.'),

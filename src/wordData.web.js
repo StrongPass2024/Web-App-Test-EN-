@@ -7,3 +7,10 @@ export async function loadWords() {
   }
   return cached
 }
+
+export async function loadStarter() {
+  if (__DEV__ || cached) return null
+  const response=await fetch(new URL('word-starter.json',window.location.href))
+  if (!response.ok) return null
+  return response.json()
+}

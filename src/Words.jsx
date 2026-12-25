@@ -1,12 +1,14 @@
+import Feedback from './Feedback'
+import { translation } from './quality'
 import React, { useEffect, useState } from 'react'
 import { Linking, Pressable, View } from 'react-native'
 import { Bookmark, BookmarkCheck, ChevronDown, ChevronUp, Headphones, ListChecks, Pencil } from 'lucide-react-native'
 import * as Speech from 'expo-speech'
 import { Bar, Btn, Card, Heading, Input, Muted, Row, Txt, useStudy } from './ui'
 import { levels } from './practice'
-import { loadWords } from './wordData'
-import { translations } from './glossary'
-import { choicesFor, markWord, practiceDeck, selectWords, spellingMatches, wordStats } from './wordPractice'
+import { loadStarter, loadWords } from './wordData'
+import { dictionary, glossesFor } from './glossary'
+import { studyDay, choicesFor, markWord, practiceDeck, selectWords, spellingMatches, wordStats } from './wordPractice'
 
 const topics = {
   daily: 'ຊີວິດປະຈຳວັນ', education: 'ການສຶກສາ', travel: 'ທ່ອງທ່ຽວ', work: 'ການເຮັດວຽກ',
@@ -48,28 +50,36 @@ export function SaveWord({ word }) {
 }
 
 function Entry({ word: w }) {
-  const { t, p, go } = useStudy()
-  const glosses = translations.get(w.word) || []
-  const [open, setOpen] = useState(false)
+  const { t, p, go, state, view, remember } = useStudy()
+  const glosses = glossesFor(w.word)
+  const changes = state.revisions.filter(r=>r.word===w.id && r.status==='published')
+  const translated=(field,original)=>['lo','th'].map(lang=>translation(w,field,original,lang,changes)).filter(Boolean).join(' · ')
+  const [open, setOpen] = useState(!!view.openWords?.[w.id])
   const Icon = open ? ChevronUp : ChevronDown
   return <Card>
     <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }}
-      onPress={() => setOpen(!open)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      onPress={() => {remember({openWords:{...view.openWords,[w.id]:!open}});setOpen(!open)}} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <View style={{ flex: 1, gap: 4 }}>
         <Muted>{w.level} · {topicName(t, w.topic)}</Muted>
         <Txt size={23} bold color={p.brand}>{w.word}</Txt>
         <Txt>{w.meanings[0]}</Txt>
-        {glosses.map(g => <Txt key={g.sentence}>{g.lo} · {g.th}</Txt>)}
+        {glosses.map((g,i) => <Txt key={i}>{g.sense != null ? w.meanings[g.sense].split(' ')[0] + ' '+translated('meanings',w.meanings[g.sense]) : g.lo+' · '+g.th}</Txt>)}
+        {!!changes.length && !glosses.some(g=>g.sense===0) && <Txt>{translated('meanings',w.meanings[0])}</Txt>}
       </View>
       <Icon size={20} color={p.dim} />
     </Pressable>
     {open && <>
-      {w.meanings.slice(1).map((m, i) => <Txt key={i}>{m}</Txt>)}
-      <Muted>UK {w.uk} · US {w.us}</Muted>
+      <Feedback id={'word/'+w.id}/>
+      {w.meanings.slice(1).map((m, i) => <Txt key={i}>{m} {translated('meanings',m)}</Txt>)}
+      {w.uk && <Muted>UK {w.uk} · US {w.us}</Muted>}
+      {glosses.filter(g=>g.en && !g.lesson).map(g=><View key={g.en}>
+        <Txt bold>{g.en} · {g.lo} · {g.th}</Txt>
+        {g.sentence && <><Txt>{g.sentence}</Txt><Muted>{g.lao}{'\n'}{g.thai}</Muted></>}
+      </View>)}
       <Row><Listen text={w.word} language="en-GB">UK</Listen><Listen text={w.word}>US</Listen><SaveWord word={w} /></Row>
       {w.examples.map((example, i) => <View key={i} style={{ padding: 14, gap: 8, backgroundColor: p.tint, borderRadius: 16 }}>
         <Txt>{example}</Txt>
-        {glosses.filter(g => g.sentence === example && g.lao).map(g => <Muted key={g.sentence}>{g.lao}{'\n'}{g.thai}</Muted>)}
+        {!!translated('examples',example) && <Muted>{translated('examples',example)}</Muted>}
         <Row><Listen text={example} /></Row>
       </View>)}
       {glosses.filter(g => g.lesson).map(g => <View key={g.sentence} style={{gap:6}}>
@@ -127,6 +137,7 @@ function Round({ session, close, words }) {
     </Row>
     <Bar value={index + Number(result !== null)} total={deck.length} />
     <Txt bold size={22}>{w.meanings[0]}</Txt>
+    {studyDay()-state.words[w.id]?.last>=7 && w.examples[1] && <Muted>{w.examples[1].split(/\b/).map(s=>s.toLowerCase().startsWith(w.word.toLowerCase())?'___':s).join('')}</Muted>}
     {spelling ? <>
       <Row><Listen text={w.word}>{t('ຟັງຄຳສັບ', 'Hear the word')}</Listen></Row>
       <Input label={t('ພິມຄຳທີ່ໄດ້ຍິນ', 'Spell the word')} value={value}
@@ -156,11 +167,24 @@ function Round({ session, close, words }) {
 export default function Words({ mode }) {
   const { t, state, p, save } = useStudy()
   const [words, setWords] = useState(null)
+  const [starter,setStarter]=useState(null)
   const [attempt, setAttempt] = useState(0)
-  const [filters, setFilters] = useState(mode === 'due' ? {...initial,mode} : initial)
+  const { view, remember, saving } = useStudy()
+  const [expanded,setExpanded] = useState(!!view.expanded)
+  const [filters, setFilters] = useState(view.filters || (mode === 'due' ? {...initial,mode} : initial))
   const [showTopics, setShowTopics] = useState(false)
-  const [limit, setLimit] = useState(12)
+  const [limit, setLimit] = useState(view.limit || 12)
   const session = state.wordRound
+  const available=words || starter
+  const matches = React.useMemo(()=>available && !session ? selectWords(available,state.words,{...filters,revisions:state.revisions}):[],
+    [available,session,filters,state.revisions.length,saving.at])
+  useEffect(()=>{
+    if (!words || session || !filters.query.trim() || matches.length) return
+    const timer=setTimeout(()=>{
+      if(!selectWords(words,{}, {query:filters.query,revisions:state.revisions}).length)saving.noResults++
+    },800)
+    return ()=>clearTimeout(timer)
+  },[filters.query,words,session,matches.length])
   const byId = React.useMemo(() => new Map((words || []).map(w => [w.id,w])), [words])
   function setSession(next) {
     state.wordRound = next
@@ -168,18 +192,21 @@ export default function Words({ mode }) {
   }
   useEffect(() => {
     let live = true
-    loadWords().then(data => { if (live) setWords(data) }).catch(() => { if (live) setWords(false) })
+    if (!session) loadStarter().then(data=>{if(live && data)setStarter(dictionary(data).list)}).catch(()=>{})
+    loadWords().then(data => { if (live) setWords(dictionary(data).list) }).catch(() => { if (live) setWords(false) })
     return () => { live = false; stop() }
   }, [attempt])
   if (words === false) return <Card>
     <Txt>{t('ໂຫຼດຄັງຄຳສັບບໍ່ໄດ້', 'Could not load the word bank.')}</Txt>
     <Btn onPress={() => { setWords(null); setAttempt(attempt + 1) }}>{t('ລອງໃໝ່', 'Try again')}</Btn>
   </Card>
-  if (!words) return <Muted>{t('ກຳລັງໂຫຼດຄຳສັບ…', 'Loading words…')}</Muted>
+  if (!available || (!words && session)) return <Muted>{t('ກຳລັງໂຫຼດຄຳສັບ…', 'Loading words…')}</Muted>
   const stats = wordStats(state.words)
   const { wordGoal } = state.preferences
   function update(change) {
-    setFilters({ ...filters, ...change })
+    const next = {...filters,...change}
+    remember({filters:next,limit:12,y:0})
+    setFilters(next)
     setLimit(12)
   }
   function start(list, spelling) {
@@ -194,17 +221,22 @@ export default function Words({ mode }) {
         start(retry, session.spelling)
       } else setSession(null)
     }} />
-  const matches = selectWords(words, state.words, filters)
+
+  const recalled=available.filter(w=>state.words[w.id]?.recalledAt!=null)
+  const count = [filters.topic,filters.level,filters.mode].filter(Boolean).length
+  const excluded = !matches.length && count && selectWords(available,{}, {query:filters.query,revisions:state.revisions}).length>0
   return <>
-    <Heading title={t('ຄັງຄຳສັບ', 'Word bank')} sub={t('ແຕະຄຳເພື່ອຟັງສຽງ ເບິ່ງຕົວຢ່າງ ຫຼື ບັນທຶກ.', 'Open a word for examples, pronunciation and bookmarks.')} />
+    <Heading title={t('ຄັງຄຳສັບ', 'Word bank')} />
     <Card>
-      <Row>
-        <Txt size={20} bold color={p.brand}>{stats.today} / {wordGoal}</Txt>
-        <Muted>{t('ເປົ້າໝາຍຄຳສັບມື້ນີ້', 'Daily word goal')}</Muted>
-      </Row>
-      <Bar value={Math.min(stats.today, wordGoal)} total={wordGoal} />
       <Input label={t('ຄົ້ນຫາຄຳ ຫຼື ວະລີ', 'Find a word or phrase')} value={filters.query}
         autoCapitalize="none" onChangeText={query => update({ query })} />
+      <Row>
+        <Btn selected={expanded || count>0} icon={expanded?ChevronUp:ChevronDown} onPress={()=>{remember({expanded:!expanded});setExpanded(!expanded)}}>
+          {t('ຕົວກອງ','Filters','ตัวกรอง')} · {count}
+        </Btn>
+        <Muted accessibilityLiveRegion="polite">{matches.length} {t('ຄຳ',matches.length===1?'word':'words','คำ')}</Muted>
+      </Row>
+      {expanded && <>
       <Row>{['', ...levels].map(level => <Btn key={level} selected={level === filters.level}
         onPress={() => update({ level })}>{level || t('ທຸກລະດັບ', 'All levels')}</Btn>)}</Row>
       <Row>
@@ -219,18 +251,26 @@ export default function Words({ mode }) {
         <Btn selected={filters.mode === 'missed'} onPress={() => update({ mode: filters.mode === 'missed' ? '' : 'missed' })}>
           {t('ຜິດຢ່າງໜ້ອຍ 2 ຄັ້ງ', 'Missed twice or more', 'ผิดอย่างน้อย 2 ครั้ง')}
         </Btn>
-        <Btn onPress={() => { update(initial); setShowTopics(false) }}>{t('ລ້າງຕົວກອງ', 'Clear filters')}</Btn>
+        <Btn onPress={() => { update({...initial,query:filters.query}); setShowTopics(false) }}>{t('ລ້າງຕົວກອງ', 'Clear filters')}</Btn>
       </Row>
       {showTopics && <Row>{['', ...Object.keys(topics)].map(topic => <Btn key={topic}
         selected={filters.topic === topic} onPress={() => { update({ topic }); setShowTopics(false) }}>
         {topic ? topicName(t, topic) : t('ທຸກຫົວຂໍ້', 'All topics')}
       </Btn>)}</Row>}
-      <Muted>{matches.length} {t('ຄຳ · ຝຶກເທື່ອລະບໍ່ເກີນ 10 ຄຳ', 'words · Practise up to 10 at a time')}</Muted>
+      </>}
+    </Card>
+    {!words && <Muted>{t('ກຳລັງໂຫຼດຄັງຄຳສັບ…', 'Loading words…')}</Muted>}
+    {words && !matches.length && <Muted>{excluded ? t('ຕົວກອງຕັດທຸກຄຳ','No words match these filters.','ตัวกรองตัดผลลัพธ์ทั้งหมด') : t('ບໍ່ພົບຄຳ','No matching word. Check the spelling.','ไม่พบคำ ลองตรวจการสะกด')}</Muted>}
+    {matches[0] && <Entry key={matches[0].id} word={matches[0]} />}
+    <Card>
+      <Muted>{t('ເປົ້າໝາຍຄຳສັບມື້ນີ້', 'Daily word goal')} · {stats.today} / {wordGoal}</Muted>
+      {!!recalled.length && <Muted>{t('ຈື່ໄດ້ຫຼັງ 7 ມື້','Remembered after 7+ days','จำได้หลังเว้นอย่างน้อย 7 วัน')} · {recalled.filter(w=>state.words[w.id].retained).length}/{recalled.length} · {recalled.filter(w=>state.words[w.id].retained).map(w=>w.word).join(', ')}</Muted>}
+      <Bar value={Math.min(stats.today,wordGoal)} total={wordGoal} />
       <Row>
-        <Btn primary icon={ListChecks} disabled={!matches.length} onPress={() => start(practiceDeck(matches, state.words), false)}>
+        <Btn primary icon={ListChecks} disabled={!words || !matches.length} onPress={() => start(practiceDeck(matches, state.words), false)}>
           {t('ເລືອກຄຳຕອບ', 'Word quiz')}
         </Btn>
-        <Btn icon={Pencil} disabled={!matches.length} onPress={() => start(practiceDeck(matches, state.words), true)}>
+        <Btn icon={Pencil} disabled={!words || !matches.length} onPress={() => start(practiceDeck(matches, state.words), true)}>
           {t('ຝຶກສະກົດຄຳ', 'Spelling')}
         </Btn>
       </Row>
@@ -241,8 +281,7 @@ export default function Words({ mode }) {
       </Muted>
       <Muted onPress={() => Linking.openURL('https://creativecommons.org/licenses/by/4.0/')} accessibilityRole="link">CC BY 4.0 ↗</Muted>
     </Row>
-    {!matches.length && <Muted>{t('ບໍ່ພົບຄຳສັບ ລອງປ່ຽນຕົວກອງ', 'No matching words. Try clearing filters.')}</Muted>}
-    {matches.slice(0, limit).map(w => <Entry key={w.id} word={w} />)}
-    {matches.length > limit && <Btn onPress={() => setLimit(limit + 12)}>{t('ເບິ່ງເພີ່ມ', 'Show more words')}</Btn>}
+    {matches.slice(1, limit).map(w => <Entry key={w.id} word={w} />)}
+    {matches.length > limit && <Btn onPress={() => {setLimit(limit+12); remember({limit:limit+12})}}>{t('ເບິ່ງເພີ່ມ', 'Show more words')}</Btn>}
   </>
 }
