@@ -4,6 +4,8 @@ import { readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
 import assert from 'node:assert/strict'
 import { checkAccount } from './cloud-check.mjs'
+import { createPractice } from '../src/practice.js'
+import { examLibrary } from '../src/mockExams.js'
 
 const base = '/Web-App-Test-EN-/'
 const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.woff2': 'font/woff2', '.png': 'image/png', '.json': 'application/json' }
@@ -25,6 +27,55 @@ const menu = {
   'Sentence builder':'build', 'Speaking studio':'speak', 'Listening studio':'listen',
   'My progress':'history', 'Teacher studio':'studio', Overview:'learn',
 }
+async function checkSavedProgress(browser) {
+  const page = await browser.newPage({ reducedMotion: 'reduce', timezoneId: 'Asia/Bangkok' })
+  page.setDefaultTimeout(6000)
+  const saved = new Map()
+  const practice = createPractice({ getItem: k => saved.get(k) ?? null, setItem: (k, v) => saved.set(k, v) })
+  const { bank, sets } = examLibrary(practice.state.catalog)
+  const at = Date.parse('2026-12-01T00:15:00+07:00')
+  for (let i = 0; i < 2; i++) {
+    assert.ok(practice.begin(sets.find(s => s.id === 'listening-A1'), bank))
+    practice.finish()
+    practice.state.session.results[0].at = at
+  }
+  const session = JSON.stringify(practice.state.session)
+  await page.clock.setFixedTime(at)
+  await page.addInitScript(data => {
+    if (!localStorage.getItem('folio-english-1:session')) {
+      localStorage.setItem('folio-english-1:session', data)
+      localStorage.setItem('folio-english-1:voice', JSON.stringify('test-en'))
+    }
+    Object.defineProperty(window, 'speechSynthesis', { value: {
+      getVoices: () => [{ name: 'Test', lang: 'en-US', voiceURI: 'test-en' }], cancel() {},
+    } })
+  }, session)
+  await page.goto(url + '#history')
+  await page.getByText('ທັນວາ 2026', { exact: true }).waitFor()
+  await page.getByText(/0\/\d+ · 1 ທ.ວ. 2026/).first().waitFor()
+  for (const topic of ['ຝຶກຟັງເບື້ອງຕົ້ນ A1', 'ຢູ່ສະຖານີ', 'ຢູ່ຮ້ານກາເຟ'])
+    await page.getByText('ຜິດຊ້ຳ · ' + topic + ' × 2', { exact: true }).waitFor()
+  await page.goto(url + '#result/' + practice.state.session.results[0].id)
+  await page.getByText('1 ທ.ວ. 2026', { exact: true }).waitFor()
+  await page.getByRole('button', { name: 'Switch to English' }).click()
+  await page.goto(url + '#history')
+  for (const topic of ['Listening starter A1', 'At the station', 'At the café'])
+    await page.getByText('Repeated misses · ' + topic + ' × 2', { exact: true }).waitFor()
+  await page.goto(url + '#speak')
+  const voice = page.getByLabel('Reading voice', { exact: true })
+  await voice.locator('option[value="test-en"]').waitFor({ state: 'attached' })
+  assert.equal(await voice.inputValue(), 'test-en')
+  await voice.selectOption('')
+  assert.equal(await page.evaluate(() => localStorage.getItem('folio-english-1:voice')), '""')
+  await voice.selectOption('test-en')
+  await page.goto(url + '#listen')
+  await page.reload()
+  await voice.locator('option[value="test-en"]').waitFor({ state: 'attached' })
+  assert.equal(await voice.inputValue(), 'test-en')
+  assert.equal(await page.evaluate(() => localStorage.getItem('folio-english-1:session')), session)
+  await page.close()
+}
+
 async function run(channel) {
   const browser = await (channel === 'firefox' ? firefox.launch() : channel === 'webkit' ? webkit.launch() : chromium.launch({ channel }))
   const context=await browser.newContext({reducedMotion:'reduce'})
@@ -56,6 +107,8 @@ async function run(channel) {
   }
   try {
     if (process.env.FOLIO_MOCK_CLOUD) return await checkAccount(page,url)
+    await checkSavedProgress(browser)
+    console.log(channel, 'Lao dates, repeated misses and shared reading voice')
     await page.goto(url)
     await button('Switch to English').waitFor()
     if (process.env.FOLIO_CAPTURE) {

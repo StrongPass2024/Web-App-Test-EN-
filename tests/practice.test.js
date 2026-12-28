@@ -2,6 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createPractice, examDate, isCorrect } from '../src/practice.js'
+import { calendarTitle } from '../src/progress.js'
 
 function makeStorage() {
   const values = new Map()
@@ -108,7 +109,16 @@ test('only the confirmed active attempt is discarded, without a grade or loss of
   assert.equal(p.checkDeadline(), session.active.id)
 })
 
-test('exam dates use the Gregorian year in both languages', () => {
+test('Lao calendar titles use UTC months and exam dates use local time', () => {
+  const full = 'ມັງກອນ ກຸມພາ ມີນາ ເມສາ ພຶດສະພາ ມິຖຸນາ ກໍລະກົດ ສິງຫາ ກັນຍາ ຕຸລາ ພະຈິກ ທັນວາ'.split(' ')
+  const short = 'ມ.ກ. ກ.ພ. ມ.ນ. ມ.ສ. ພ.ພ. ມ.ຖ. ກ.ລ. ສ.ຫ. ກ.ຍ. ຕ.ລ. ພ.ຈ. ທ.ວ.'.split(' ')
+  for (let month = 0; month < 12; month++) {
+    assert.equal(calendarTitle(Date.UTC(2026, month, 1), 'lo'), full[month] + ' 2026')
+    assert.equal(examDate(new Date(2026, month, 1).getTime(), 'lo'), '1 ' + short[month] + ' 2026')
+  }
+})
+
+test('exam dates use the Gregorian year in all languages', () => {
   const at = new Date(2026, 11, 24).getTime()
-  for (const lang of ['lo', 'en']) assert.match(examDate(at, lang), /2026/)
+  for (const lang of ['lo', 'en', 'th']) assert.match(examDate(at, lang), /2026/)
 })

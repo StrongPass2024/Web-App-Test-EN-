@@ -1,4 +1,18 @@
 export const wordGoal = 10
+const laoMonths = [
+  'ມັງກອນ', 'ກຸມພາ', 'ມີນາ', 'ເມສາ', 'ພຶດສະພາ', 'ມິຖຸນາ',
+  'ກໍລະກົດ', 'ສິງຫາ', 'ກັນຍາ', 'ຕຸລາ', 'ພະຈິກ', 'ທັນວາ',
+]
+export function calendarTitle(start, lang) {
+  if (lang === 'lo') {
+    const date = new Date(start)
+    return `${laoMonths[date.getUTCMonth()]} ${date.getUTCFullYear()}`
+  }
+  return new Intl.DateTimeFormat(lang, {
+    month: 'long', year: 'numeric', calendar: 'gregory', timeZone: 'UTC',
+  }).format(start)
+}
+
 export function calendarMonth(today, offset = 0) {
   const current = new Date(today * 86400000)
   const year = current.getUTCFullYear(), month = current.getUTCMonth() + offset
@@ -53,7 +67,7 @@ export function skillSummary(state) {
 }
 
 export function weekSummary(results,today=studyDay()) {
-  const bySkill=new Map(), misses=new Map()
+  const bySkill=new Map(), misses=new Map(), missedQuestions=new Map()
   for(const r of results){
     const age=today-studyDay(new Date(r.at))
     if (age<0 || age>=14) continue
@@ -66,6 +80,7 @@ export function weekSummary(results,today=studyDay()) {
       if(age<7 && !ok){
         const key=q.lessonId || q.id
         misses.set(key,(misses.get(key)||0)+1)
+        if (!missedQuestions.has(key)) missedQuestions.set(key,q)
       }
     }
   }
@@ -73,5 +88,5 @@ export function weekSummary(results,today=studyDay()) {
     skill,...recent,delta:recent.n && prior.n ? Math.round(100*(recent.hits/recent.n-prior.hits/prior.n)):null,
   })).filter(s=>s.n>0)
   const repeated=[...misses].filter(([,n])=>n>=2).sort((a,b)=>b[1]-a[1])
-  return {changes,repeated}
+  return {changes,repeated,missedQuestions}
 }

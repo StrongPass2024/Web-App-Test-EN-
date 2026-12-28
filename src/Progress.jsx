@@ -1,12 +1,11 @@
 import {Platform} from 'react-native'
 import {printReport} from './reports'
-import {weekSummary} from './progress'
 import React, { useState } from 'react'
 import { View } from 'react-native'
 import { Bar, Btn, Card, Muted, Row, Txt, useStudy } from './ui'
 import { course } from './curriculum'
 import { listeningLessons } from './listening'
-import { calendarMonth, skillSummary, streak, studyDay } from './progress'
+import { calendarMonth, calendarTitle, skillSummary, streak, studyDay, weekSummary } from './progress'
 
 export default function Progress() {
   const { state, t, skillName, go, p, save } = useStudy()
@@ -20,6 +19,15 @@ export default function Progress() {
   const [week, setWeek] = useState(0)
   const today = studyDay()
   const weekly=weekSummary(state.session.results,today)
+  function missedTopic(id) {
+    const lesson = course.find(l => l.id === id) || listeningLessons.find(l => 'listen-' + l.id === id)
+    if (lesson) return t(...lesson.title)
+    const q = weekly.missedQuestions.get(id)
+    if (id === 'listen-starter-' + q.level) {
+      return t('ຝຶກຟັງເບື້ອງຕົ້ນ', 'Listening starter', 'แบบฝึกฟังเบื้องต้น') + ' ' + q.level
+    }
+    return `${skillName(q.skill)} ${q.level} · ${q.prompt}`
+  }
   const done=course.filter(l=>state.learning[l.id]?.completed)
   const summary = skillSummary(state)
   const weakest = summary.filter(s => s.percent !== null && s.percent < 100 && s.skill !== 'Writing')
@@ -51,10 +59,9 @@ export default function Progress() {
       <Txt bold>{t('ຜົນສອບ 7 ມື້','Exams · last seven days','ผลสอบ 7 วันล่าสุด')}</Txt>
       {!weekly.changes.length && <Muted>{t('ຍັງບໍ່ມີຄະແນນ','No graded tests yet','ยังไม่มีผลสอบที่ให้คะแนน')}</Muted>}
       {weekly.changes.map(v=><Txt key={v.skill}>{skillName(v.skill)} · {v.hits}/{v.n} {v.delta===null?'':(v.delta>0?'+':'')+v.delta+' '+t('ຈຸດເປີເຊັນ','percentage points vs last week','จุดเปอร์เซ็นต์เทียบสัปดาห์ก่อน')}</Txt>)}
-      {weekly.repeated.map(([id,n])=>{
-        const lesson=course.find(l=>l.id===id)
-        return <Muted key={id}>{t('ຜິດຊ້ຳ','Repeated misses','ผิดซ้ำ')} · {lesson?t(...lesson.title):id} × {n}</Muted>
-      })}
+      {weekly.repeated.map(([id,n])=>
+        <Muted key={id}>{t('ຜິດຊ້ຳ','Repeated misses','ผิดซ้ำ')} · {missedTopic(id)} × {n}</Muted>
+      )}
       <Txt bold>{t('ສັ່ງອາຫານ · ກວດເອງ','Ordering lunch · self-check','สั่งอาหาร · ประเมินด้วยตัวเอง')} · {goals.length}/3</Txt>
       <Row>{steps.map((label,i)=><Btn key={i} selected={goals.includes(i)} onPress={()=>{
         state.preferences.ordering=goals.includes(i)?goals.filter(n=>n!==i):[...goals,i]
@@ -122,7 +129,7 @@ function Calendar({ today }) {
   const { state, t, p } = useStudy()
   const [offset, setOffset] = useState(0)
   const { start, days } = calendarMonth(today, offset)
-  const title = new Intl.DateTimeFormat(state.lang, { month:'long', year:'numeric', calendar:'gregory', timeZone:'UTC' }).format(start)
+  const title = calendarTitle(start, state.lang)
   const weekdays = t('ຈ ອ ພ ພຫ ສຸ ສ ອາ', 'Mo Tu We Th Fr Sa Su', 'จ อ พ พฤ ศ ส อา').split(' ')
   return <Card>
     <Txt bold size="section">{t('ປະຕິທິນການຮຽນ', 'Study calendar', 'ปฏิทินการเรียน')}</Txt>

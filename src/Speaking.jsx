@@ -63,7 +63,7 @@ export default function Speaking({ id }) {
           <Muted>
             {t(...l.title)} · {idx + 1}/{l.examples.length}
           </Muted>
-          <Voice phraseId={l.id + '-' + idx} key={l.id + idx} ex={l.examples[idx]} entry={audioEntry(manifest, speakingAudioId(l.id, idx), l.examples[idx].text)} />
+          <Voice showVoiceSelector phraseId={l.id + '-' + idx} key={l.id + idx} ex={l.examples[idx]} entry={audioEntry(manifest, speakingAudioId(l.id, idx), l.examples[idx].text)} />
           <Row>
             <Btn disabled={idx === 0} onPress={() => setIdx(idx - 1)}>
               {t('ກ່ອນໜ້າ', 'Previous')}
@@ -77,7 +77,7 @@ export default function Speaking({ id }) {
     </>
   )
 }
-export function Voice({ phraseId, ex, entry, answer, onAnswer }) {
+export function Voice({ phraseId, ex, entry, answer, onAnswer, showVoiceSelector }) {
   const exam = !!onAnswer
   const Container = exam ? React.Fragment : Card
   const { t, state, p, activity, persist } = useStudy(),
@@ -316,7 +316,7 @@ export function Voice({ phraseId, ex, entry, answer, onAnswer }) {
         </Txt>
       </Reveal>
       <Txt color={p.brand}>IPA · {pronunciation(ex.text)}</Txt>
-      {exam && <VoiceSelector voices={voices} voice={voice} stop={() => {
+      {(exam || showVoiceSelector) && <VoiceSelector voices={voices} voice={voice} hasClip={!!entry} stop={() => {
         silence()
         if (phase === 'speaking') setPhase('idle')
       }} />}

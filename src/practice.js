@@ -7,8 +7,16 @@ export { levels, skills } from './standards.js'
 
 const copy = value => JSON.parse(JSON.stringify(value))
 const prefix = 'folio-english-1:'
+const laoShortMonths = [
+  'ມ.ກ.', 'ກ.ພ.', 'ມ.ນ.', 'ມ.ສ.', 'ພ.ພ.', 'ມ.ຖ.',
+  'ກ.ລ.', 'ສ.ຫ.', 'ກ.ຍ.', 'ຕ.ລ.', 'ພ.ຈ.', 'ທ.ວ.',
+]
 export function examDate(at, lang) {
-  return new Intl.DateTimeFormat(lang === 'lo' ? 'lo-LA' : lang === 'th' ? 'th-TH' : 'en-GB', {
+  if (lang === 'lo') {
+    const date = new Date(at)
+    return `${date.getDate()} ${laoShortMonths[date.getMonth()]} ${date.getFullYear()}`
+  }
+  return new Intl.DateTimeFormat(lang === 'th' ? 'th-TH' : 'en-GB', {
     calendar: 'gregory', day: 'numeric', month: 'short', year: 'numeric',
   }).format(at)
 }
