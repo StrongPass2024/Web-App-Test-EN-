@@ -58,7 +58,7 @@ export function TestLibrary() {
         />
       )}
       {pick ? (
-        <Reveal immediate>
+        <Reveal kind="detail">
           <Card>
             <Txt bold size="section">
               {title(pick)}

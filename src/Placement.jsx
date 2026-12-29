@@ -1,5 +1,6 @@
 import React from 'react'
 import Adaptive from './Adaptive'
+import { Reveal } from './Motion'
 import { advance } from './adaptive'
 import { placement, recommend } from './placementTest'
 import { Bar, Btn, Card, Heading, Muted, Row, Txt, useStudy } from './ui'
@@ -31,7 +32,7 @@ export default function Placement({mode}) {
       {q ? <>
         <Muted>{answers.length + 1} / {placement.length} · {skillName(q.skill)}</Muted>
         {q.passage && <Txt>{q.passage}</Txt>}
-        <Txt bold size="section">{q.prompt}</Txt>
+        <Reveal kind="slide" replay={answers.length}><Txt bold size="section">{q.prompt}</Txt></Reveal>
         {q.options.map((option, i) => <Btn key={option} selected={choice === i} onPress={() => update(answers, i)}>{option}</Btn>)}
         <Btn primary disabled={choice === null} onPress={() => {
           update([...answers, choice])

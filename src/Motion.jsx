@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useLayoutEffect, useState } from 'react'
-import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, View } from 'react-native'
+import { AccessibilityInfo, Animated, Easing, Modal, Platform, Pressable, StyleSheet, View } from 'react-native'
 
 const MotionAllowed = createContext(false)
 const nativeDriver = Platform.OS !== 'web'
@@ -28,10 +28,11 @@ export function MotionProvider({ children }) {
 // Keep the same view mounted when the target changes so text fields and controls retain focus.
 export function useMotionValue(
   target,
-  { from, replay, duration = 290, delay = 0, layout = false } = {},
+  { from, initial, replay, duration = 290, delay = 0, layout = false } = {},
 ) {
   const allowed = useContext(MotionAllowed)
-  const [value] = useState(() => new Animated.Value(allowed ? (from ?? target) : target))
+  // "initial" only applies on mount. Subsequent progress changes animate from the current value.
+  const [value] = useState(() => new Animated.Value(allowed ? (from ?? initial ?? target) : target))
   useLayoutEffect(() => {
     if (!allowed) {
       value.setValue(target)
@@ -52,13 +53,14 @@ export function useMotionValue(
   return value
 }
 
-export function Reveal({ immediate, ...props }) {
-  if (immediate) return <View style={props.style}>{props.children}</View>
-  return <AnimatedReveal {...props} />
+export function PageEntrance({ children, style }) {
+  // The web stylesheet staggers only the first few sections, even in long catalogs.
+  if (Platform.OS === 'web') return <View nativeID="folio-page" style={style}>{children}</View>
+  return <Reveal style={style}>{children}</Reveal>
 }
 
-function AnimatedReveal({ children, replay, delay, kind = 'rise', style }) {
-  const v = useMotionValue(1, { from: 0, replay, delay })
+export function Reveal({ children, replay, delay, kind = 'rise', style, ...props }) {
+  const v = useMotionValue(1, { from: 0, replay, delay, duration: kind === 'detail' ? 210 : 290 })
   const range = (a, b) => v.interpolate({ inputRange: [0, 1], outputRange: [a, b] })
   const transform =
     kind === 'pop'
@@ -75,11 +77,53 @@ function AnimatedReveal({ children, replay, delay, kind = 'rise', style }) {
           ]
         : kind === 'slide'
           ? [{ translateX: range(15, 0) }]
-          : [{ translateY: range(12, 0) }]
+          : [{ translateY: range(kind === 'detail' ? 6 : 12, 0) }]
   return (
-    <Animated.View style={[style, { opacity: range(0.45, 1), transform }]}>
+    <Animated.View {...props} style={[style, { opacity: range(0.45, 1), transform }]}>
       {children}
     </Animated.View>
+  )
+}
+
+export function Drawer({ open, onClose, children }) {
+  const allowed = useContext(MotionAllowed)
+  const [visible, setVisible] = useState(open)
+  const [progress] = useState(() => new Animated.Value(0))
+  useLayoutEffect(() => {
+    if (!allowed || (!open && !visible)) {
+      progress.setValue(open ? 1 : 0)
+      setVisible(open)
+      return
+    }
+    if (!visible) {
+      setVisible(true)
+      return
+    }
+    const animation = Animated.timing(progress, {
+      toValue: open ? 1 : 0, duration: open ? 260 : 170,
+      easing: open ? easeOut : Easing.in(Easing.quad), useNativeDriver: nativeDriver,
+    })
+    animation.start(({ finished }) => {
+      if (finished && !open) setVisible(false)
+    })
+    return () => animation.stop()
+  }, [allowed, open, visible, progress])
+
+  if (!visible) return null
+  return (
+    <Modal transparent visible animationType="none" onRequestClose={onClose}
+      supportedOrientations={['portrait', 'landscape', 'landscape-left', 'landscape-right']}>
+      <Animated.View style={[StyleSheet.absoluteFill, { opacity: progress, backgroundColor: 'rgba(18,18,38,0.44)' }]}>
+        <Pressable accessible={false} focusable={false} tabIndex={-1} aria-hidden
+          importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill} onPress={onClose} />
+      </Animated.View>
+      <Animated.View pointerEvents={open ? 'auto' : 'none'} style={{
+        flex: 1, width: '86%', maxWidth: 300,
+        transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [-300, 0] }) }],
+      }}>
+        {children}
+      </Animated.View>
+    </Modal>
   )
 }
 

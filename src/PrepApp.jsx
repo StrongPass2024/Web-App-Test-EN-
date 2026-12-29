@@ -5,9 +5,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import {
   AppState,
   BackHandler,
-  Modal,
   SafeAreaView,
-  StyleSheet,
   Platform,
   Pressable,
   ScrollView,
@@ -38,7 +36,8 @@ import {
   Sun,
   Timer,
 } from 'lucide-react-native'
-import { MotionProvider, Reveal } from './Motion'
+import { Drawer, MotionProvider, PageEntrance, Reveal } from './Motion'
+import { MobileTabs } from './MobileNavigation'
 import '../global.css'
 import { createPractice } from './practice'
 import { connect } from './connect'
@@ -304,27 +303,9 @@ export default function PrepApp() {
               Platform.OS === 'android' ? StatusBar.currentHeight : Platform.OS === 'ios' ? 50 : 0,
           }}
         >
-          {!wide && menuOpen && (
-            <Modal
-              transparent
-              visible
-              animationType="none"
-              onRequestClose={closeMenu}
-              supportedOrientations={['portrait', 'landscape', 'landscape-left', 'landscape-right']}
-            >
-              <View style={{ flex: 1, backgroundColor: 'rgba(18,18,38,0.44)' }}>
-                <Pressable
-                  accessible={false}
-                  focusable={false}
-                  tabIndex={-1}
-                  aria-hidden
-                  importantForAccessibility="no-hide-descendants"
-                  style={StyleSheet.absoluteFill}
-                  onPress={closeMenu}
-                />
-                <SafeAreaView
-                  style={{ flex: 1, width: '86%', maxWidth: 300, backgroundColor: p.card }}
-                >
+          {!wide && (
+            <Drawer open={menuOpen} onClose={closeMenu}>
+                <SafeAreaView style={{ flex: 1, backgroundColor: p.card }}>
                   <View
                     style={{ padding: 10, borderBottomWidth: 1, borderColor: p.line }}
                     className="flex-row items-center justify-between"
@@ -350,8 +331,7 @@ export default function PrepApp() {
                     {nav}
                   </ScrollView>
                 </SafeAreaView>
-              </View>
-            </Modal>
+            </Drawer>
           )}
           <StatusBar barStyle={state.dark ? 'light-content' : 'dark-content'} />
           <View className="flex-1 flex-row">
@@ -444,19 +424,16 @@ export default function PrepApp() {
                     className="items-center justify-center"
                     style={ui.iconButton}
                   >
-                    {state.dark ? (
-                      <Sun size={19} color={p.ink} />
-                    ) : (
-                      <Moon size={19} color={p.ink} />
-                    )}
+                    <Reveal kind="pop" replay={state.dark}>
+                      {state.dark ? <Sun size={19} color={p.ink} /> : <Moon size={19} color={p.ink} />}
+                    </Reveal>
                   </Pressable>
                 </View>
               </View>
               <ScrollView ref={scroll} scrollEventThrottle={60}
                 onScroll={event=>remember({y:event.nativeEvent.contentOffset.y})}
                 onContentSizeChange={()=>{ if (view.y && ['words','courses','grammar','path','library'].includes(page)) scroll.current?.scrollTo({y:view.y,animated:false}) }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets style={{ flex: 1 }}>
-                <Reveal
-                  immediate={['studio', 'grammar', 'courses', 'library'].includes(page) || route === 'path/reading'}
+                <PageEntrance
                   style={{
                     alignSelf: 'center',
                     width: '100%',
@@ -507,23 +484,9 @@ export default function PrepApp() {
                   ) : (
                     <Dashboard />
                   )}
-                </Reveal>
+                </PageEntrance>
               </ScrollView>
-              {!wide && <View style={{ flexDirection: 'row', backgroundColor: p.card, borderTopWidth: 1,
-                borderColor: p.line, paddingHorizontal: 5, paddingTop: 3, paddingBottom: Platform.OS === 'ios' ? 24 : 3 }}>
-                {tabs.map(([key, Icon, ...labels]) => {
-                  const active = selected === key || (key === 'courses' && ['path/reading','grammar'].includes(selected))
-                  const color = active ? p.brand : p.dim
-                  return <Pressable key={key} accessibilityRole="button" accessibilityState={{selected: active}}
-                    onPress={() => go(key)} style={{flexGrow: 1, flexShrink: 1,
-                      flexBasis: state.preferences.largeText ? 'auto' : 0,
-                      minHeight: 42, borderRadius: ui.controlRadius, gap: 1,
-                      justifyContent: 'center', alignItems: 'center', backgroundColor: active ? p.tint : 'transparent'}}>
-                    <Icon color={color} size={19} />
-                    <Txt color={color} size="caption" bold={active} style={{textAlign:'center'}}>{t(...labels)}</Txt>
-                  </Pressable>
-                })}
-              </View>}
+              {!wide && <MobileTabs tabs={tabs} selected={selected} />}
             </View>
           </View>
         </View>

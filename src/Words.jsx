@@ -5,6 +5,7 @@ import { Linking, Pressable, TextInput, View, useWindowDimensions } from 'react-
 import { ArrowUp, Bookmark, BookmarkCheck, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Headphones, ListChecks, Pencil, Search, SlidersHorizontal, X } from 'lucide-react-native'
 import * as Speech from 'expo-speech'
 import { Bar, Btn, Card, Input, LevelFilter, Muted, Row, Txt, useStudy } from './ui'
+import { Reveal } from './Motion'
 import { loadStarter, loadWords } from './wordData'
 import { dictionary, glossesFor } from './glossary'
 import { studyDay, choicesFor, markWord, practiceDeck, selectWords, spellingMatches, wordStats } from './wordPractice'
@@ -69,7 +70,7 @@ function Entry({ word: w, compact, first }) {
   const summary = gloss.filter(Boolean).join('  /  ')
   return <View style={{borderTopWidth:first?0:1,borderColor:p.line}}>
     <View style={{flexDirection:'row',alignItems:'center',backgroundColor:open?p.tint:p.card}}>
-      <Pressable accessibilityRole="button" accessibilityState={{expanded:open}}
+      <Pressable accessibilityRole="button" aria-expanded={open}
         onPress={() => {remember({openWords:{...view.openWords,[w.id]:!open}});setOpen(!open)}}
         style={({pressed})=>({flex:1,minWidth:0,minHeight:ui.controlHeight,flexDirection:'row',alignItems:'center',
           gap:8,paddingLeft:ui.card.padding,paddingVertical:6,backgroundColor:pressed?p.tint:'transparent'})}>
@@ -89,7 +90,7 @@ function Entry({ word: w, compact, first }) {
       </Pressable>
       <SaveWord word={w} compact/>
     </View>
-    {open && <View style={{padding:ui.card.padding,gap:10}}>
+    {open && <Reveal kind="detail" style={{padding:ui.card.padding,gap:10}}>
       <Muted>{topicName(t, w.topic)}</Muted>
       {w.meanings.slice(1).map((m, i) => <Txt key={i}>{m} {translated('meanings',m)}</Txt>)}
       {w.uk && <Muted>UK {w.uk} · US {w.us}</Muted>}
@@ -117,7 +118,7 @@ function Entry({ word: w, compact, first }) {
         <Muted>{label}</Muted><Txt>{values.join(' · ')}</Txt>
       </View>)}
       <Feedback id={'word/'+w.id}/>
-    </View>}
+    </Reveal>}
   </View>
 }
 
@@ -158,7 +159,7 @@ function Round({ session, close, words }) {
       <Btn onPress={() => close()}>{t('ອອກ', 'End practice')}</Btn>
     </Row>
     <Bar value={index + Number(result !== null)} total={deck.length} />
-    <Txt bold size="section">{w.meanings[0]}</Txt>
+    <Reveal kind="slide" replay={index}><Txt bold size="section">{w.meanings[0]}</Txt></Reveal>
     {studyDay()-state.words[w.id]?.last>=7 && w.examples[1] && <Muted>{w.examples[1].split(/\b/).map(s=>s.toLowerCase().startsWith(w.word.toLowerCase())?'___':s).join('')}</Muted>}
     {spelling ? <>
       <Row><Listen text={w.word}>{t('ຟັງຄຳສັບ', 'Hear the word')}</Listen></Row>
@@ -172,10 +173,10 @@ function Round({ session, close, words }) {
     </> : options.map(option => <Btn key={option} selected={value === option}
       disabled={result !== null} onPress={() => check(option)}>{option}</Btn>)}
     {result !== null && <>
-      <View accessibilityLiveRegion="polite" style={{ ...ui.card, backgroundColor: p.tint, gap: 6 }}>
+      <Reveal kind="detail" accessibilityLiveRegion="polite" style={{ ...ui.card, backgroundColor: p.tint, gap: 6 }}>
         <Txt color={p.brand} bold>{result ? t('ຖືກຕ້ອງ', 'Correct') : t('ຄຳຕອບ', 'Answer')} · {w.word}</Txt>
         <Txt>{w.examples[0]}</Txt>
-      </View>
+      </Reveal>
       <Row>
         <Btn primary onPress={() => { stop(); update({ index:index+1, value:'', result:null }) }}>
           {index + 1 === deck.length ? t('ເບິ່ງຜົນ', 'See score') : t('ຕໍ່ໄປ', 'Next')}

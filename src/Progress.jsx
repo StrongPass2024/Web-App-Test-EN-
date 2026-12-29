@@ -1,11 +1,25 @@
 import {Platform} from 'react-native'
 import {printReport} from './reports'
 import React, { useState } from 'react'
-import { View } from 'react-native'
+import { Animated, View } from 'react-native'
+import { useMotionValue } from './Motion'
 import { Bar, Btn, Card, Muted, Row, Txt, useStudy } from './ui'
 import { course } from './curriculum'
 import { listeningLessons } from './listening'
 import { calendarMonth, calendarTitle, skillSummary, streak, studyDay, weekSummary } from './progress'
+
+function DailyBar({ count = 0, goal, order }) {
+  const { p } = useStudy()
+  const height = useMotionValue(Math.min(64, 64 * count / goal), {
+    layout: true, initial: 0, duration: 380, delay: order * 35,
+  })
+  return (
+    <View style={{ height: 64, width: '60%', maxWidth: 36, borderRadius: 8, overflow: 'hidden',
+      justifyContent: 'flex-end', backgroundColor: p.tint }}>
+      <Animated.View style={{ backgroundColor: p.brand, height }} />
+    </View>
+  )
+}
 
 export default function Progress() {
   const { state, t, skillName, go, p, save } = useStudy()
@@ -91,10 +105,7 @@ export default function Progress() {
           const date = new Date(day * 86400000)
           return <View key={day} style={{ flex: 1, gap: 5, alignItems: 'center' }}>
             <Txt bold size="caption" color={p.brand}>{count === undefined ? '–' : count >= wordGoal ? '✓ ' + count : count}</Txt>
-            <View style={{ height: 64, width: '60%', maxWidth: 36, borderRadius: 8, overflow: 'hidden',
-              justifyContent: 'flex-end', backgroundColor: p.tint }}>
-              <View style={{ backgroundColor: p.brand, height: Math.min(64, 64 * (count || 0) / wordGoal) }} />
-            </View>
+            <DailyBar count={count} goal={wordGoal} order={i} />
             <Muted size="caption">{date.getUTCDate()}/{date.getUTCMonth() + 1}</Muted>
           </View>
         })}

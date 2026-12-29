@@ -208,6 +208,7 @@ export function LinkRow({ title, detail, onPress, icon: Icon = ArrowRight, accen
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
+      dataSet={Platform.OS === 'web' ? { motion: 'link' } : undefined}
       className="flex-row items-center gap-2.5"
       style={({ pressed, hovered }) => ({
         backgroundColor: pressed ? p.tint : p.card,
@@ -240,7 +241,7 @@ export function LinkRow({ title, detail, onPress, icon: Icon = ArrowRight, accen
 export function Bar({ value, total }) {
   const { p } = useStudy()
   const fraction = useMotionValue(Math.min(1, Math.max(0, value / Math.max(1, total))), {
-    layout: true,
+    layout: true, initial: 0, duration: 420,
   })
   return (
     <View

@@ -4,6 +4,7 @@ import * as Speech from 'expo-speech'
 import { Headphones, Square } from 'lucide-react-native'
 import { Btn, Card, Heading, Input, Muted, Row, Txt, useStudy } from './ui'
 import { VoiceSelector, useEnglishVoice } from './VoiceSelector'
+import { Reveal } from './Motion'
 import { levels } from './practice'
 import { listeningLessons } from './listening'
 import { audioEntry } from './audioCatalog'
@@ -132,7 +133,7 @@ function Exercise({ lesson, entry }) {
       <Btn disabled={!dictation.trim()} onPress={()=>check(true)}>{t('ກວດ','Check')}</Btn>
       {show && <Txt>{clean(dictation)===clean(segments[part])?'✓ ':'× '}{segments[part]}</Txt>}
     </>}
-    {reveal && <Txt>{lesson.text}</Txt>}
+    {reveal && <Reveal kind="detail"><Txt>{lesson.text}</Txt></Reveal>}
     <Txt bold>{lesson.question}</Txt>
     <View style={{ gap: 8 }}>{lesson.options.map((option, i) => <Btn key={option} selected={answer === i} disabled={checked} onPress={() => update(i)}>{option}</Btn>)}</View>
     <Row><Btn primary disabled={answer === null || checked} onPress={() => {
@@ -144,7 +145,9 @@ function Exercise({ lesson, entry }) {
       }
     }}>{t('ກວດຄຳຕອບ', 'Check answer')}</Btn>
       {checked && <Btn onPress={() => { update(null); setReveal(false) }}>{t('ລອງອີກຄັ້ງ', 'Try again')}</Btn>}</Row>
-    {checked && <Txt accessibilityLiveRegion="polite" color={p.brand}>{answer === lesson.answer ? t('ຖືກຕ້ອງ!', 'Correct!') : t('ຄຳຕອບທີ່ຖືກ: ', 'Correct answer: ') + lesson.options[lesson.answer]}</Txt>}
-    {checked && lesson.evidence && <Muted>{t(...lesson.evidence)}</Muted>}
+    {checked && <Reveal kind="detail" style={{ gap: 6 }}>
+      <Txt accessibilityLiveRegion="polite" color={p.brand}>{answer === lesson.answer ? t('ຖືກຕ້ອງ!', 'Correct!') : t('ຄຳຕອບທີ່ຖືກ: ', 'Correct answer: ') + lesson.options[lesson.answer]}</Txt>
+      {lesson.evidence && <Muted>{t(...lesson.evidence)}</Muted>}
+    </Reveal>}
   </Card>
 }

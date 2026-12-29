@@ -2,6 +2,7 @@ import React from 'react'
 import { advance, correct, placementLength } from './adaptive'
 import { skills } from './standards'
 import { ListeningPlayer } from './Listening'
+import { Reveal } from './Motion'
 import { Bar, Btn, Card, Heading, Muted, Txt, useStudy } from './ui'
 
 export default function Adaptive() {
@@ -23,7 +24,7 @@ export default function Adaptive() {
       {q ? <>
         <Muted>{n+1} / {placementLength} · {skillName(q.skill)} · {q.level}</Muted>
         {q.skill === 'Listening' ? <ListeningPlayer key={q.id} text={q.passage} /> : !!q.passage && <Txt>{q.passage}</Txt>}
-        <Txt bold size="section">{q.prompt}</Txt>
+        <Reveal kind="slide" replay={n}><Txt bold size="section">{q.prompt}</Txt></Reveal>
         {q.options.map(o => <Btn key={o} selected={o === a.choice} onPress={() => update({...a,choice:o})}>{o}</Btn>)}
         <Btn primary disabled={a.choice === null} onPress={() => { update(advance(a)); activity() }}>{t('ຕໍ່ໄປ','Next')}</Btn>
       </> : <>
