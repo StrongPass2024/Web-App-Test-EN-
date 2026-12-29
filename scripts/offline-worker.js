@@ -24,6 +24,23 @@ self.addEventListener('fetch', event => {
   event.respondWith((async () => {
     const cache = await caches.open(cacheName)
     const stored = await cache.match(url)
+    // Revalidate the app shell online. Keep the installed HTML and its matching
+    // bundles together for offline use until the next worker has fully installed.
+    if (request.mode === 'navigate' && url === scope + 'index.html') {
+      const controller = new AbortController()
+      const timer = setTimeout(() => controller.abort(), 4000)
+      try {
+        const latest = await fetch(url, { cache:'no-cache', credentials:'omit', signal:controller.signal })
+        if (latest.ok && !latest.redirected && latest.headers.get('content-type')?.includes('text/html')) {
+          return latest
+        }
+        if (!stored) return latest
+      } catch (error) {
+        if (!stored) throw error
+      } finally {
+        clearTimeout(timer)
+      }
+    }
     if (stored) return stored
     const response = await fetch(request)
     if (response.ok && !response.redirected) await cache.put(url,response.clone())

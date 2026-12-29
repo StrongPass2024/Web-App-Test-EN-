@@ -2,6 +2,23 @@ import {glossesFor} from '../src/glossary.js'
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 
+// Keep navigation layout available even if a Pages edge no longer has an older CSS hash.
+// Only inline Metro's global stylesheet. fonts.css has its own relative font URLs.
+const indexPath = 'dist/index.html'
+let html = await readFile(indexPath, 'utf8')
+const globalStyle = /<link\b[^>]*\bhref="[^"]*?(_expo\/static\/css\/global-[\w-]+\.css)"[^>]*>/g
+for (const [tag, file] of html.matchAll(globalStyle)) {
+  if (tag.includes('rel="preload"')) {
+    html = html.replace(tag, '')
+    continue
+  }
+  const css = await readFile('dist/' + file, 'utf8')
+  if (!css.trim() || /<\/style|@import|url\(/i.test(css)) throw Error('Expected self-contained global CSS')
+  html = html.replace(tag, () => '<style data-folio-layout>' + css + '</style>')
+}
+if (!html.includes('<style data-folio-layout>')) throw Error('Missing global layout in web export')
+await writeFile(indexPath, html)
+
 // Let the first translated searches work while the full dictionary downloads.
 const atlas=JSON.parse(await readFile('dist/words.json','utf8'))
 const starter=atlas.filter(w=>glossesFor(w.word).length)
@@ -10,6 +27,7 @@ await writeFile('dist/word-starter.json',JSON.stringify(starter))
 // Resolve Metro's content-named bundles at build time, including lazy chunks.
 const files = (await readdir('dist', {recursive:true}))
   .map(p => p.replaceAll('\\','/'))
+  .filter(p => !p.startsWith('_expo/static/css/global-'))
   .filter(p => /^(index\.html|manifest\.json|fonts\.css|words\.json|word-starter\.json|folio-\d+\.png|[\w-]+\.woff2|_expo\/.+\.(js|css)|audio\/listening\/manifest\.json)$/.test(p))
   .sort()
 if (!files.includes('index.html') || !files.includes('words.json') || !files.some(f=>f.endsWith('.js'))) throw Error('Incomplete web export')

@@ -8,10 +8,12 @@ import { createPractice } from '../src/practice.js'
 import { examLibrary } from '../src/mockExams.js'
 
 const base = '/Web-App-Test-EN-/'
+let indexRequests = 0
 const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.woff2': 'font/woff2', '.png': 'image/png', '.json': 'application/json' }
 const server = createServer(async (req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname
   const file = path.slice(base.length) || 'index.html'
+  if (file === 'index.html') indexRequests++
   try {
     if (!path.startsWith(base) || !/^[\w./-]+$/.test(file) || file.includes('..')) throw Error()
     const body = await readFile((process.env.FOLIO_MOCK_CLOUD ? '.expo/cloud-check/' : 'dist/') + file)
@@ -26,6 +28,41 @@ const menu = {
   'Word bank':'words', 'Mock exams':'library', 'Mistake notebook':'mistakes', Flashcards:'cards',
   'Sentence builder':'build', 'Speaking studio':'speak', 'Listening studio':'listen',
   'My progress':'history', 'Teacher studio':'studio', Overview:'learn',
+}
+
+async function checkNavigationLayout(browser, url) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 800 }, hasTouch: true })
+  page.setDefaultTimeout(7500)
+  const button = name => page.getByRole('button', { name, exact: true }).first()
+  const nav = page.locator('#folio-navigation')
+  async function checkOnScreen(name) {
+    const bounds = await button(name).boundingBox()
+    const { width, height } = page.viewportSize()
+    assert.ok(bounds && bounds.y >= 0 && bounds.x >= 0 &&
+      bounds.y + bounds.height <= height && bounds.x + bounds.width <= width, name)
+  }
+  try {
+    await page.route('**/_expo/static/css/*.css', route => route.abort())
+    await page.goto(url)
+    await button('Switch to English').tap()
+    for (const name of ['Home', 'Learn', 'Words', 'Tests', 'Progress']) await checkOnScreen(name)
+    await button('Open menu').tap()
+    await nav.waitFor()
+    assert.equal(await nav.getByRole('button').count(), Object.keys(menu).length)
+    await nav.getByRole('button', { name: 'Grammar lab' }).tap()
+    await nav.waitFor({ state: 'detached' })
+    await page.waitForURL(url + '#grammar')
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await nav.waitFor()
+    await checkOnScreen('Lesson library')
+    await button('Lesson library').click()
+    await page.waitForURL(url + '#courses')
+    await page.setViewportSize({ width: 320, height: 640 })
+    await button('Open menu').waitFor()
+    await checkOnScreen('Progress')
+  } finally {
+    await page.close()
+  }
 }
 
 async function checkStartupRecovery(browser) {
@@ -145,6 +182,8 @@ async function run(channel) {
   }
   try {
     if (process.env.FOLIO_MOCK_CLOUD) return await checkAccount(page,url)
+    await checkNavigationLayout(browser, url)
+    console.log(channel, 'mobile and desktop navigation without external layout CSS')
     await checkStartupRecovery(browser)
     console.log(channel, 'missing bundle recovery, retry limit and route preservation')
     await checkSavedProgress(browser)
@@ -445,6 +484,10 @@ async function run(channel) {
       await page.getByText('Ready offline',{exact:true}).waitFor({timeout:20000})
       await page.waitForFunction(()=>!!navigator.serviceWorker.controller)
       assert.ok(await page.evaluate(async () => !!await caches.match(new URL('./index.html', location.href))))
+      const previousRequests = indexRequests
+      await page.reload()
+      await button('Progress').waitFor()
+      assert.ok(indexRequests > previousRequests, 'Online navigation must check for new deployments')
       await page.context().setOffline(true)
       await page.reload()
       await click('Words')

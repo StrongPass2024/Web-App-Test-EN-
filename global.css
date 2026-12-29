@@ -25,6 +25,13 @@
   #folio-page > :nth-child(5) { animation-delay: 140ms; }
   #folio-page > :nth-child(6) { animation-delay: 175ms; }
 
+  #folio-navigation > button {
+    animation: folio-enter 220ms cubic-bezier(.2,.75,.25,1) backwards;
+  }
+  #folio-navigation > button:nth-of-type(n+3) { animation-delay: 40ms; }
+  #folio-navigation > button:nth-of-type(n+7) { animation-delay: 80ms; }
+  #folio-navigation > button:nth-of-type(n+11) { animation-delay: 120ms; }
+
   :is(#root, [role="dialog"]) button {
     transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease,
                 scale 140ms ease-out;
