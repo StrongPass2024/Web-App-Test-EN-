@@ -20,10 +20,81 @@
       body { overflow: hidden }
       #root { display: flex; flex: 1 }
       #root :focus-visible, [role="dialog"] :focus-visible { outline: 3px solid #8979ed; outline-offset: -3px }
+      #startup:not([hidden]) {
+        position: fixed; inset: 0; display: flex; flex-direction: column;
+        justify-content: center; align-items: center; gap: 12px; padding: 24px;
+        background: #f6f7fc; color: #20223e; font: 16px/1.5 system-ui, sans-serif; text-align: center;
+      }
+      #startup strong { font-size: 26px; color: #5042bf }
+      #startup button { background: #5042bf; color: white; font: inherit; padding: 10px 24px; border-radius: 12px; cursor: pointer }
+      @media (prefers-color-scheme: dark) {
+        #startup:not([hidden]) { background: #181928; color: #f5f3ff }
+        #startup strong { color: #bbb3ff }
+      }
     </style>
   </head>
   <body>
     <noscript>Enable JavaScript to use Folio.</noscript>
     <div id="root"></div>
+    <div id="startup" hidden>
+      <strong>Folio</strong>
+      <span role="status"></span>
+      <button type="button" hidden></button>
+    </div>
+    <script>
+      // This must run before Expo's hashed entry script, even when that file is missing.
+      (function () {
+        const panel = document.getElementById('startup')
+        const status = panel.querySelector('span')
+        const retry = panel.querySelector('button')
+        const messages = {
+          th: ['กำลังเปิดบทเรียน…', 'ยังเปิดเว็บไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง', 'ลองอีกครั้ง'],
+          lo: ['ກຳລັງໂຫຼດ…', 'ຍັງເປີດເວັບບໍ່ໄດ້ ກວດກາການເຊື່ອມຕໍ່ແລ້ວລອງໃໝ່', 'ລອງໃໝ່'],
+          en: ['Loading lessons…', 'Folio could not start. Check your connection and try again.', 'Try again']
+        }
+        const lang = navigator.language.split('-')[0]
+        panel.lang = messages[lang] ? lang : 'en'
+        const copy = messages[panel.lang]
+        panel.hidden = false
+        status.textContent = copy[0]
+        retry.textContent = copy[2]
+        function showRetry() {
+          status.textContent = copy[1]
+          retry.hidden = false
+        }
+        function refresh() {
+          const url = new URL(location.href)
+          url.searchParams.set('folio-retry', Date.now())
+          location.replace(url.href)
+        }
+        retry.onclick = refresh
+        function onError(event) {
+          const script = event.target
+          if (script.tagName === 'SCRIPT' && script.src.includes('/_expo/static/js/web/app-')) {
+            // A cached Pages document may refer to a bundle removed by the next deploy.
+            if (navigator.onLine && !new URL(location.href).searchParams.has('folio-retry')) {
+              refresh()
+              return
+            }
+          } else if (event.target !== window) return
+          showRetry()
+        }
+        window.addEventListener('error', onError, true)
+        const timer = setTimeout(showRetry, 15000)
+        const observer = new MutationObserver(function () {
+          if (!document.getElementById('folio-page')) return
+          observer.disconnect()
+          clearTimeout(timer)
+          window.removeEventListener('error', onError, true)
+          panel.remove()
+          const url = new URL(location.href)
+          if (url.searchParams.has('folio-retry')) {
+            url.searchParams.delete('folio-retry')
+            history.replaceState(history.state, '', url.href)
+          }
+        })
+        observer.observe(document.getElementById('root'), { childList: true, subtree: true })
+      })()
+    </script>
   </body>
 </html>

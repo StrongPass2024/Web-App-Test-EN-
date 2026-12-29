@@ -27,6 +27,44 @@ const menu = {
   'Sentence builder':'build', 'Speaking studio':'speak', 'Listening studio':'listen',
   'My progress':'history', 'Teacher studio':'studio', Overview:'learn',
 }
+
+async function checkStartupRecovery(browser) {
+  const page = await browser.newPage({ locale: 'th-TH' })
+  page.setDefaultTimeout(6000)
+  const entry = '**/_expo/static/js/web/app-*.js'
+  // Count page loads, since WebKit can request a failed script twice per document.
+  const loads = []
+  page.on('request', request => {
+    if (request.isNavigationRequest()) loads.push(new URL(request.url()))
+  })
+  await page.route(entry, route => [1, 2, 4].includes(loads.length)
+    ? route.fulfill({ status: 404, body: 'Missing bundle' })
+    : route.continue())
+  const target = url + '?view=mobile#courses'
+  try {
+    await page.goto(target, { waitUntil: 'commit' })
+    const retry = page.getByRole('button', { name: 'ลองอีกครั้ง' })
+    await retry.waitFor()
+    assert.equal(loads.length, 2)
+    assert.ok(loads[1].searchParams.has('folio-retry'))
+    await page.evaluate(() => localStorage.setItem('folio-english-1:lang', '"en"'))
+    await retry.click()
+    await page.getByRole('heading', { name: 'Lesson library' }).waitFor()
+    await page.waitForURL(target)
+    assert.equal(loads.length, 3)
+    assert.equal(await page.locator('#startup').count(), 0)
+
+    // A single missing bundle must also recover without a manual reload.
+    // Use a distinct query so this isn't just a change of the URL fragment.
+    await page.goto(url + '?view=notes#notes', { waitUntil: 'commit' })
+    await page.getByRole('heading', { name: 'My notes' }).waitFor()
+    await page.waitForURL(url + '?view=notes#notes')
+    assert.equal(loads.length, 5)
+  } finally {
+    await page.close()
+  }
+}
+
 async function checkSavedProgress(browser) {
   const page = await browser.newPage({ reducedMotion: 'reduce', timezoneId: 'Asia/Bangkok' })
   page.setDefaultTimeout(6000)
@@ -107,6 +145,8 @@ async function run(channel) {
   }
   try {
     if (process.env.FOLIO_MOCK_CLOUD) return await checkAccount(page,url)
+    await checkStartupRecovery(browser)
+    console.log(channel, 'missing bundle recovery, retry limit and route preservation')
     await checkSavedProgress(browser)
     console.log(channel, 'Lao dates, repeated misses and shared reading voice')
     await page.goto(url)
