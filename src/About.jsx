@@ -1,18 +1,18 @@
 import React from 'react'
-import { Linking, View } from 'react-native'
+import { View } from 'react-native'
 import {
   ArrowRight, BookOpen, Database, Download, GraduationCap, Info, Languages, ListOrdered,
-  Mail, MonitorSmartphone, Smartphone,
+  MonitorSmartphone,
 } from 'lucide-react-native'
 import app from '../app.json'
 import BookArt from './BookArt'
+import InstallGuide from './InstallGuide'
 import { navigation } from './Sidebar'
 import { Btn, Card, Heading, LinkGrid, Muted, Row, Txt, useStudy } from './ui'
 
-// Public information for the site owner. The release number comes from app.json.
-const credits = { developer: '', email: '' }
+const developer = 'Khounnatham Nunthavong'
 
-function Feature({ icon: Icon, title, children }) {
+function Feature({ icon: Icon, title, children, action }) {
   const { p } = useStudy()
   return (
     <Card style={{ flexGrow: 1, flexDirection: 'row', alignItems: 'flex-start' }}>
@@ -22,14 +22,28 @@ function Feature({ icon: Icon, title, children }) {
       <View style={{ flex: 1, gap: 4 }}>
         <Txt bold size="subtitle">{title}</Txt>
         <Muted>{children}</Muted>
+        {action}
       </View>
     </Card>
   )
 }
 
+function InstallLink() {
+  const { t, go } = useStudy()
+  return (
+    <Feature icon={Download} title={t('ຕິດຕັ້ງ Folio ເປັນ PWA', 'Install Folio as a PWA', 'ติดตั้ง Folio เป็น PWA')}
+      action={<Btn icon={ArrowRight} style={{ alignSelf: 'flex-start', marginTop: 4 }} onPress={() => go('about/install')}>
+        {t('ວິທີຕິດຕັ້ງ', 'How to install', 'วิธีติดตั้ง')}
+      </Btn>}>
+      {t('ເພີ່ມ Folio ໄວ້ໜ້າຈໍຫຼັກ ແລະ ດາວໂຫຼດບົດຮຽນໄວ້ຮຽນອອບລາຍ.',
+        'Add Folio to your home screen and download lessons for offline study.',
+        'เพิ่ม Folio ไว้ที่หน้าจอหลัก แล้วดาวน์โหลดบทเรียนไว้เรียนออฟไลน์ได้')}
+    </Feature>
+  )
+}
+
 function Overview() {
   const { p, t, skillName, go, wide, ui } = useStudy()
-  const missing = t('ຍັງບໍ່ໄດ້ລະບຸ', 'Not listed', 'ยังไม่ได้ระบุ')
   return <>
     <Card style={{ backgroundColor: p.hero, flexDirection: 'row', alignItems: 'center' }}>
       <View style={{ flex: 1, gap: 10 }}>
@@ -65,18 +79,11 @@ function Overview() {
           'Progress is saved on this device. Use Export JSON and Import JSON in My progress to back up and restore your data.',
           'บันทึกผลการเรียนส่วนตัวไว้ในเครื่อง ส่งออกและนำเข้าไฟล์ JSON ได้ที่หน้าผลการเรียน')}
       </Feature>
-      <Feature icon={Download} title={t('ຕິດຕັ້ງ Folio ເປັນ PWA', 'Install Folio as a PWA', 'ติดตั้ง Folio เป็น PWA')}>
-        {t('ເພີ່ມ Folio ໄວ້ໜ້າຈໍຫຼັກ ແລະ ດາວໂຫຼດບົດຮຽນໄວ້ຮຽນອອບລາຍ.',
-          'Add Folio to your home screen and download lessons for offline study.',
-          'เพิ่ม Folio ไว้ที่หน้าจอหลัก แล้วดาวน์โหลดบทเรียนไว้เรียนออฟไลน์ได้')}
-      </Feature>
+      <InstallLink />
     </LinkGrid>
     <Card>
       <Row><Info size={17} color={p.brand} /><Txt bold>Folio · {t('ລຸ້ນ', 'Version', 'เวอร์ชัน')} {app.expo.version}</Txt></Row>
-      <Txt>{t('ຜູ້ພັດທະນາ', 'Developer', 'ผู้พัฒนา')} · {credits.developer || missing}</Txt>
-      {credits.email
-        ? <Btn icon={Mail} style={{ alignSelf: 'flex-start' }} onPress={() => Linking.openURL('mailto:' + credits.email)}>{credits.email}</Btn>
-        : <Txt>{t('ຕິດຕໍ່', 'Contact', 'ติดต่อ')} · {missing}</Txt>}
+      <Txt>{t('ຜູ້ພັດທະນາ', 'Developer', 'ผู้พัฒนา')} · {developer}</Txt>
     </Card>
   </>
 }
@@ -154,21 +161,18 @@ function Guide() {
         'Choose ລາວ, ไทย or EN in the top bar on any page.',
         'เลือก ລາວ, ไทย หรือ EN ที่แถบด้านบนได้ทุกหน้า')}
     </Feature>
-    <Feature icon={Smartphone} title={t('ເພີ່ມໃສ່ໜ້າຈໍຫຼັກ', 'Add to Home Screen', 'เพิ่มไปยังหน้าจอหลัก')}>
-      {t('ເປີດ Folio ໃນມືຖື. ໃນເມນູແບ່ງປັນ ຫຼື ເມນູບຣາວເຊີ ເລືອກ ເພີ່ມໃສ່ໜ້າຈໍຫຼັກ ຫຼື ຕິດຕັ້ງແອັບ. ຖ້າຈະຮຽນອອບລາຍ ໃຫ້ໄປທີ່ຜົນການຮຽນ ແລ້ວດາວໂຫຼດບົດຮຽນ.',
-        'Open Folio on your phone. In the Share or browser menu, choose Add to Home Screen or Install app. For offline study, open My progress and choose Download lessons.',
-        'เปิด Folio บนมือถือ ในเมนูแชร์หรือเมนูเบราว์เซอร์ เลือกเพิ่มไปยังหน้าจอหลักหรือติดตั้งแอป หากต้องการเรียนออฟไลน์ ให้ไปที่ผลการเรียนแล้วเลือกดาวน์โหลดบทเรียน')}
-    </Feature>
+    <InstallLink />
   </>
 }
 
-export default function About({ guide }) {
+export default function About({ section }) {
   const { t, go } = useStudy()
   return <>
     <Row>
-      <Btn icon={Info} selected={!guide} onPress={() => go('about')}>{t('ແນະນຳເວັບ', 'About', 'แนะนำเว็บ')}</Btn>
-      <Btn icon={ListOrdered} selected={guide} onPress={() => go('about/guide')}>{t('ວິທີໃຊ້ງານ', 'How to use', 'วิธีใช้งาน')}</Btn>
+      <Btn icon={Info} selected={!section} onPress={() => go('about')}>{t('ແນະນຳເວັບ', 'About', 'แนะนำเว็บ')}</Btn>
+      <Btn icon={ListOrdered} selected={section === 'guide'} onPress={() => go('about/guide')}>{t('ວິທີໃຊ້ງານ', 'How to use', 'วิธีใช้งาน')}</Btn>
+      <Btn icon={Download} selected={section === 'install'} onPress={() => go('about/install')}>PWA</Btn>
     </Row>
-    {guide ? <Guide /> : <Overview />}
+    {section === 'install' ? <InstallGuide /> : section === 'guide' ? <Guide /> : <Overview />}
   </>
 }

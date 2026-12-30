@@ -353,7 +353,7 @@ export default function PrepApp() {
                       {web && page !== 'history' && <Btn onPress={() => go('history')}>{t('ສຳຮອງຂໍ້ມູນ', 'Data & Backup')}</Btn>}
                     </View>
                   )}
-                  {page === 'about' ? <About guide={id === 'guide'} /> : page === 'mission' ? <Mission/> : page === 'lesson' ? (
+                  {page === 'about' ? <About section={id} /> : page === 'mission' ? <Mission/> : page === 'lesson' ? (
                     <Lesson id={id} />
                   ) : page === 'placement' ? (
                     <Placement mode={id} />

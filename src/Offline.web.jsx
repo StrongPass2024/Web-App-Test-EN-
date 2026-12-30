@@ -45,7 +45,7 @@ export function UpdateNotice() {
   </>
 }
 
-export default function Offline() {
+export default function Offline({ fallback = null }) {
   const {t} = useStudy()
   const supported = !__DEV__ && window.isSecureContext && 'serviceWorker' in navigator && 'caches' in window
   const [online,setOnline] = useState(navigator.onLine)
@@ -90,7 +90,7 @@ export default function Offline() {
       else await inspect(ready.active)
     } catch { setStatus('error') }
   }
-  if (!supported) return null
+  if (!supported) return fallback
   return <Card>
     <Txt bold size="section">{t('ຮຽນອອບລາຍ','Offline lessons','บทเรียนออฟไลน์')} · {online ? t('ອອນລາຍ','Online','ออนไลน์') : t('ອອບລາຍ','Offline','ออฟไลน์')}</Txt>
     <Muted>{t('ບົດຮຽນ ຂໍ້ສອບ ແລະ ຄຳສັບ · ບໍ່ລວມໄຟລ໌ສຽງ','Lessons, exams and words · audio files and online tools excluded.','บทเรียน ข้อสอบ และคำศัพท์ ไม่รวมไฟล์เสียงและเครื่องมือออนไลน์')}</Muted>

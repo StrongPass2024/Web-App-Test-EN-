@@ -79,7 +79,7 @@ function inspectText() {
   return { count, minimum, failures }
 }
 
-const routes = ['learn','notes','grammar','courses','path/reading','words','cards','build','speak','listen','library','mistakes','history','studio','about','about/guide']
+const routes = ['learn','notes','grammar','courses','path/reading','words','cards','build','speak','listen','library','mistakes','history','studio','about','about/guide','about/install']
 const labels = { en: 'Switch to English', lo: 'ປ່ຽນເປັນພາສາລາວ', th: 'เปลี่ยนเป็นภาษาไทย' }
 const button = name => page.getByRole('button', { name, exact: true }).first()
 const failures = []
@@ -90,6 +90,15 @@ async function checkGuideAndAnswers() {
   await button('About & Guide').click()
   const area = page.locator('#folio-page')
   await area.getByText('About Folio', { exact: true }).waitFor()
+  await button('How to install').click()
+  await page.waitForURL(base + '#about/install')
+  await button('Android').click()
+  await area.getByText(/Add to Home screen/).waitFor()
+  await button('iPhone / iPad').click()
+  await area.getByText(/Open as Web App/).waitFor()
+  await button('Computer').click()
+  await area.getByText(/Install page as app/).waitFor()
+  await area.getByText(/Ready offline/).waitFor()
   await button('How to use').click()
   await area.getByRole('button', { name: 'Placement test', exact: true }).click()
   await area.getByText('My keys ___ on the table.').waitFor()
