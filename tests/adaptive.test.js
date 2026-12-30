@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { advance } from '../src/adaptive.js'
-import { checks } from '../src/storageBackup.js'
-import { createPractice } from '../src/practice.js'
-import { placementBank } from '../src/placementBank.js'
-import { validQuestion } from '../src/storageBackup.js'
+import { advance } from '../src/features/placement/adaptive.js'
+import { checks } from '../src/core/storageBackup.js'
+import { createPractice } from '../src/core/practice.js'
+import { placementBank } from '../src/features/placement/placementBank.js'
+import { validQuestion } from '../src/core/storageBackup.js'
 
 test('24 additional placement items cover each level and skill with usable keys and Lao feedback',()=>{
   assert.equal(new Set(placementBank.map(q => q.level + q.skill)).size,24)

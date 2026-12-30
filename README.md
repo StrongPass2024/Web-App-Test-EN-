@@ -12,6 +12,27 @@
 ตรวจสอบด้วย `npm test` และสร้างเว็บด้วย `npm run build`
 บน PowerShell ที่บล็อก npm.ps1 ให้ใช้ `npm.cmd` แทน `npm`
 
+## โครงสร้างโค้ดใน src
+
+แอปเริ่มที่ [app.js](app.js) แล้วเปิด [PrepApp.jsx](src/application/PrepApp.jsx) ซึ่งเลือกหน้าที่จะแสดงตามเมนู หน้าแรกคือ `Dashboard` ใน [Study.jsx](src/features/study/Study.jsx)
+
+| โฟลเดอร์ | ใช้แก้ไขอะไร |
+| --- | --- |
+| [application](src/application/) | โครงหน้า เมนูคอมพิวเตอร์และมือถือ คู่มือติดตั้ง และโหมดออฟไลน์ |
+| [components](src/components/) | ปุ่ม การ์ด ธีม ภาพประกอบ และแอนิเมชันที่หลายหน้าใช้ร่วมกัน |
+| [content](src/content/) | หลักสูตร บทเรียน ไวยากรณ์ และเนื้อหาฝึกอ่าน ฟัง เขียน |
+| [core](src/core/) | สถานะการฝึก ระดับภาษา การบันทึก สำรอง และซิงก์ข้อมูล |
+| [features](src/features/) | หน้าจอและโค้ดเฉพาะของแต่ละฟีเจอร์ |
+| [i18n](src/i18n/) | คำแปลภาษาไทยสำหรับเมนูและบทเรียน |
+
+ใน `features/` เลือกโฟลเดอร์ตามงานที่ต้องการแก้
+
+- [study](src/features/study/) สำหรับหน้าแรก บทเรียน บัตรคำ และการเรียงประโยค · [words](src/features/words/) สำหรับคลังคำศัพท์ · [audio](src/features/audio/) สำหรับฝึกฟังและพูด
+- [exams](src/features/exams/) สำหรับข้อสอบจำลองและผลสอบ · [placement](src/features/placement/) สำหรับการวัดระดับ · [progress](src/features/progress/) สำหรับแผนการเรียนและความคืบหน้า
+- [notes](src/features/notes/) สำหรับสมุดบันทึก · [teacher](src/features/teacher/) สำหรับห้องครู · [account](src/features/account/) สำหรับบัญชีและหน้าสำรองข้อมูล
+
+เก็บไฟล์เฉพาะเว็บ เช่น `Account.web.jsx` ไว้คู่กับ `Account.jsx` แล้วนำเข้าด้วย `./Account` เพื่อให้ Expo เลือกไฟล์ตามแพลตฟอร์ม
+
 ## ตั้งระดับและดูความคืบหน้า
 
 - เปิด **Overview → Placement test** เพื่อลองทำ 12 ข้อ ครอบคลุม Grammar, Vocabulary และ Reading หรือเลือก **Adaptive placement** เพื่อทำ 16 ข้อรวม Listening ระบบปรับความยากทุก 4 ข้อ ผลเป็นค่าประมาณสำหรับเริ่มเรียนและยังไม่ผ่านการสอบเทียบ CEFR

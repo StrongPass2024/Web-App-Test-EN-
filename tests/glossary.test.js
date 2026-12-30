@@ -1,12 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { course } from '../src/curriculum.js'
-import { translations, passageParts } from '../src/glossary.js'
-import { markWord, selectWords } from '../src/wordPractice.js'
-import { calendarMonth, studyDay } from '../src/progress.js'
-import { createPractice } from '../src/practice.js'
-import { backup,parseFile } from '../src/storageBackup.js'
+import { course } from '../src/content/curriculum.js'
+import { translations, passageParts } from '../src/features/words/glossary.js'
+import { markWord, selectWords } from '../src/features/words/wordPractice.js'
+import { calendarMonth, studyDay } from '../src/features/progress/progress.js'
+import { createPractice } from '../src/core/practice.js'
+import { backup,parseFile } from '../src/core/storageBackup.js'
 const words = JSON.parse(readFileSync('public/words.json'))
 test('all dictionary keys including prototype can be saved and restored together', () => {
   const {state} = createPractice({getItem:()=>null})

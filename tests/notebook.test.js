@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createPractice } from '../src/practice.js'
-import { blankNote, noteTags, removeFromTrash, updateNotebook, visibleNotes } from '../src/notebook.js'
+import { createPractice } from '../src/core/practice.js'
+import { blankNote, noteTags, removeFromTrash, updateNotebook, visibleNotes } from '../src/features/notes/notebook.js'
 
 const draft = blankNote('first')
 const first = { ...draft, title: 'Past tense', body: 'เมื่อวานนี้', tags: '#A2, Verbs #A2',

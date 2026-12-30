@@ -1,4 +1,4 @@
-import {glossesFor} from '../src/glossary.js'
+import {glossesFor} from '../src/features/words/glossary.js'
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 

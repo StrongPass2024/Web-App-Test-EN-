@@ -1,5 +1,5 @@
 import WebSocket from 'ws'
-import { audioCatalog } from '../src/audioCatalog.js'
+import { audioCatalog } from '../src/features/audio/audioCatalog.js'
 import { generateAudio } from './listening-audio.mjs'
 import { prepareAudio } from './prepare-audio.mjs'
 

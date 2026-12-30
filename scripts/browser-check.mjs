@@ -4,8 +4,8 @@ import { readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
 import assert from 'node:assert/strict'
 import { checkAccount } from './cloud-check.mjs'
-import { createPractice } from '../src/practice.js'
-import { examLibrary } from '../src/mockExams.js'
+import { createPractice } from '../src/core/practice.js'
+import { examLibrary } from '../src/features/exams/mockExams.js'
 
 const base = '/Web-App-Test-EN-/'
 let indexRequests = 0

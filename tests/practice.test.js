@@ -1,8 +1,8 @@
 ﻿// เรียกจากโฟลเดอร์โปรเจกต์ด้วย node --test tests/practice.test.js
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createPractice, examDate, isCorrect } from '../src/practice.js'
-import { calendarTitle } from '../src/progress.js'
+import { createPractice, examDate, isCorrect } from '../src/core/practice.js'
+import { calendarTitle } from '../src/features/progress/progress.js'
 
 function makeStorage() {
   const values = new Map()

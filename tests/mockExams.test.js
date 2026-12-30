@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { examLibrary, examSkills, testQuestions, withQuestion, withTest } from '../src/mockExams.js'
-import { course, missedQuestions } from '../src/curriculum.js'
-import { createPractice, hasAnswer, isCorrect, levels } from '../src/practice.js'
-import { skillSummary } from '../src/progress.js'
-import { pronunciation, speechAnswer } from '../src/speechPractice.js'
-import { backup, mergeTest, parseFile, shareTest } from '../src/storageBackup.js'
+import { examLibrary, examSkills, testQuestions, withQuestion, withTest } from '../src/features/exams/mockExams.js'
+import { course, missedQuestions } from '../src/content/curriculum.js'
+import { createPractice, hasAnswer, isCorrect, levels } from '../src/core/practice.js'
+import { skillSummary } from '../src/features/progress/progress.js'
+import { pronunciation, speechAnswer } from '../src/features/audio/speechPractice.js'
+import { backup, mergeTest, parseFile, shareTest } from '../src/core/storageBackup.js'
 
 function setup() {
   const data = new Map()

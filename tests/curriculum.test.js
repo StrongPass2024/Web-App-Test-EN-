@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { course, grammarBank, mocks, missedQuestions, searchLessons } from '../src/curriculum.js'
-import { createPractice } from '../src/practice.js'
+import { course, grammarBank, mocks, missedQuestions, searchLessons } from '../src/content/curriculum.js'
+import { createPractice } from '../src/core/practice.js'
 test('lesson search ranks titles first and accepts multilingual titles, level and example text', () => {
   assert.equal(searchLessons('   '), course)
   assert.equal(searchLessons('  PRESENT   simple ')[0].id, 'g-present-simple')

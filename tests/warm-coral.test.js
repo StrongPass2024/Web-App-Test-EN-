@@ -1,12 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { course } from '../src/curriculum.js'
-import { practiceSentences } from '../src/sentencePractice.js'
-import { starterGlosses } from '../src/starterGlosses.js'
-import { dictionary } from '../src/glossary.js'
-import { translation } from '../src/quality.js'
-import { formatMeaning, selectWords } from '../src/wordPractice.js'
+import { course } from '../src/content/curriculum.js'
+import { practiceSentences } from '../src/features/study/sentencePractice.js'
+import { starterGlosses } from '../src/features/words/starterGlosses.js'
+import { dictionary } from '../src/features/words/glossary.js'
+import { translation } from '../src/features/teacher/quality.js'
+import { formatMeaning, selectWords } from '../src/features/words/wordPractice.js'
 
 const words = JSON.parse(readFileSync('public/words.json', 'utf8'))
 const { index, list } = dictionary(words)

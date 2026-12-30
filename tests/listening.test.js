@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
-import { listeningLessons } from '../src/listening.js'
+import { listeningLessons } from '../src/content/listening.js'
 import { wav, audioFile, generateAudio } from '../scripts/listening-audio.mjs'
 
 test('lessons have unique IDs and valid answers', () => {

@@ -1,5 +1,5 @@
 // Convert the Word Atlas CC BY 4.0 dataset to the English-only Folio word bank.
-// Source and attribution in README.md and src/Words.jsx. Pass a local JSON path.
+// Source and attribution in README.md and src/features/words/Words.jsx. Pass a local JSON path.
 import { readFile, writeFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 

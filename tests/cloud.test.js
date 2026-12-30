@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {syncQueue} from '../src/cloud.js'
+import {syncQueue} from '../src/core/cloud.js'
 
 test('offline edits are queued and retried, changes during upload get another write', async () => {
   let calls = 0

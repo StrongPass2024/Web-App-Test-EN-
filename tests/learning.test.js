@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { readings, readingBank, readingSets } from '../src/reading.js'
-import { levels, createPractice } from '../src/practice.js'
-import { listeningLessons } from '../src/listening.js'
-import { wordCount, markWord, studyDay, wordStats, practiceDeck, selectWords, choicesFor, spellingMatches } from '../src/wordPractice.js'
+import { readings, readingBank, readingSets } from '../src/content/reading.js'
+import { levels, createPractice } from '../src/core/practice.js'
+import { listeningLessons } from '../src/content/listening.js'
+import { wordCount, markWord, studyDay, wordStats, practiceDeck, selectWords, choicesFor, spellingMatches } from '../src/features/words/wordPractice.js'
 
 const words = JSON.parse(readFileSync(new URL('../public/words.json', import.meta.url)))
 const storage = new Map()

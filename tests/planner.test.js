@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { plan,budgets } from '../src/planner.js'
-import { createPractice } from '../src/practice.js'
+import { plan,budgets } from '../src/features/progress/planner.js'
+import { createPractice } from '../src/core/practice.js'
 test('study plans respect time budgets, due dates, real mistakes and session scores', () => {
   const {state} = createPractice({getItem:()=>null})
   state.level = 'B1'

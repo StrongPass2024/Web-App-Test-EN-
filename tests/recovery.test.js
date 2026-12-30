@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createPractice } from '../src/practice.js'
-import { backup, parseFile, resetProgress } from '../src/storageBackup.js'
+import { createPractice } from '../src/core/practice.js'
+import { backup, parseFile, resetProgress } from '../src/core/storageBackup.js'
 
 function setup() {
   const data = new Map()
