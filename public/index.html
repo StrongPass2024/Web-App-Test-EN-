@@ -138,6 +138,12 @@
     <script>
       // This must run before Expo's hashed entry script, even when that file is missing.
       (function () {
+        // Start new visits on Home. Keep the current page on reload and history traversal.
+        const navigation = performance.getEntriesByType('navigation')[0]
+        if (navigation?.type === 'navigate' && /^#[a-z]+(?:\/|$)/.test(location.hash) &&
+            !new URLSearchParams(location.search).has('folio-retry')) {
+          history.replaceState(history.state, '', '#learn')
+        }
         const panel = document.getElementById('startup')
         const status = panel.querySelector('[role="status"]')
         const retry = panel.querySelector('button')

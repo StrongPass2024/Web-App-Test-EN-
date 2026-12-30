@@ -149,10 +149,10 @@ export default function PrepApp() {
   }, [web])
   useEffect(() => {
     if (!practice) return
-    function expire() {
+    function expire(showResult = true) {
       const id = practice.checkDeadline()
       if (id) {
-        go('result/' + id)
+        if (showResult) go('result/' + id)
         refresh()
       }
     }
@@ -169,12 +169,13 @@ export default function PrepApp() {
       s === 'active' ? expire() : s === 'background' && hidden(),
     )
     const tick = setInterval(expire, 1000)
-    expire()
+    // Record tests that expired while the site was closed without leaving Home.
+    expire(!web || route !== 'learn')
     return () => {
       clearInterval(tick)
       changed.remove()
     }
-  }, [practice, route, go, refresh])
+  }, [practice, route, go, refresh, web])
   const dark = practice?.state.dark
   useLayoutEffect(() => {
     if (!web || dark === undefined) return

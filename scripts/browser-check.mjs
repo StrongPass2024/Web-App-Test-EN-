@@ -45,8 +45,10 @@ async function checkNavigationLayout(browser, url) {
   }
   try {
     await page.route('**/_expo/static/css/*.css', route => route.abort())
-    await page.goto(url)
+    await page.goto(url + '#lesson/g-be')
     await button('Switch to English').tap()
+    await page.getByRole('heading', { name: 'Your study desk' }).waitFor()
+    await page.waitForURL(url + '#learn')
     for (const name of ['Home', 'Learn', 'Words', 'Tests', 'Progress']) await checkOnScreen(name)
     const search = page.getByLabel('Search menus and lessons', { exact: true })
     const results = page.locator('#folio-search-results')
@@ -59,6 +61,10 @@ async function checkNavigationLayout(browser, url) {
     await lessons.getByRole('button', { name: /Present simple/ }).first().tap()
     await page.waitForURL(url + '#lesson/g-present-simple')
     await search.waitFor({ state: 'detached' })
+    await page.goBack()
+    await page.getByRole('heading', { name: 'Your study desk' }).waitFor()
+    await page.goForward()
+    await page.waitForURL(url + '#lesson/g-present-simple')
     await button('Search all lessons').tap()
     await button('Close search').tap()
     await search.waitFor({ state: 'detached' })
@@ -150,16 +156,17 @@ async function checkStartupRecovery(browser) {
     assert.ok(loads[1].searchParams.has('folio-retry'))
     await page.evaluate(() => localStorage.setItem('folio-english-1:lang', '"en"'))
     await retry.click()
-    await page.getByRole('heading', { name: 'Lesson library' }).waitFor()
-    await page.waitForURL(target)
+    await page.getByRole('heading', { name: 'Your study desk' }).waitFor()
+    await page.waitForURL(url + '?view=mobile#learn')
     assert.equal(loads.length, 3)
     await page.locator('#startup').waitFor({ state: 'detached' })
 
-    // A single missing bundle must also recover without a manual reload.
-    // Use a distinct query so this isn't just a change of the URL fragment.
-    await page.goto(url + '?view=notes#notes', { waitUntil: 'commit' })
+    // Retrying a failed reload should preserve the page the learner was using.
+    await page.locator('#folio-navigation').getByRole('button', { name: 'My notes' }).click()
+    await page.waitForURL(url + '?view=mobile#notes')
+    await page.reload({ waitUntil: 'commit' })
     await page.getByRole('heading', { name: 'My notes' }).waitFor()
-    await page.waitForURL(url + '?view=notes#notes')
+    await page.waitForURL(url + '?view=mobile#notes')
     assert.equal(loads.length, 5)
 
     // Hold back the bundle to inspect the English splash before React takes over.
@@ -185,7 +192,7 @@ async function checkStartupRecovery(browser) {
       assert.equal(await animation(), 'none')
     } finally { release() }
     await splash.waitFor({ state: 'detached' })
-    await page.getByRole('heading', { name: 'คลังบทเรียน' }).waitFor()
+    await page.getByRole('heading', { name: 'โต๊ะเรียนของคุณ' }).waitFor()
   } finally {
     await page.close()
   }
@@ -214,7 +221,8 @@ async function checkSavedProgress(browser) {
       getVoices: () => [{ name: 'Test', lang: 'en-US', voiceURI: 'test-en' }], cancel() {},
     } })
   }, session)
-  await page.goto(url + '#history')
+  await page.goto(url)
+  await page.locator('#folio-navigation').getByRole('button', { name: 'ຜົນການຮຽນ' }).click()
   await page.getByText('ທັນວາ 2026', { exact: true }).waitFor()
   await page.getByText(/0\/\d+ · 1 ທ.ວ. 2026/).first().waitFor()
   for (const topic of ['ຝຶກຟັງເບື້ອງຕົ້ນ A1', 'ຢູ່ສະຖານີ', 'ຢູ່ຮ້ານກາເຟ'])
@@ -250,6 +258,15 @@ async function checkSavedProgress(browser) {
   for (const label of ['Listening · A1 × 3', 'Speaking · A1 × 2']) {
     await page.getByText('Repeated misses · At the café · ' + label, { exact: true }).waitFor()
   }
+
+  // An exam that expired while away is scored without redirecting away from Home.
+  assert.ok(practice.begin(sets.find(s => s.id === 'listening-A1'), bank))
+  practice.state.session.active.deadline = at - 1000
+  await page.evaluate(data => localStorage.setItem('folio-english-1:session', data), JSON.stringify(practice.state.session))
+  await page.goto(url + '?return=1')
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('folio-english-1:session')).results[0].timedOut)
+  await page.getByRole('heading', { name: 'Your study desk' }).waitFor()
+  assert.equal(page.url(), url + '?return=1')
   await page.close()
 }
 
@@ -403,6 +420,8 @@ async function run(channel) {
     const tab=await context.newPage()
     tab.setDefaultTimeout(6000)
     await tab.goto(url+'#mission')
+    await tab.getByRole('heading',{name:'Your study desk'}).waitFor()
+    await tab.getByRole('button',{name:/Mission · A change of departure time/}).click()
     const other=tab.getByLabel('Message to a friend')
     await other.waitFor()
     await page.getByLabel('Message to a friend').fill('Latest version from first tab')
@@ -657,7 +676,8 @@ async function run(channel) {
       const cdp=await phone.context().newCDPSession(phone)
       await cdp.send('Network.enable')
       await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:150,downloadThroughput:200000,uploadThroughput:90000})
-      await phone.goto(url+'#words',{waitUntil:'domcontentloaded',timeout:90000})
+      await phone.goto(url,{waitUntil:'domcontentloaded',timeout:90000})
+      await phone.getByRole('button',{name:'ຄຳສັບ',exact:true}).click({timeout:90000})
       await phone.getByRole('textbox').first().fill('แมว',{timeout:90000})
       await phone.getByText('cat',{exact:true}).first().waitFor({timeout:90000})
       console.log('Cold mobile lookup at 1.6 Mbit/s, 150ms, ms',await phone.evaluate(()=>Math.round(performance.now())))
