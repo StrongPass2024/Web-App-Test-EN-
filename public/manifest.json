@@ -8,7 +8,11 @@
   "theme_color": "#E85D3F",
   "background_color": "#FAF7F4",
   "icons": [
+    { "src": "./folio-16.png", "type": "image/png", "sizes": "16x16" },
+    { "src": "./folio-32.png", "type": "image/png", "sizes": "32x32" },
+    { "src": "./folio-180.png", "type": "image/png", "sizes": "180x180" },
     { "src": "./folio-192.png", "type": "image/png", "sizes": "192x192" },
-    { "src": "./folio-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any maskable" }
+    { "src": "./folio-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any" },
+    { "src": "./folio-maskable-512.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
   ]
 }

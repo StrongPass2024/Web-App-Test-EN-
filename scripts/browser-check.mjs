@@ -618,6 +618,15 @@ async function run(channel) {
       await page.context().setOffline(true)
       await page.reload()
       await page.getByText('Ready offline',{exact:true}).waitFor()
+      await page.evaluate(async () => {
+        const manifest = await (await fetch('./manifest.json')).json()
+        await Promise.all(manifest.icons.map(async ({ src, sizes }) => {
+          const icon = new Image()
+          icon.src = src
+          await icon.decode()
+          if (icon.naturalWidth + 'x' + icon.naturalHeight !== sizes) throw Error('Wrong offline icon size for ' + src)
+        }))
+      })
       await click('Progress')
       await page.waitForURL(url + '#history')
       await page.getByText('Ready offline',{exact:true}).waitFor()

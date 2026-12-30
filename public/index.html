@@ -10,8 +10,9 @@
     <meta name="apple-mobile-web-app-title" content="Folio" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="manifest" href="./manifest.json" />
-    <link rel="icon" href="./folio-192.png" />
-    <link rel="apple-touch-icon" href="./folio-192.png" />
+    <link rel="icon" href="./folio-16.png" type="image/png" sizes="16x16" />
+    <link rel="icon" href="./folio-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="./folio-180.png" sizes="180x180" />
     <link rel="preload" href="./noto-sans-lao-lao-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="./noto-sans-thai-thai-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="./fonts.css" />
@@ -36,7 +37,12 @@
       }
       #startup .welcome { position: relative; margin: auto; width: min(100%, 360px) }
       #startup svg { display: block; margin: 0 auto; width: min(100%, 304px, 53vh); height: auto }
-      #startup strong { display: block; font: 700 clamp(36px, 8vw, 50px)/1.15 var(--font); letter-spacing: -.04em }
+      #startup strong {
+        display: inline-block; padding: .14em .38em; border-radius: .45em;
+        background: #000; color: #fff;
+        font: 800 clamp(36px, 8vw, 50px)/1.25 var(--font); letter-spacing: -.04em;
+      }
+      #startup strong span { color: #FFD633 }
       #startup [role="status"] { display: block; margin-top: 9px; font-size: 15px; color: var(--text-muted) }
       #startup .track {
         margin: 24px auto 0; width: min(65%, 172px); height: 5px; border-radius: 10px;
@@ -123,7 +129,7 @@
             </g>
           </g>
         </svg>
-        <strong>Folio</strong>
+        <strong>Fo<span>lio</span></strong>
         <span role="status">Loading your lessons…</span>
         <div class="track" aria-hidden="true"></div>
         <button type="button" hidden>Try again</button>

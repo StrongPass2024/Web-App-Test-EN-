@@ -5,10 +5,12 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import {
   AppState,
   BackHandler,
+  Image,
   Platform,
   Pressable,
   ScrollView,
   StatusBar,
+  Text,
   View,
   useWindowDimensions,
 } from 'react-native'
@@ -231,14 +233,14 @@ export default function PrepApp() {
     ['history', BookMarked, 'ຜົນ', 'Progress', 'ผลเรียน'],
   ]
   const logo = (
-    <View
-      className="flex-row items-center gap-2"
-    >
-      <View className="rounded-lg p-1.5" style={{ backgroundColor: p.action }}>
-        <BookOpen size={19} strokeWidth={2.4} color={p.onAccent} />
-      </View>
-      <Txt bold size={20} style={{ letterSpacing: -0.8 }}>
-        Folio
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <Image accessible={false} source={web ? { uri: './folio-192.png' } : require('../public/folio-192.png')}
+        style={{ width: 32, height: 32, borderRadius: 9 }} />
+      <Txt bold size={19} color="#FFF" accessibilityLabel="Folio" style={{
+        backgroundColor: '#000', borderRadius: 9, overflow: 'hidden', paddingHorizontal: 7,
+        fontWeight: '800', letterSpacing: -0.8,
+      }}>
+        Fo<Text style={{ color: '#FFD633' }}>lio</Text>
       </Txt>
     </View>
   )
