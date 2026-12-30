@@ -76,7 +76,7 @@ export default function Author({ scrollToTop }) {
         <LinkRow
           key={v.id}
           title={qview ? v.prompt : title(v)}
-          detail={v.level + ' · ' + skillName(v.skill)}
+          level={v.level} detail={skillName(v.skill)}
           onPress={() => open({ kind: qview ? 'q' : 's', item: v })}
         />
       )} />
@@ -283,7 +283,7 @@ function SetForm({ item, close, scrollToTop }) {
         {selected.map(q => (
           <Row key={q.id}>
             <View style={{ flex: 1, minWidth: 180 }}>
-              <LinkRow title={q.prompt} detail={q.level + ' · ' + skillName(q.skill) + ' · ' + t('ແກ້ໄຂຄຳຖາມ', 'Edit question')}
+              <LinkRow title={q.prompt} level={q.level} detail={skillName(q.skill) + ' · ' + t('ແກ້ໄຂຄຳຖາມ', 'Edit question')}
                 onPress={() => { scrollToTop(); edit(q) }} />
             </View>
             <Btn onPress={() => put('ids', d.ids.filter(id => id !== q.id))}>{t('ເອົາອອກ', 'Remove')}</Btn>

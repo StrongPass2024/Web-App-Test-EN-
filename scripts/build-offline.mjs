@@ -6,6 +6,10 @@ import { createHash } from 'node:crypto'
 // Only inline Metro's global stylesheet. fonts.css has its own relative font URLs.
 const indexPath = 'dist/index.html'
 let html = await readFile(indexPath, 'utf8')
+// Keep the theme available before the JS bundle and during offline startup.
+const theme = await readFile('dist/theme.css', 'utf8')
+html = html.replace('<link rel="stylesheet" href="./theme.css" />', () => '<style data-folio-theme>' + theme + '</style>')
+if (!html.includes('<style data-folio-theme>')) throw Error('Missing Folio theme')
 const globalStyle = /<link\b[^>]*\bhref="[^"]*?(_expo\/static\/css\/global-[\w-]+\.css)"[^>]*>/g
 for (const [tag, file] of html.matchAll(globalStyle)) {
   if (tag.includes('rel="preload"')) {

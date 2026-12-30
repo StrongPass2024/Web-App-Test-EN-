@@ -1,17 +1,10 @@
 @import 'tailwindcss';
 @import 'uniwind';
 @source './src';
-@theme {
-  --color-indigo-ink: #22254b;
-  --color-iris: #5147cb;
-  --color-lilac: #e8e5ff;
-  --color-lemon: #ffe390;
-  --color-cloud: #f7f7fc;
-}
 
 @keyframes folio-enter {
-  from { opacity: 0.4; translate: 0 10px; }
-  to { opacity: 1; translate: 0 0; }
+  from { translate: 0 10px; }
+  to { translate: 0 0; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -34,7 +27,10 @@
 
   :is(#root, [role="dialog"]) button {
     transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease,
-                scale 140ms ease-out;
+                translate 140ms ease-out, scale 140ms ease-out;
+  }
+  :is(#root, [role="dialog"]) #folio-navigation button {
+    transition: scale 140ms ease-out;
   }
   :is(#root, [role="dialog"]) button:enabled:active {
     scale: .975;
@@ -44,14 +40,14 @@
     transition: box-shadow 180ms ease;
   }
   #folio-page :is(input, textarea):focus {
-    box-shadow: 0 0 0 4px rgb(137 121 237 / 18%);
+    box-shadow: 0 0 0 4px var(--accent-soft);
   }
   @media (hover: hover) and (pointer: fine) {
     #folio-page [data-motion="link"] > svg:last-child {
       transition: translate 180ms ease-out;
     }
     #folio-page [data-motion="link"]:hover {
-      box-shadow: 0 4px 14px rgb(68 57 170 / 12%);
+      box-shadow: 0 4px 14px var(--accent-soft);
     }
     #folio-page [data-motion="link"]:hover > svg:last-child {
       translate: 3px 0;

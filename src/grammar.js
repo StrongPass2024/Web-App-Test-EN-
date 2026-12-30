@@ -6,7 +6,7 @@ export const grammar = [
     track: 'grammar',
     level: 'A1',
     minutes: 6,
-    title: ['Verb to be', 'The verb be'],
+    title: ['ຄຳກິລິຍາ be', 'The verb be'],
     intro: [
       'ໃຊ້ be ບອກວ່າໃຜເປັນຫຍັງ ຫຼື ຮູ້ສຶກແນວໃດ. ເລືອກ am, is ຫຼື are ຕາມປະທານ. ເມື່ອຖາມ ໃຫ້ຍ້າຍ be ໄປຂ້າງໜ້າ.',
       'Match be to the subject when describing identity, age or a condition. For a question move be before the subject. A negative puts not directly after be.',

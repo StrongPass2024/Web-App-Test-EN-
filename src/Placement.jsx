@@ -1,5 +1,6 @@
 import React from 'react'
 import Adaptive from './Adaptive'
+import { AnswerFeedback } from './AnswerFeedback'
 import { Reveal } from './Motion'
 import { advance } from './adaptive'
 import { placement, recommend } from './placementTest'
@@ -53,5 +54,13 @@ export default function Placement({mode}) {
       {state.placement && !state.storageIssue && <Muted>{t('ບັນທຶກໃນອຸປະກອນແລ້ວ', 'Saved on this device')}</Muted>}
 
     </Card>
+    {!q && placement.map((item, i) => (
+      <Card key={i}>
+        {item.passage && <Muted>{item.passage}</Muted>}
+        <Txt bold>{i + 1}. {item.prompt}</Txt>
+        <AnswerFeedback ok={item.answer === answers[i]} value={item.options[answers[i]]}
+          answer={item.options[item.answer]} />
+      </Card>
+    ))}
   </>
 }

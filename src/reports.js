@@ -32,7 +32,9 @@ export function printReport(title,rows) {
   document.body.appendChild(frame)
   const doc = frame.contentDocument
   doc.title = title
-  doc.body.style.fontFamily = 'sans-serif'
+  const theme = getComputedStyle(document.documentElement)
+  doc.body.style.fontFamily = theme.getPropertyValue('--font')
+  doc.body.style.lineHeight = '1.65'
   doc.body.appendChild(doc.createElement('h1')).textContent = title
   const table = doc.createElement('table')
   table.style.cssText = 'width:100%;border-collapse:collapse;overflow-wrap:anywhere'
@@ -41,7 +43,7 @@ export function printReport(title,rows) {
     for (const value of row) {
       const cell = tr.insertCell()
       cell.textContent = String(value ?? '')
-      cell.style.cssText = 'border:1px solid #aaa;padding:6px'
+      cell.style.cssText = 'border:1px solid ' + theme.getPropertyValue('--border') + ';padding:6px'
     }
   }
   doc.body.appendChild(table)

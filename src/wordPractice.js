@@ -5,6 +5,17 @@ export { studyDay }
 
 export const wordCount = 7298
 export const supplementalCount = 92
+// Format for display only. Revisions and saved quizzes reference the original strings.
+const parts = { n: 'Noun', adj: 'Adjective', v: 'Verb', adv: 'Adverb', prep: 'Preposition',
+  pron: 'Pronoun', conj: 'Conjunction', det: 'Determiner', num: 'Number', int: 'Interjection', phr: 'Phrase' }
+
+export function formatMeaning(original) {
+  const [, part, meaning] = original.trim().match(/^(?:([a-z]+)\.\s+)?(.*)$/s)
+  const label = part ? (parts[part] || part) + ' · ' : ''
+  const text = meaning.replace(/[.!?]+$/, '').replace(/[a-zA-Z]/, c => c.toUpperCase())
+  return label + text + '.'
+}
+
 const intervals = [1, 3, 7, 14, 30, 60]
 
 export function wordStats(records, day = studyDay()) {

@@ -1,3 +1,4 @@
+import { light } from './theme'
 import React, { createContext, useContext, useEffect, useLayoutEffect, useState } from 'react'
 import { AccessibilityInfo, Animated, Easing, Modal, Platform, Pressable, StyleSheet, View } from 'react-native'
 
@@ -79,7 +80,7 @@ export function Reveal({ children, replay, delay, kind = 'rise', style, ...props
           ? [{ translateX: range(15, 0) }]
           : [{ translateY: range(kind === 'detail' ? 6 : 12, 0) }]
   return (
-    <Animated.View {...props} style={[style, { opacity: range(0.45, 1), transform }]}>
+    <Animated.View {...props} style={[style, { transform }]}>
       {children}
     </Animated.View>
   )
@@ -113,7 +114,7 @@ export function Drawer({ open, onClose, children }) {
   return (
     <Modal transparent visible animationType="none" onRequestClose={onClose}
       supportedOrientations={['portrait', 'landscape', 'landscape-left', 'landscape-right']}>
-      <Animated.View style={[StyleSheet.absoluteFill, { opacity: progress, backgroundColor: 'rgba(18,18,38,0.44)' }]}>
+      <Animated.View style={[StyleSheet.absoluteFill, { opacity: progress, backgroundColor: light.scrim }]}>
         <Pressable accessible={false} focusable={false} tabIndex={-1} aria-hidden
           importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill} onPress={onClose} />
       </Animated.View>
@@ -130,7 +131,7 @@ export function Drawer({ open, onClose, children }) {
 export function FlipSurface({ back, frontFace, backFace, color }) {
   const v = useMotionValue(back ? 1 : 0, { duration: 340 })
   return (
-    <View pointerEvents="none" style={{ borderRadius: 12, overflow: 'hidden' }}>
+    <View pointerEvents="none" style={{ borderRadius: 16, overflow: 'hidden' }}>
       {[frontFace, backFace].map((face, i) => {
         const visible = back === Boolean(i)
         const angle = v.interpolate({
@@ -153,7 +154,7 @@ export function FlipSurface({ back, frontFace, backFace, color }) {
                 minHeight: 136,
                 padding: 12,
                 gap: 10,
-                borderRadius: 12,
+                borderRadius: 16,
                 alignItems: 'center',
                 justifyContent: 'center',
                 backgroundColor: color,
@@ -172,11 +173,11 @@ export function FlipSurface({ back, frontFace, backFace, color }) {
 }
 
 const petals = [
-  [-17, -12, '#ad95ff'],
-  [1, -21, '#eda74d'],
-  [17, -12, '#68b7a8'],
-  [21, 7, '#a899f5'],
-  [-17, 10, '#e6a558'],
+  [-17, -12, light.accent],
+  [1, -21, light.gold],
+  [17, -12, light.success],
+  [21, 7, light.peachInk],
+  [-17, 10, light.gold],
 ]
 export function Achievement({ children }) {
   const v = useMotionValue(1, { from: 0, duration: 620 })

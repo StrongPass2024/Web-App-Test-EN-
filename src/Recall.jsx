@@ -1,10 +1,11 @@
 import React,{useState} from 'react'
+import Listen from './Listen'
 import {Btn,Card,Muted,Row,Txt,useStudy} from './ui'
 import {dictionary,lemma,normalizeTerm,glossesFor} from './glossary'
 import {loadWords} from './wordData'
 import {course,missedQuestions} from './curriculum'
 import {shuffle} from './practice'
-import {markWord} from './wordPractice'
+import {markWord,formatMeaning} from './wordPractice'
 
 export default function Recall({lesson}) {
   const {state,t,save,activity}=useStudy()
@@ -50,14 +51,15 @@ export default function Recall({lesson}) {
   }
   return <Card>
     <Row>{['th','lo'].map(v=><Btn key={v} selected={v===lang} onPress={()=>choose(v)}>{v==='th'?'ไทย → English':'ລາວ → English'}</Btn>)}</Row>
-    <Row>{[t('ບົດອ່ານ','Reading passages','บทอ่าน'),t('ບັນທຶກ','My notes'),t('ຂໍ້ທີ່ພາດ','Mistakes','ข้อที่พลาด'),t('ບັນທຶກແລ້ວ','Saved')].map((label,i)=>
+    <Row>{[t('ບົດອ່ານ','Reading passages','บทอ่าน'),t('ຄຳຈາກບັນທຶກ','Words from notes','คำจากโน้ต'),t('ຂໍ້ທີ່ພາດ','Mistakes','ข้อที่พลาด'),t('ຄຳສັບທີ່ໝາຍໄວ້','Bookmarked words','คำศัพท์ที่บุ๊กมาร์ก')].map((label,i)=>
       <Btn key={i} onPress={()=>start(['reading','notes','mistakes','saved'][i])}>{label}</Btn>)}</Row>
     {!!status && <Muted>{status}</Muted>}
     {w && <>
       <Txt bold size="section">{glossesFor(w.word).map(g=>g[lang]).join(' · ')}</Txt>
+      <Row><Listen text={w.word} /></Row>
       <Muted>{cards.length} {t('ບັດທີ່ເຫຼືອ','remaining')}</Muted>
       {!open?<Btn onPress={()=>flip(true)}>{t('ເບິ່ງຄຳຕອບ','Show answer','ดูคำตอบ')}</Btn>:<>
-        <Txt bold>{w.word} · {w.meanings[0]}</Txt>
+        <Txt bold>{w.word} · {formatMeaning(w.meanings[0])}</Txt>
         <Row><Btn onPress={()=>rate(false)}>{t('ຝຶກອີກ','Study again')}</Btn>
         <Btn onPress={()=>rate(true)}>{t('ຈື່ໄດ້','Got it')}</Btn></Row>
       </>}

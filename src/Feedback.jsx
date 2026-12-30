@@ -9,7 +9,7 @@ export default function Feedback({id}) {
   const [text,write]=useState('')
   const [open,toggle]=useState(false)
   return <>
-    <Btn onPress={()=>toggle(!open)}>{t('ແຈ້ງບັນຫາ','Report an issue','แจ้งปัญหา')}</Btn>
+    <Btn style={{alignSelf:'flex-start'}} onPress={()=>toggle(!open)}>{t('ແຈ້ງບັນຫາ','Report an issue','แจ้งปัญหา')}</Btn>
     {open && <>
       <Muted>Folio · {id}</Muted>
       <Row>{[t('ຄຳແປ','Translation','คำแปลผิด'),t('ຄຳຕອບບໍ່ຊັດ','Ambiguous key','เฉลยกำกวม'),t('ອື່ນໆ','Other','อื่น ๆ')].map(v=>

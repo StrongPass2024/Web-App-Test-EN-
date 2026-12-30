@@ -9,6 +9,7 @@ import {useAudioManifest} from './useAudioManifest'
 import {audioEntry} from './audioCatalog'
 import {course,grammarBank} from './curriculum'
 import {shuffle} from './practice'
+import { AnswerFeedback, AnswerOption } from './AnswerFeedback'
 
 export function Versions({lesson,value}) {
   const {state,t,save}=useStudy()
@@ -62,14 +63,16 @@ export function Mission() {
     <Card>
       <Txt bold>1 · City Express · 09:00 · Platform 2</Txt>
       <Txt>What time was the train originally scheduled to leave?</Txt>
-      <Row>{['09:00','09:30'].map(time=><Btn key={time} selected={time===read} onPress={()=>answer(time)}>{time}</Btn>)}</Row>
+      <Row>{['09:00','09:30'].map(time=><AnswerOption key={time} checked={done} correct={time==='09:00'}
+        selected={time===read} onPress={()=>{answer(time);finish(false)}}>{time}</AnswerOption>)}</Row>
     </Card>
     <Card>
       <Txt bold>2 · {station.question}</Txt>
       <ListeningPlayer text={station.text} entry={audioEntry(manifest,station.id,station.text)}/>
       <Btn onPress={()=>skip(true)}>{t('ອ່ານແທນ','Read instead · skip listening','อ่านแทนและข้ามคะแนนฟัง')}</Btn>
       {fallback && <Txt>{station.text}</Txt>}
-      <Row>{station.options.map(opt=><Btn key={opt} selected={platform===opt} onPress={()=>pick(opt)}>{opt}</Btn>)}</Row>
+      <Row>{station.options.map((opt, i)=><AnswerOption key={opt} checked={done && !fallback} correct={i===station.answer}
+        selected={platform===opt} onPress={()=>{pick(opt);finish(false)}}>{opt}</AnswerOption>)}</Row>
     </Card>
     <Card>
       <Txt bold>3 · Tell a friend the new departure time and platform.</Txt>
@@ -80,7 +83,9 @@ export function Mission() {
       {speaking && <Voice phraseId="station-message" ex={{text:station.text}}/>}
       <Btn primary disabled={!message.trim() || !read || !platform} onPress={()=>finish(true)}>{t('ເບິ່ງຜົນ','See result')}</Btn>
       {done && <>
-        <Txt bold>{t('ຄະແນນ','Score')} · {Number(read==='09:00')+Number(!fallback && platform==='Platform three')} / {fallback?1:2}</Txt>
+        <Txt bold>{t('ຄະແນນ','Score')} · {Number(read==='09:00')+Number(!fallback && platform===station.options[station.answer])} / {fallback?1:2}</Txt>
+        <AnswerFeedback ok={read==='09:00'} value={read} answer="09:00" />
+        {!fallback && <AnswerFeedback ok={platform===station.options[station.answer]} value={platform} answer={station.options[station.answer]} />}
         <Txt>09:00 → 09:30 · Platform 3</Txt>
         <Muted>{fallback && t('ຂ້າມການຟັງ · ','Listening skipped · ','ข้ามการฟัง · ')}{t('ຂຽນແລະເວົ້າກວດເອງ','Writing and speaking are self-assessed.','การเขียนและการพูดประเมินด้วยตัวเอง')}</Muted>
       </>}
@@ -100,8 +105,9 @@ export function Dialogue() {
   return <Card>
     <Txt bold>Borrow / lend · {step+1}/2</Txt>
     <Txt>{step?'B':'A'} · {prompt}</Txt>
-    <Row>{['borrow','lend'].map(o=><Btn key={o} selected={o===value} onPress={()=>choose(o)}>{o}</Btn>)}</Row>
-    {value && <Muted>{value===key?'✓ ':'× '}{t('borrow ແມ່ນຢືມ, lend ແມ່ນໃຫ້ຢືມ','The receiver borrows. The owner lends.','ผู้รับใช้ borrow ผู้ให้ยืมใช้ lend')}</Muted>}
+    <Row>{['borrow','lend'].map(o=><AnswerOption key={o} checked={!!value} correct={o===key}
+      selected={o===value} onPress={()=>choose(o)}>{o}</AnswerOption>)}</Row>
+    {value && <Muted>{t('borrow ແມ່ນຢືມ, lend ແມ່ນໃຫ້ຢືມ','The receiver borrows. The owner lends.','ผู้รับใช้ borrow ผู้ให้ยืมใช้ lend')}</Muted>}
     {value===key && <Btn onPress={()=>{next(1-step);choose('')}}>{step?t('ລອງອີກຄັ້ງ','Try again'):t('ຕໍ່ໄປ','Next')}</Btn>}
   </Card>
 }
@@ -119,8 +125,9 @@ export function FollowUp({lessonId,exclude=[],lang}) {
     <Txt bold>{t('ໂຈດໃໝ່','Another question','ลองโจทย์ใหม่')} · {t(...lesson.title)}</Txt>
     <Muted>{lesson.form}</Muted>
     <Txt>{q.prompt}</Txt>
-    <Row>{q.options.map(o=><Btn key={o} disabled={!!value} selected={o===value} onPress={()=>{choose(o);activity('Grammar',Number(o===q.key[0]))}}>{o}</Btn>)}</Row>
-    {!!value && <><Txt>{value===q.key[0]?'✓ ':'× '}{explanation(q,lang)}</Txt>
+    <Row>{q.options.map(o=><AnswerOption key={o} checked={!!value} correct={o===q.key[0]} disabled={!!value}
+      selected={o===value} onPress={()=>{choose(o);activity('Grammar',Number(o===q.key[0]))}}>{o}</AnswerOption>)}</Row>
+    {!!value && <><Txt>{explanation(q,lang)}</Txt>
       {questions[i+1] && <Btn onPress={()=>{next(i+1);choose('')}}>{t('ຕໍ່ໄປ','Next')}</Btn>}</>}
   </Card>
 }

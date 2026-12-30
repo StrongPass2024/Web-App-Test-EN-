@@ -106,7 +106,7 @@ export const checks = {
   listening: v => map(v, bool),
   audioQuiz: v => map(v, a => object(a) && string(a.option) && bool(a.checked)),
   wordRound: v => v === null || (object(v) && bool(v.spelling) && string(v.value) &&
-    (v.result === null || bool(v.result)) && list(v.deck, d => object(d) && wordId(d.id) && unique(d.options) && d.options.every(text)) &&
+    (v.result === null || bool(v.result)) && list(v.deck, d => object(d) && wordId(d.id) && optional(d.response) && unique(d.options) && d.options.every(text)) &&
     int(v.deck.length,1,10) && int(v.index,0,v.deck.length) && unique(v.missed) && v.missed.every(k => v.deck.some(d => d.id === k))),
   spoken: v => map(v, bool),
   learning: v => map(v, l => object(l) && ['read', 'quiz', 'done'].includes(l.stage) && int(l.index) && bool(l.completed) && (l.section===undefined || int(l.section)) && (l.sentence===undefined || int(l.sentence,0,1000)) && optional(l.selected)),

@@ -5,7 +5,8 @@ import {Portfolio,FollowUp} from './PracticeTools'
 import Feedback from './Feedback'
 import React, { useEffect, useState } from 'react'
 import { Modal, View } from 'react-native'
-import { BookOpen, Check, Clock3, Flag, NotebookPen, Timer, Trophy } from 'lucide-react-native'
+import { Check, CircleDot, Clock3, Flag, NotebookPen, Timer, Trophy } from 'lucide-react-native'
+import { AnswerFeedback, AnswerMark, AnswerOption, SheetCell } from './AnswerFeedback'
 import { Achievement, Reveal } from './Motion'
 import { course, missedQuestions } from './curriculum'
 import Progress from './Progress'
@@ -22,7 +23,7 @@ import { pronunciation } from './speechPractice'
 import { examDate, hasAnswer, isCorrect } from './practice'
 import { Bar, Btn, Card, Heading, Input, LinkGrid, LinkRow, Muted, Row, Txt, useStudy } from './ui'
 export function TestLibrary() {
-  const { t, go, state, title, begin, attempts, checkDeadline } = useStudy(),
+  const { p, t, go, state, title, begin, attempts, checkDeadline } = useStudy(),
     [lev, setLev] = useState(''),
     [skill, setSkill] = useState(''),
     [pick, setPick] = useState(null),
@@ -103,7 +104,7 @@ export function TestLibrary() {
             </Row>
             {a && replaceId === a.id && (
               <Modal transparent animationType="none" onRequestClose={() => setReplaceId(null)}>
-                <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 12, backgroundColor: 'rgba(18,18,38,0.44)' }}>
+                <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 12, backgroundColor: p.scrim }}>
                   <Card style={{ width: '100%', maxWidth: 460 }}>
                     <Txt bold size="section">{t('ຍົກເລີກຊຸດສອບເດີມບໍ?', 'Discard current test?')}</Txt>
                     <Muted>{t(
@@ -134,9 +135,8 @@ export function TestLibrary() {
               key={s.id}
               icon={Clock3}
               title={title(s)}
+              level={s.level}
               detail={
-                s.level +
-                ' · ' +
                 s.ids.length +
                 ' ' +
                 t('ຂໍ້', 'questions') +
@@ -152,7 +152,7 @@ export function TestLibrary() {
     </>
   )
 }
-function Question({ q, value, change, disabled, t, retry = false }) {
+function Question({ q, value, change, disabled, checked, t, retry = false }) {
   if (q.type === 'speaking') {
     if (disabled) return <Txt bold>{q.prompt}</Txt>
     return <Voice ex={{ text: q.prompt }} answer={value} onAnswer={change} />
@@ -164,10 +164,10 @@ function Question({ q, value, change, disabled, t, retry = false }) {
         <Txt bold size="section">{q.prompt}</Txt>
       </Reveal>
     )}
-    <Options q={q} t={t} disabled={disabled} value={value} change={change} />
+    <Options q={q} t={t} disabled={disabled} checked={checked} value={value} change={change} />
   </>
 }
-function Options({ q, value, change, disabled, t }) {
+function Options({ q, value, change, disabled, checked, t }) {
   if (q.type === 'writing') return <Input multiline label={t('ຂຽນຄຳຕອບ', 'Write your response')} value={value || ''} onChangeText={change} />
   if (q.type === 'fill')
     return (
@@ -185,8 +185,10 @@ function Options({ q, value, change, disabled, t }) {
     <View className="gap-2">
       {multi && <Muted>{t('ເລືອກທຸກຄຳຕອບທີ່ຖືກ', 'Select all that apply')}</Muted>}
       {q.options.map((o) => (
-        <Btn
+        <AnswerOption
           key={o}
+          checked={checked}
+          correct={q.key.includes(o)}
           selected={multi ? list.includes(o) : value === o}
           disabled={disabled}
           onPress={() =>
@@ -194,11 +196,48 @@ function Options({ q, value, change, disabled, t }) {
           }
         >
           {o}
-        </Btn>
+        </AnswerOption>
       ))}
     </View>
   )
 }
+
+function GradedAnswer({ q, value, ok = isCorrect(q, value) }) {
+  const { t } = useStudy()
+  let response = value
+  if (q.type === 'speaking' && value) {
+    response = value.matches
+      ? t('ຄຳທີ່ກົງກັນ', 'Words matched') + ' · ' + value.matches.filter(Boolean).length + '/' + value.matches.length
+      : t('ປະເມີນຕົນເອງ', 'Self-assessed') + ' · ' + (value.self ? '≥ 80%' : '< 80%')
+  }
+  return <AnswerFeedback ok={ok} value={response} answer={q.key.join(q.type === 'multiple' ? ', ' : ' / ')} />
+}
+
+function ReviewSheet({ rows }) {
+  const { t } = useStudy()
+  const [index, select] = useState(null)
+  const count = rows.filter(row => row.ok).length
+  const item = rows[index]
+  return (
+    <Card style={{ flexGrow: 1 }}>
+      <Txt bold size="subtitle">{t('ໃບຄຳຕອບ', 'Answer sheet')}</Txt>
+      <Row>
+        <AnswerMark ok label={t('ຖືກຕ້ອງ', 'Correct') + ' · ' + count} />
+        <AnswerMark ok={false} label={t('ບໍ່ຖືກຕ້ອງ', 'Incorrect', 'ไม่ถูกต้อง') + ' · ' + (rows.length - count)} />
+      </Row>
+      <Muted>{t('ເລືອກເລກຂໍ້ເພື່ອທົບທວນຄຳຕອບ', 'Select a number to review your answer.', 'เลือกเลขข้อเพื่อทบทวนคำตอบ')}</Muted>
+      <Row>
+        {rows.map(({ q, ok }, i) => <SheetCell key={q.id} index={i + 1} ok={ok} selected={index === i}
+          onPress={() => select(index === i ? null : i)} />)}
+      </Row>
+      {item && <>
+        <Txt bold>{index + 1}. {item.q.prompt}</Txt>
+        <GradedAnswer {...item} />
+      </>}
+    </Card>
+  )
+}
+
 export function Exam() {
   const { state, go, t, title, save, finish, checkDeadline, activity, explanation } = useStudy(),
     [now, setNow] = useState(Date.now),
@@ -219,6 +258,8 @@ export function Exam() {
     action()
   }
   const q = a.items[a.index],
+    practice = a.mode === 'practice' && q.type !== 'writing',
+    checked = practice && hint === 2 && hasAnswer(a.answers[q.id]),
     sec = Math.max(0, Math.ceil((a.deadline - now) / 1000)),
     done = a.items.filter((q) => hasAnswer(a.answers[q.id])).length
   const move = (i) =>
@@ -288,24 +329,30 @@ export function Exam() {
             <Question
               key={q.id}
               q={q}
+              checked={checked}
               value={a.answers[q.id]}
               t={t}
               change={(v) =>
                 current(() => {
                   if (state.session.active !== a || a.items[a.index] !== q) return
+                  if (checked) setHint(0)
                   activity()
                   a.answers[q.id] = v
                   save('session')
                 })
               }
             />
-            {a.mode==='practice' && q.type!=='writing' && <>
-              {hint>0 && <Muted>{course.find(l=>l.id===q.lessonId)?.form || t('ກວດຄຳສຳຄັນໃນໂຈດ','Look for the key words and time markers.','ดูคำสำคัญและคำบอกเวลาในโจทย์')}</Muted>}
-              {hint<2 && <Btn disabled={hint===1 && !hasAnswer(a.answers[q.id])} onPress={()=>setHint(hint+1)}>
-                {hint?t('ເບິ່ງເຉລີຍ','Check and explain','ตรวจและดูคำอธิบาย'):t('ຄຳໃບ້','Hint','คำใบ้')}</Btn>}
+            {practice && !checked && <>
+              {hint === 1 && <Muted>{course.find(l=>l.id===q.lessonId)?.form || t('ກວດຄຳສຳຄັນໃນໂຈດ','Look for the key words and time markers.','ดูคำสำคัญและคำบอกเวลาในโจทย์')}</Muted>}
+              <Row>
+                <Btn disabled={!hasAnswer(a.answers[q.id])} onPress={() => setHint(2)}>
+                  {t('ກວດແລະເບິ່ງຄຳອະທິບາຍ','Check and explain','ตรวจและดูคำอธิบาย')}
+                </Btn>
+                <Btn selected={hint === 1} onPress={() => setHint(hint ? 0 : 1)}>{t('ຄຳໃບ້','Hint','คำใบ้')}</Btn>
+              </Row>
             </>}
-            {a.mode === 'practice' && hint===2 && hasAnswer(a.answers[q.id]) && <View>
-              <Txt bold>{isCorrect(q,a.answers[q.id]) ? t('ຖືກຕ້ອງ','Correct') : t('ຄຳຕອບທີ່ຖືກ','Correct answer') + ' · ' + q.key.join(' / ')}</Txt>
+            {checked && <View style={{ gap: 6 }}>
+              {q.type !== 'single' && <GradedAnswer q={q} value={a.answers[q.id]} />}
               <Muted>{explanation(q)}</Muted>
             </View>}
             <Row>
@@ -331,7 +378,9 @@ export function Exam() {
                 <Btn
                   key={item.id}
                   selected={a.index === i}
-                  icon={a.flags[item.id] ? Flag : hasAnswer(a.answers[item.id]) ? Check : undefined}
+                  label={(i + 1) + ' · ' + (hasAnswer(a.answers[item.id]) ? t('ຕອບແລ້ວ', 'Answered') : t('ບໍ່ໄດ້ຕອບ', 'Unanswered')) +
+                    (a.flags[item.id] ? ' · ' + t('ໝາຍໄວ້', 'Flag') : '')}
+                  icon={a.flags[item.id] ? Flag : hasAnswer(a.answers[item.id]) ? CircleDot : undefined}
                   onPress={() => move(i)}
                 >
                   {i + 1}
@@ -366,7 +415,10 @@ function ExplainChoice({q,value}) {
         const entry=index.get(lemma(normalizeTerm(option).replace(/^as /,''),index))
         if(!entry)return null
         const detail=glossesFor(entry.word)[0]
-        return <Muted key={option}>{q.key.includes(option)?'✓ ':selected.includes(option)?'× ':''}{option} · {detail?t(detail.lo,detail.en||entry.meanings[0],detail.th):entry.meanings[0]}</Muted>
+        const text = option + ' · ' + (detail?t(detail.lo,detail.en||entry.meanings[0],detail.th):entry.meanings[0])
+        return q.key.includes(option) || selected.includes(option)
+          ? <AnswerMark key={option} ok={q.key.includes(option)}>{text}</AnswerMark>
+          : <Muted key={option}>{text}</Muted>
       })}
       {lesson?<Btn onPress={()=>go('lesson/'+lesson.id)}>{t('ແຫຼ່ງ','Source','ที่มา')} · {t(...lesson.title)}</Btn>:<Muted>Folio · {q.id}</Muted>}
     </>}
@@ -374,7 +426,7 @@ function ExplainChoice({q,value}) {
 }
 
 export function Journal({ id }) {
-  const { t, title, state, completed, go, explanation, skillName } = useStudy(),
+  const { p, t, title, state, completed, go, explanation, skillName } = useStudy(),
     [wrong, setWrong] = useState(false)
   const r = state.session.results.find((x) => x.id === id)
   if (id && !r)
@@ -392,38 +444,37 @@ export function Journal({ id }) {
       <Btn onPress={() => go('history')}>{t('ຜົນການຮຽນ', 'My progress')}</Btn>
     </>
     const pct = Math.round((r.score * 100) / r.rows.length)
+    const passed = r.score * 100 >= r.pass * r.rows.length
+    const untested = examSkills.filter(skill => !r.rows.some(row => row.q.skill === skill))
     return (
       <>
         <Heading title={title(r)} sub={examDate(r.at, state.lang)} />
-        <Card>
-          <Achievement>
-            <Trophy color="#b8801e" size={24} />
-          </Achievement>
-          <Txt size="section" bold>
-            {r.score} / {r.rows.length} · {pct}%
-          </Txt>
-          <Muted>
-            {r.score * 100 >= r.pass * r.rows.length
-              ? t('ຜ່ານ', 'Passed')
-              : t('ຍັງບໍ່ຮອດເກນ', 'Below pass mark')}{' '}
-            · {r.pass}%
-          </Muted>
-          {r.timedOut && <Muted>{t('ສົ່ງເມື່ອໝົດເວລາ', 'Submitted when time expired')}</Muted>}
-          {r.exits != null && (
-            <Muted>
-              {t('ຈຳນວນຄັ້ງທີ່ອອກ', 'Tab exits')} · {r.exits}
-            </Muted>
-          )}
-          {examSkills.map((skill) => {
-            const rows = r.rows.filter((v) => v.q.skill === skill)
-            return rows.length ? (
-              <Muted key={skill}>
-                {skillName(skill)} · {rows.filter((v) => v.ok).length}/{rows.length}
+        <LinkGrid>
+          <Card style={{ flexGrow: 1 }}>
+            <Row>
+              {passed && <Achievement><Trophy color={p.warning} size={24} /></Achievement>}
+              <Txt size="section" bold>{r.score} / {r.rows.length} · {pct}%</Txt>
+              <Muted>{passed ? t('ຜ່ານ', 'Passed') : t('ຍັງບໍ່ຮອດເກນ', 'Below pass mark')} · {r.pass}%</Muted>
+            </Row>
+            {r.timedOut && <Muted>{t('ສົ່ງເມື່ອໝົດເວລາ', 'Submitted when time expired')}</Muted>}
+            {r.exits != null && (
+              <Muted>
+                {t('ຈຳນວນຄັ້ງທີ່ອອກ', 'Tab exits')} · {r.exits}
               </Muted>
-            ) : <Muted key={skill}>{skillName(skill)} · {t('ຍັງບໍ່ໄດ້ວັດ','Not assessed','ยังไม่ได้วัด')}</Muted>
-          })}
-          <Muted>{t('ຖືກແຕ່ບໍ່ແນ່ໃຈ','Correct but unsure','ถูกแต่ไม่แน่ใจ')} · {r.rows.filter(row=>row.ok && row.unsure).length}</Muted>
-        </Card>
+            )}
+            {examSkills.map((skill) => {
+              const rows = r.rows.filter((v) => v.q.skill === skill)
+              return rows.length ? (
+                <Muted key={skill}>
+                  {skillName(skill)} · {rows.filter((v) => v.ok).length}/{rows.length}
+                </Muted>
+              ) : null
+            })}
+            {!!untested.length && <Muted>{t('ຍັງບໍ່ໄດ້ວັດ','Not assessed','ยังไม่ได้วัด')} · {untested.map(skillName).join(', ')}</Muted>}
+            <Muted>{t('ຖືກແຕ່ບໍ່ແນ່ໃຈ','Correct but unsure','ถูกแต่ไม่แน่ใจ')} · {r.rows.filter(row=>row.ok && row.unsure).length}</Muted>
+          </Card>
+          <ReviewSheet rows={r.rows} />
+        </LinkGrid>
         <Row>
           <Btn selected={wrong} onPress={() => setWrong(!wrong)}>
             {t('ເບິ່ງແຕ່ຂໍ້ທີ່ພາດ', 'Incorrect only')}
@@ -434,34 +485,23 @@ export function Journal({ id }) {
           .map(key => course.find(l => l.id === key)).filter(Boolean).map(l =>
             <LinkRow key={l.id} title={t(...l.title)} detail={t('ທົບທວນບົດຮຽນ','Review lesson') + ' · ' +
               r.rows.filter(row => !row.ok && row.q.lessonId === l.id).length} onPress={() => go('lesson/' + l.id)} />)}
-        {r.rows
-          .filter((row) => !wrong || !row.ok)
-          .map(({ q, value, ok, unsure }) => (
-            <Card key={q.id}>
-              {q.passage && <Muted>{q.passage}</Muted>}
-              <Txt bold>
-                {ok ? '✓ ' : '× '}
-                {q.prompt}
-              </Txt>
-              {q.type === 'speaking' && value ? (
-                <Muted>{value.matches
-                  ? t('ຄຳທີ່ກົງກັນ', 'Words matched') + ' · ' + value.matches.filter(Boolean).length + '/' + value.matches.length
-                  : t('ປະເມີນຕົນເອງ', 'Self-assessed') + ' · ' + (value.self ? '≥ 80%' : '< 80%')}</Muted>
-              ) : <Muted>{t('ຄຳຕອບຂອງເຈົ້າ', 'Your answer')} · {String(value || '—')}</Muted>}
-              {q.type === 'speaking' ? <Txt>IPA · {pronunciation(q.prompt)}</Txt> : <Txt>
-                {t('ຄຳຕອບທີ່ຖືກ', 'Correct answer')} · {q.key.join(' / ')}
-              </Txt>}
-              {unsure && <Muted>{t('ບໍ່ແນ່ໃຈ','Unsure','ไม่แน่ใจ')}</Muted>}
-              {!ok && q.skill==='Grammar' && q.lessonId && <FollowUp lessonId={q.lessonId} exclude={r.rows.map(row=>row.q.id)}/>}
-              <Feedback id={'question/'+q.id}/>
-              {!ok && q.type!=='speaking' ? <ExplainChoice q={q} value={value}/> : explanation(q) !== q.passage && <Muted>{explanation(q)}</Muted>}
-              {q.lessonId && (
-                <Btn onPress={() => go('lesson/' + q.lessonId)}>
-                  {t('ທົບທວນບົດຮຽນ', 'Review lesson')}
-                </Btn>
-              )}
-            </Card>
-          ))}
+        {r.rows.map(({ q, value, ok, unsure }, i) => (!wrong || !ok) && (
+          <Card key={q.id}>
+            {q.passage && <Muted>{q.passage}</Muted>}
+            <Txt bold>{i + 1}. {q.prompt}</Txt>
+            <GradedAnswer q={q} value={value} ok={ok} />
+            {q.type === 'speaking' && <Txt>IPA · {pronunciation(q.prompt)}</Txt>}
+            {unsure && <Muted>{t('ບໍ່ແນ່ໃຈ','Unsure','ไม่แน่ใจ')}</Muted>}
+            {!ok && q.skill==='Grammar' && q.lessonId && <FollowUp lessonId={q.lessonId} exclude={r.rows.map(row=>row.q.id)}/>}
+            <Feedback id={'question/'+q.id}/>
+            {!ok && q.type!=='speaking' ? <ExplainChoice q={q} value={value}/> : explanation(q) !== q.passage && <Muted>{explanation(q)}</Muted>}
+            {q.lessonId && (
+              <Btn onPress={() => go('lesson/' + q.lessonId)}>
+                {t('ທົບທວນບົດຮຽນ', 'Review lesson')}
+              </Btn>
+            )}
+          </Card>
+        ))}
       </>
     )
   }
@@ -514,7 +554,7 @@ export function Journal({ id }) {
   )
 }
 export function Mistakes() {
-  const { state, t, go, explanation, activity, saving } = useStudy(),
+  const { p, state, t, go, explanation, activity, saving } = useStudy(),
     rows = missedQuestions(state.session.results,true),
     [index, setIndex] = useState(0),
     [value, setValue] = useState(''),
@@ -535,14 +575,10 @@ export function Mistakes() {
           <Muted>
             {index + 1} / {rows.length}
           </Muted>
-          <Question key={q.id} q={q} t={t} retry disabled={checked} value={value} change={setValue} />
+          <Question key={q.id} q={q} t={t} retry checked={checked} disabled={checked} value={value} change={setValue} />
           {checked ? (
             <Reveal style={{ gap: 12 }}>
-              <Txt bold>
-                {isCorrect(q, value)
-                  ? t('ຖືກຕ້ອງ', 'Correct')
-                  : t('ຄຳຕອບທີ່ຖືກ', 'Correct answer') + ' · ' + q.key.join(' / ')}
-              </Txt>
+              {q.type !== 'single' && <GradedAnswer q={q} value={value} />}
               {q.skill === 'Listening' && q.passage !== explanation(q) && <Muted>{q.passage}</Muted>}
               {q.type === 'speaking' && <Txt>IPA · {pronunciation(q.prompt)}</Txt>}
               <Muted>{explanation(q)}</Muted>
@@ -572,7 +608,7 @@ export function Mistakes() {
         </Card>
       ) : (
         <Card>
-          <NotebookPen size={24} color="#687381" />
+          <NotebookPen size={24} color={p.dim} />
           <Txt bold>
             {rows.length
               ? t('ທົບທວນຄົບແລ້ວ', 'Review complete')

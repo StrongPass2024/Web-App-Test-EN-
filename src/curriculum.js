@@ -16,6 +16,35 @@ const units = [...grammar, ...lessons].map(l => ({
   })),
 }))
 export const course = [...units, ...readings]
+
+// Fold Latin accents (cafe/café) without stripping Lao or Thai vowel and tone marks.
+const searchable = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/[’‘]/g, "'").toLowerCase().trim().replace(/\s+/g, ' ')
+
+let lessonIndex
+export function searchLessons(query) {
+  const phrase = searchable(query)
+  if (!phrase) return course
+  lessonIndex ??= course.map(lesson => {
+    const titles = lesson.title.filter(Boolean).map(searchable)
+    const content = searchable([
+      lesson.level, lesson.track, ...titles, ...lesson.intro, lesson.form, lesson.write,
+      ...lesson.examples.map(example => example.text),
+    ].join(' '))
+    return { lesson, titles, content }
+  })
+  const words = phrase.split(' ')
+  const matches = []
+  for (const { lesson, titles, content } of lessonIndex) {
+    if (!words.every(word => content.includes(word))) continue
+    const rank = titles.includes(phrase) ? 0
+      : titles.some(title => title.includes(phrase)) ? 1
+      : content.includes(phrase) ? 2 : 3
+    matches.push({ lesson, rank })
+  }
+  return matches.sort((a, b) => a.rank - b.rank).map(match => match.lesson)
+}
+
 export const grammarBank = grammar.flatMap((unit) =>
   (unit.transfer ? [...unit.checks, unit.transfer] : unit.checks).map((q, i) => ({
     id: unit.id + '-' + (q === unit.transfer ? 'exam' : i),

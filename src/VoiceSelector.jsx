@@ -35,7 +35,7 @@ export function VoiceSelector({ voices, voice, stop, hasClip }) {
       save('voice')
     }} style={{ background: p.input, border: '1px solid ' + p.line, borderRadius: ui.controlRadius,
       color: p.ink, width: '100%', padding: '6px 10px', minHeight: ui.controlHeight,
-      ...ui.fieldText, lineHeight: '1.5' }}>
+      ...ui.fieldText, lineHeight: '1.65' }}>
       <option value="">{hasClip ? t('ສຽງບົດຮຽນ', 'Lesson audio') : t('ສຽງມາດຕະຖານ', 'Device default')}</option>
       {voices.map((v, i) => <option key={v.voiceURI + i} value={v.voiceURI}>{v.name} ({v.lang})</option>)}
     </select>

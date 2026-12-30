@@ -1,14 +1,15 @@
 import Feedback from './Feedback'
+import { AnswerFeedback, AnswerOption } from './AnswerFeedback'
 import { translation } from './quality'
 import React, { useEffect, useState } from 'react'
 import { Linking, Pressable, TextInput, View, useWindowDimensions } from 'react-native'
-import { ArrowUp, Bookmark, BookmarkCheck, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Headphones, ListChecks, Pencil, Search, SlidersHorizontal, X } from 'lucide-react-native'
-import * as Speech from 'expo-speech'
-import { Bar, Btn, Card, Input, LevelFilter, Muted, Row, Txt, useStudy } from './ui'
+import { ArrowUp, Bookmark, BookmarkCheck, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ListChecks, Pencil, Search, SlidersHorizontal, X } from 'lucide-react-native'
+import Listen, { stop } from './Listen'
+import { Bar, Btn, Card, Input, LevelBadge, LevelFilter, Muted, Row, Txt, useStudy } from './ui'
 import { Reveal } from './Motion'
 import { loadStarter, loadWords } from './wordData'
 import { dictionary, glossesFor } from './glossary'
-import { studyDay, choicesFor, markWord, practiceDeck, selectWords, spellingMatches, wordStats } from './wordPractice'
+import { formatMeaning, studyDay, choicesFor, markWord, practiceDeck, selectWords, spellingMatches, wordStats } from './wordPractice'
 
 const topics = {
   daily: 'ຊີວິດປະຈຳວັນ', education: 'ການສຶກສາ', travel: 'ທ່ອງທ່ຽວ', work: 'ການເຮັດວຽກ',
@@ -20,23 +21,6 @@ const topics = {
 const topicName = (t, k) => t(topics[k], k[0].toUpperCase() + k.slice(1))
 const initial = { query: '', level: '', topic: '', mode: '', letter: '' }
 const pageSize = 20
-const stop = () => Speech.stop().catch(() => {})
-
-function Listen({ text, language = 'en-US', children }) {
-  const { t } = useStudy()
-  const [error, setError] = useState(false)
-  async function play() {
-    setError(false)
-    try {
-      await stop()
-      Speech.speak(text, { language, rate: 0.85, onError: () => setError(true) })
-    } catch { setError(true) }
-  }
-  return <View>
-    <Btn icon={Headphones} onPress={play}>{children || t('ຟັງ', 'Listen')}</Btn>
-    {error && <Muted>{t('ເປີດສຽງບໍ່ໄດ້', 'Audio unavailable')}</Muted>}
-  </View>
-}
 
 export function SaveWord({ word, compact = false }) {
   const { t, state, save, p, ui } = useStudy()
@@ -63,11 +47,23 @@ function Entry({ word: w, compact, first }) {
   const translated=(field,original)=>['lo','th'].map(lang=>translation(w,field,original,lang,changes)).filter(Boolean).join(' · ')
   const [open, setOpen] = useState(view.openWords?.[w.id] === true)
   const Icon = open ? ChevronUp : ChevronDown
-  const gloss = glosses.map(g => g.sense != null
-    ? w.meanings[g.sense].split(' ')[0] + ' ' + translated('meanings',w.meanings[g.sense])
-    : g.lo + ' · ' + g.th)
-  if (changes.length && !glosses.some(g=>g.sense===0)) gloss.unshift(translated('meanings',w.meanings[0]))
-  const summary = gloss.filter(Boolean).join('  /  ')
+  function meaningTranslation(original) {
+    if (state.lang === 'en') return translated('meanings', original)
+    const exact = translation(w, 'meanings', original, state.lang, changes)
+    if (exact || original !== w.meanings[0]) return exact
+    return glosses.find(g => g.sense == null && !g.lesson)?.[state.lang]
+  }
+  function bilingualSummary() {
+    const labels = glosses.map(g => {
+      const meaning = w.meanings[g.sense]
+      if (!meaning) return g.lo + ' · ' + g.th
+      const prefix = meaning.match(/^[a-z]+\.\s+/)?.[0] || ''
+      return prefix + translated('meanings', meaning)
+    })
+    if (changes.length && !glosses.some(g => g.sense === 0)) labels.unshift(translated('meanings', w.meanings[0]))
+    return labels.filter(Boolean).join('  /  ')
+  }
+  const summary = state.lang === 'en' ? bilingualSummary() : meaningTranslation(w.meanings[0])
   return <View style={{borderTopWidth:first?0:1,borderColor:p.line}}>
     <View style={{flexDirection:'row',alignItems:'center',backgroundColor:open?p.tint:p.card}}>
       <Pressable accessibilityRole="button" aria-expanded={open}
@@ -76,14 +72,13 @@ function Entry({ word: w, compact, first }) {
           gap:8,paddingLeft:ui.card.padding,paddingVertical:6,backgroundColor:pressed?p.tint:'transparent'})}>
         <View style={{flex:1,minWidth:0,flexDirection:compact?'column':'row',alignItems:compact?'stretch':'center',gap:compact?1:10}}>
           <View style={{flexDirection:'row',alignItems:'center',gap:10,width:compact?'100%':'30%'}}>
-            <View style={{borderRadius:6,backgroundColor:open?p.card:p.tint,paddingVertical:2,paddingHorizontal:6}}>
-              <Txt size="caption" bold color={p.brand}>{w.level}</Txt>
-            </View>
+            <LevelBadge level={w.level} />
             <Txt size="subtitle" bold style={{flexShrink:1}}>{w.word}</Txt>
           </View>
           <View style={compact?{}:{flex:1,minWidth:0}}>
-            {!!summary && <Txt color={p.brand} numberOfLines={open?undefined:1}>{summary}</Txt>}
-            {(!summary || !compact || open) && <Muted numberOfLines={open?undefined:1}>{w.meanings[0]}</Muted>}
+            {(state.lang !== 'en' || !compact || !summary || open) &&
+              <Muted numberOfLines={open ? undefined : 1}>{formatMeaning(w.meanings[0])}</Muted>}
+            {!!summary && <Txt color={p.brand} numberOfLines={open ? undefined : 1}>{summary}</Txt>}
           </View>
         </View>
         <Icon size={17} color={p.dim}/>
@@ -92,13 +87,16 @@ function Entry({ word: w, compact, first }) {
     </View>
     {open && <Reveal kind="detail" style={{padding:ui.card.padding,gap:10}}>
       <Muted>{topicName(t, w.topic)}</Muted>
-      {w.meanings.slice(1).map((m, i) => <Txt key={i}>{m} {translated('meanings',m)}</Txt>)}
+      {w.meanings.slice(1).map((m, i) => <View key={i}>
+        <Txt>{formatMeaning(m)}</Txt>
+        {!!meaningTranslation(m) && <Txt color={p.brand}>{meaningTranslation(m)}</Txt>}
+      </View>)}
       {w.uk && <Muted>UK {w.uk} · US {w.us}</Muted>}
       {glosses.filter(g=>g.en && !g.lesson).map(g=><View key={g.en}>
-        <Txt bold>{g.en} · {g.lo} · {g.th}</Txt>
+        <Txt bold>{formatMeaning(g.en)} · {g.lo} · {g.th}</Txt>
         {g.sentence && <><Txt>{g.sentence}</Txt><Muted>{g.lao}{'\n'}{g.thai}</Muted></>}
       </View>)}
-      <Row><Listen text={w.word} language="en-GB">UK</Listen><Listen text={w.word}>US</Listen></Row>
+      <Row><Listen text={w.word} language="en-GB">UK</Listen><Listen text={w.word} language="en-US">US</Listen></Row>
       {w.examples.map((example, i) => <View key={i} style={{ ...ui.card, gap: 8, backgroundColor: p.tint }}>
         <Txt>{example}</Txt>
         {!!translated('examples',example) && <Muted>{translated('examples',example)}</Muted>}
@@ -123,7 +121,7 @@ function Entry({ word: w, compact, first }) {
 }
 
 function Round({ session, close, words }) {
-  const { state, t, p, ui, save, activity } = useStudy()
+  const { state, t, save, activity } = useStudy()
   const { deck, spelling, index, value, result } = session
   const missed = session.missed.map(id => words.get(id)).filter(Boolean)
   const item = deck[index]
@@ -133,11 +131,20 @@ function Round({ session, close, words }) {
   }
   if (!item) return <Card>
     <Txt bold size="section">{t('ຄະແນນ', 'Score')} · {deck.length - missed.length} / {deck.length}</Txt>
-    {missed.map(w => <View key={w.id}><Txt bold>{w.word}</Txt><Muted>{w.meanings[0]}</Muted></View>)}
     <Row>
       {!!missed.length && <Btn primary onPress={() => close(missed)}>{t('ຝຶກຄຳທີ່ພາດ', 'Retry missed words')}</Btn>}
       <Btn onPress={() => close()}>{t('ກັບຄືນ', 'Back to words')}</Btn>
     </Row>
+    {deck.map(({ id, response }, i) => {
+      const word = words.get(id)
+      if (!word) return null
+      const ok = !session.missed.includes(id)
+      return <View key={id} style={{ gap: 6 }}>
+        <Txt bold>{i + 1}. {formatMeaning(word.meanings[0])}</Txt>
+        <AnswerFeedback ok={ok} value={ok ? word.word :
+          response ?? t('ບໍ່ມີຄຳຕອບທີ່ບັນທຶກໄວ້','Answer not recorded','ไม่มีคำตอบที่บันทึกไว้')} answer={word.word} />
+      </View>
+    })}
   </Card>
   const { options } = item
   const w = words.get(item.id)
@@ -148,18 +155,23 @@ function Round({ session, close, words }) {
   function check(answer) {
     if (result !== null) return
     const correct = spellingMatches(w.word, answer)
-    update({value:answer,result:correct, missed:correct ? session.missed : [...session.missed, w.id]})
+    update({
+      value: answer, result: correct,
+      missed: correct ? session.missed : [...session.missed, w.id],
+      deck: correct ? deck : deck.map((card, i) => i === index ? { ...card, response: answer } : card),
+    })
     state.words[w.id] = markWord(state.words[w.id], correct)
     activity('Vocabulary', Number(correct), 1, true)
     save('words')
   }
   return <Card>
     <Row>
-      <Muted>{index + 1} / {deck.length} · {w.level} · {topicName(t, w.topic)}</Muted>
+      <LevelBadge level={w.level} />
+      <Muted>{index + 1} / {deck.length} · {topicName(t, w.topic)}</Muted>
       <Btn onPress={() => close()}>{t('ອອກ', 'End practice')}</Btn>
     </Row>
     <Bar value={index + Number(result !== null)} total={deck.length} />
-    <Reveal kind="slide" replay={index}><Txt bold size="section">{w.meanings[0]}</Txt></Reveal>
+    <Reveal kind="slide" replay={index}><Txt bold size="section">{formatMeaning(w.meanings[0])}</Txt></Reveal>
     {studyDay()-state.words[w.id]?.last>=7 && w.examples[1] && <Muted>{w.examples[1].split(/\b/).map(s=>s.toLowerCase().startsWith(w.word.toLowerCase())?'___':s).join('')}</Muted>}
     {spelling ? <>
       <Row><Listen text={w.word}>{t('ຟັງຄຳສັບ', 'Hear the word')}</Listen></Row>
@@ -170,11 +182,12 @@ function Round({ session, close, words }) {
         <Btn primary disabled={!value.trim()} onPress={() => check(value)}>{t('ກວດຄຳຕອບ', 'Check')}</Btn>
         <Btn onPress={() => check('')}>{t('ຂ້າມ', 'Skip')}</Btn>
       </Row>}
-    </> : options.map(option => <Btn key={option} selected={value === option}
-      disabled={result !== null} onPress={() => check(option)}>{option}</Btn>)}
+    </> : options.map(option => <AnswerOption key={option} selected={value === option}
+      checked={result !== null} correct={spellingMatches(w.word, option)}
+      disabled={result !== null} onPress={() => check(option)}>{option}</AnswerOption>)}
     {result !== null && <>
-      <Reveal kind="detail" accessibilityLiveRegion="polite" style={{ ...ui.card, backgroundColor: p.tint, gap: 6 }}>
-        <Txt color={p.brand} bold>{result ? t('ຖືກຕ້ອງ', 'Correct') : t('ຄຳຕອບ', 'Answer')} · {w.word}</Txt>
+      <Reveal kind="detail" style={{ gap: 6 }}>
+        {spelling && <AnswerFeedback ok={result} value={value} answer={w.word} />}
         <Txt>{w.examples[0]}</Txt>
       </Reveal>
       <Row>
@@ -293,7 +306,7 @@ export default function Words({ mode, scrollToTop }) {
       </Row>
     </View>
     <View style={{flexDirection:large?'column':'row',gap:8}}>
-      <View style={{flex:large?undefined:1,minWidth:0,flexDirection:'row',alignItems:'center',paddingLeft:12,
+      <View dataSet={{ searchField: 'true' }} style={{flex:large?undefined:1,minWidth:0,flexDirection:'row',alignItems:'center',paddingLeft:12,
         borderColor:p.line,borderWidth:1,borderRadius:ui.controlRadius,backgroundColor:p.card}}>
         <Search size={18} color={p.dim}/>
         <TextInput accessibilityLabel={searchLabel} placeholder={searchLabel} placeholderTextColor={p.dim}

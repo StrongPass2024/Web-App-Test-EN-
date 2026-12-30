@@ -24,7 +24,7 @@ export default function Rewards() {
     <Bar value={a.xp%100} total={100}/>
     <Muted>{t('20 XP ຕໍ່ບົດ · 5 ຕໍ່ມື້ທີ່ຝຶກ · 2 ຕໍ່ຄຳໃໝ່','20 XP per completed lesson · 5 per study day · 2 per new word practised','20 XP ต่อบทที่จบ · 5 ต่อวันที่เรียน · 2 ต่อคำใหม่ที่ฝึก')}</Muted>
     <Row>
-      {badges.filter(([earned])=>earned).map(([,label])=><View key={label} style={{backgroundColor:p.tint,borderRadius:10,paddingHorizontal:9,paddingVertical:5}}>
+      {badges.filter(([earned])=>earned).map(([,label])=><View key={label} style={{backgroundColor:p.tint,borderRadius:999,paddingHorizontal:9,paddingVertical:5}}>
         <Txt color={p.brand} bold size="label">★ {label}</Txt>
       </View>)}
     </Row>
@@ -38,7 +38,7 @@ export default function Rewards() {
     <Txt bold>{t('ຝຶກ 4 ມື້ຕໍ່ອາທິດ','Weekly challenge · study on 4 days','เป้ารายสัปดาห์ · เรียน 4 วัน')} · {a.thisWeek} {a.thisWeek>=4?'✓':''}</Txt>
     <Bar value={Math.min(4,a.thisWeek)} total={4}/>
     <Row><MapPin color={p.brand} size={19}/><Txt bold>{t('ແຜນທີ່ການຮຽນ','Course map','แผนที่การเรียน')}</Txt></Row>
-    <Row>{a.stages.map(m=><Btn key={m.level} selected={!m.next} onPress={()=>go(m.next ? 'lesson/'+m.next : 'courses')}>
+    <Row>{a.stages.map(m=><Btn key={m.level} level={m.level} selected={!m.next} onPress={()=>go(m.next ? 'lesson/'+m.next : 'courses')}>
       {m.level} · {m.count}/{m.total}
     </Btn>)}</Row>
     {a.complete && Platform.OS==='web' && <>

@@ -11,6 +11,7 @@ import {
 } from 'expo-audio'
 import { Headphones, Mic, Play, Square, Volume2 } from 'lucide-react-native'
 import { Reveal, VoiceActivity } from './Motion'
+import { AnswerMark } from './AnswerFeedback'
 import { useEnglishVoice, VoiceSelector } from './VoiceSelector'
 import { recordingWarning, wordsOf, compareSpeech, recognize, pronunciation, speechAnswer } from './speechPractice'
 import { course } from './curriculum'
@@ -107,9 +108,7 @@ export function Voice({ phraseId, ex, entry, answer, onAnswer, showVoiceSelector
   const [unavailable, setUnavailable] = useState(false)
   const cancelRecognition = useRef(null)
   const Engine = Platform.OS === 'web' && (window.SpeechRecognition || window.webkitSpeechRecognition)
-  const matches = exam
-    ? wordsOf(ex.text).map((word, i) => ({ word, matched: answer?.matches?.[i] }))
-    : compareSpeech(ex.text, heard)
+  const matches = !exam && heard ? compareSpeech(ex.text, heard) : []
   const player = useAudioPlayer(null),
     recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY)
   const active = useRef(true),
@@ -361,8 +360,8 @@ export function Voice({ phraseId, ex, entry, answer, onAnswer, showVoiceSelector
           disabled={busy || !canSpeak}
           onPress={() => speak(local ? t(...ex.note) : ex.note[1], 0.88, local)}
         >
-          {t('ຟັງຄຳອະທິບາຍ', 'Hear explanation')}
-          {state.lang !== 'en' && !local ? ' (EN)' : ''}
+          {local ? t('ຟັງຄຳອະທິບາຍພາສາລາວ', 'Hear explanation', 'ฟังคำอธิบายภาษาไทย')
+            : t('ຟັງຄຳອະທິບາຍເປັນພາສາອັງກິດ', 'Listen to the English explanation', 'ฟังคำอธิบายภาษาอังกฤษ')}
         </Btn>
       </View>}
       {exam && <Muted>{t('ເວົ້າໃຫ້ກົງຢ່າງໜ້ອຍ 80% ຕາມລຳດັບ ຫຼື ອັດສຽງແລ້ວປະເມີນຕົນເອງ.', 'Match at least 80% of the words in order, or record and rate yourself.')}</Muted>}
@@ -376,11 +375,11 @@ export function Voice({ phraseId, ex, entry, answer, onAnswer, showVoiceSelector
         ? t('ຈັບຄຳເວົ້າບໍ່ໄດ້. ກວດໄມ ຫຼື ລອງອັດສຽງ.', 'No speech recognised. Check your microphone or try recording.')
         : t('ບໍ່ຮອງຮັບການຈັບຄຳເວົ້າ. ລອງອັດສຽງແລ້ວຟັງທຽບ.', 'Speech recognition unavailable. Record and compare instead.')}</Muted>}
       {!!heard && <Muted accessibilityLiveRegion="polite">{t('ໄດ້ຍິນ', 'Heard')} · {heard}</Muted>}
-      {(exam ? !!answer?.matches : !!heard) && <>
-        <Txt bold>{t('✓ ກົງກັນ   ↻ ຝຶກອີກ', '✓ Matched   ↻ Practise again')} · {matches.filter(v => v.matched).length}/{matches.length}</Txt>
-        <Row>{matches.map(({ word, matched }, i) => <View key={i} style={{
-          paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, backgroundColor: matched ? '#d5efe5' : '#ffebbc',
-        }}><Txt bold color={matched ? '#21523d' : '#784111'}>{matched ? '✓ ' : '↻ '}{word}</Txt></View>)}</Row>
+      {matches.length > 0 && <>
+        <Txt bold>{t('ຄຳທີ່ກົງກັນ', 'Words matched')} · {matches.filter(v => v.matched).length}/{matches.length}</Txt>
+        <Row>{matches.map(({ word, matched }, i) => <AnswerMark key={i} ok={matched}
+          label={word + ' · ' + (matched ? t('ກົງກັນ','Matched','ตรงกัน') : t('ຝຶກອີກ','Practise again','ฝึกอีกครั้ง'))} />)}</Row>
+        {matches.some(v => !v.matched) && <AnswerMark ok label={t('ປະໂຫຍກຕົວຢ່າງ','Model sentence','ประโยคตัวอย่าง')}>{ex.text}</AnswerMark>}
       </>}
       <Muted>
         {t(

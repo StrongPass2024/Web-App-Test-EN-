@@ -1,3 +1,4 @@
+import Listen from './Listen'
 import Recall from './Recall'
 import {Versions,FollowUp,Dialogue} from './PracticeTools'
 import {lessonThai} from './lessonThai'
@@ -19,13 +20,13 @@ import {
   NotebookTabs,
   Timer,
 } from 'lucide-react-native'
-import { course } from './curriculum'
+import { course, searchLessons } from './curriculum'
 import { paths } from './paths'
 import { levels, shuffle } from './practice'
 import { readings } from './reading'
 import { listeningLessons } from './listening'
 import { wordStats, wordCount, supplementalCount } from './wordPractice'
-import { Bar, Btn, Card, Heading, Input, LevelFilter, LinkGrid, LinkRow, Muted, Row, Txt, useStudy } from './ui'
+import { Bar, Btn, Card, Heading, Input, LevelBadge, LevelFilter, LinkGrid, LinkRow, Muted, Row, Txt, useStudy } from './ui'
 import { Achievement, FlipSurface, Reveal } from './Motion'
 import WritingReview from './WritingReview'
 import DeckFilters, { filterDeck } from './DeckFilters'
@@ -36,10 +37,11 @@ import Passage from './Passage'
 import Plan from './Plan'
 import Tutor from './Tutor'
 import { plan } from './planner'
+import { AnswerFeedback, AnswerOption } from './AnswerFeedback'
 const spaces = [
-  ['grammar', BookOpen, 'Grammar lab', 'ໄວຍາກອນ', '#e4ddff', '#5141a4'],
-  ['library', Timer, 'Mock exams', 'ຫ້ອງຝຶກສອບ', '#ffebbc', '#87551a'],
-  ['mistakes', NotebookPen, 'Mistake notebook', 'ປຶ້ມຂໍ້ທີ່ພາດ', '#d5efe5', '#306451'],
+  ['grammar', BookOpen, 'Grammar lab', 'ໄວຍາກອນ', 'peach'],
+  ['library', Timer, 'Mock exams', 'ຫ້ອງຝຶກສອບ', 'honey'],
+  ['mistakes', NotebookPen, 'Mistake notebook', 'ປຶ້ມຂໍ້ທີ່ພາດ', 'leaf'],
 ]
 export function Dashboard() {
   const { state, t, go, p, ui, completed, save } = useStudy(),
@@ -69,49 +71,42 @@ export function Dashboard() {
       <View
         className="overflow-hidden"
         style={{
-          backgroundColor: '#4940ae', ...ui.card,
+          backgroundColor: p.hero, ...ui.card, borderWidth: 1, borderColor: p.line,
           flexDirection: 'row', alignItems: 'center',
         }}
       >
-        <View pointerEvents="none" style={{position:'absolute',right:'-5%',top:'-35%',width:'46%',aspectRatio:1,borderRadius:600,backgroundColor:'#ffffff0a'}} />
-        <View pointerEvents="none" style={{position:'absolute',right:'12%',bottom:'-70%',width:'34%',aspectRatio:1,borderRadius:600,backgroundColor:'#ffffff0b'}} />
+        <View pointerEvents="none" style={{position:'absolute',right:'-5%',top:'-35%',width:'46%',aspectRatio:1,borderRadius:600,backgroundColor:p.heroDetail}} />
+        <View pointerEvents="none" style={{position:'absolute',right:'12%',bottom:'-70%',width:'34%',aspectRatio:1,borderRadius:600,backgroundColor:p.heroDetail}} />
         <View style={{ flex: 1, gap: 6 }}>
           <Row>
             <View
               className="rounded-full px-3 py-1 flex-row items-center gap-2"
-              style={{ backgroundColor: '#645ac2' }}
+              style={{ backgroundColor: p.card }}
             >
-              <BookmarkCheck size={14} color="#fff0b0" />
-              <Txt bold size="caption" color="#fff6cb">
+              <BookmarkCheck size={14} color={p.brand} />
+              <Txt bold size="caption" color={p.brand}>
                 {t('ບົດຮຽນຂອງເຈົ້າ', 'Your next lesson')}
               </Txt>
             </View>
-            <Txt size="label" color="#ede8ff">
-              {next.level} · {schedule.week[0].lessonMinutes} {t('ນາທີ', 'min')}
+            <LevelBadge level={next.level} />
+            <Txt size="label" color={p.ink}>
+              {schedule.week[0].lessonMinutes} {t('ນາທີ', 'min')}
             </Txt>
           </Row>
           <Txt
             size="section"
-            color="#fff"
+            color={p.ink}
             bold
             style={{ letterSpacing: -0.2 }}
           >
             {t(...next.title)}
           </Txt>
-          <Txt numberOfLines={3} color="#eeeaff" style={{ maxWidth: 570 }}>
+          <Txt numberOfLines={3} color={p.ink} style={{ maxWidth: 570 }}>
             {next.form || t(...next.intro)}
           </Txt>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => go('lesson/' + next.id)}
-            className="flex-row items-center gap-2 self-start px-3 py-1.5 mt-1 bg-lemon"
-            style={({pressed,hovered})=>({minHeight:ui.controlHeight,borderRadius:ui.controlRadius,maxWidth:'100%',opacity:pressed?0.8:1,backgroundColor:hovered?'#ffecaf':'#ffe390'})}
-          >
-            <Txt color="#322844" bold style={{flexShrink:1}}>
-              {schedule.week[0].rest?t('ຮຽນໃນວັນພັກ','Study on rest day','เรียนในวันพัก'):t('ເລີ່ມມື້ນີ້','Start today','เริ่มวันนี้')}
-            </Txt>
-            <ArrowRight size={17} color="#322844" />
-          </Pressable>
+          <Btn primary icon={ArrowRight} style={{ alignSelf: 'flex-start', marginTop: 4 }} onPress={() => go('lesson/' + next.id)}>
+            {schedule.week[0].rest?t('ຮຽນໃນວັນພັກ','Study on rest day','เรียนในวันพัก'):t('ເລີ່ມມື້ນີ້','Start today','เริ่มวันนี้')}
+          </Btn>
         </View>
         {!state.preferences.largeText && <Reveal kind="book" delay={90} style={{ width: large ? '32%' : '29%' }}>
           <BookArt height={large ? 138 : 84} />
@@ -157,7 +152,7 @@ export function Dashboard() {
         {t('ເຄື່ອງມືກຽມສອບ', 'Exam prep toolkit')}
       </Txt>
       <View style={{ flexDirection: large ? 'row' : 'column', gap: ui.page.gap }}>
-        {spaces.map(([to, Icon, en, lo, bg, ink], i) => (
+        {spaces.map(([to, Icon, en, lo, tone], i) => (
           <Reveal key={to} delay={80 + i * 65} style={{ flex: large ? 1 : undefined }}>
             <Pressable
               accessibilityRole="button"
@@ -166,21 +161,21 @@ export function Dashboard() {
               style={({ pressed }) => ({
                 flex: large ? 1 : undefined,
                 ...ui.card,
-                backgroundColor: bg,
-                opacity: pressed ? 0.8 : 1,
+                backgroundColor: pressed ? p.hover : p[tone],
+                borderWidth: 1, borderColor: p.line,
               })}
             >
               <View className="flex-row justify-between items-center">
-                <View className="rounded-lg p-2" style={{ backgroundColor: '#ffffffa0' }}>
-                  <Icon color={ink} size={19} />
+                <View className="rounded-lg p-2" style={{ backgroundColor: p.card }}>
+                  <Icon color={p[tone + 'Ink']} size={19} />
                 </View>
-                <ChevronRight color={ink} size={18} />
+                <ChevronRight color={p[tone + 'Ink']} size={18} />
               </View>
               <View>
-                <Txt bold color={ink} size="subtitle">
+                <Txt bold color={p[tone + 'Ink']} size="subtitle">
                   {t(lo, en)}
                 </Txt>
-                <Txt color={ink} size="label">
+                <Txt color={p[tone + 'Ink']} size="label">
                   {
                     [
                       course.filter(l => l.track === 'grammar').length + t(' ບົດ · A1 ຫາ C2', ' lessons · A1 to C2'),
@@ -211,7 +206,7 @@ export function Dashboard() {
           </Txt>
           <Row>
             <Btn icon={Layers} onPress={() => go('cards')}>
-              {t('ບັດທົບທວນ', 'Flashcards')}
+              {t('ບັດຄຳ', 'Flashcards')}
             </Btn>
             <Btn icon={ListChecks} onPress={() => go('build')}>
               {t('ຮຽງປະໂຫຍກ', 'Build a sentence')}
@@ -237,13 +232,12 @@ export function Directory({ page, id }) {
   const isGrammar = page === 'grammar',
     track = paths.find((p) => p.id === id)
 
-  const list = course.filter(
+  const list = searchLessons(query).filter(
     (l) =>
       (!isGrammar || l.track === 'grammar') &&
       (!track || l.track === id) &&
       (!filter || l.level === filter) &&
-      (!draftsOnly || state.drafts[l.id]?.trim()) &&
-      [...l.title, ...l.intro, l.write, ...l.examples.map(e => e.text)].join(' ').toLowerCase().includes(query.trim().toLowerCase()),
+      (!draftsOnly || state.drafts[l.id]?.trim()),
   )
   return (
     <>
@@ -277,7 +271,7 @@ export function Directory({ page, id }) {
         </Row>
       )}
       <Card>
-        <Input label={t('ຄົ້ນຫາບົດຮຽນ', 'Search lessons')} value={query} onChangeText={query=>change({query})} />
+        <Input search label={t('ຄົ້ນຫາບົດຮຽນ', 'Search lessons')} value={query} onChangeText={query=>change({query})} />
         <LevelFilter value={filter} onChange={level => change({filter:level})}
           options={levels.filter(n => course.some(l => l.level === n && (!isGrammar || l.track === 'grammar') && (!track || l.track === id)))} />
         {id === 'reading' && <Btn style={{alignSelf:'flex-start'}} selected={draftsOnly} icon={NotebookPen} onPress={() => change({draftsOnly:!draftsOnly})}>
@@ -292,8 +286,10 @@ export function Directory({ page, id }) {
           key={l.id}
           order={track && track.id !== 'reading' ? i : undefined}
           title={t(...l.title)}
+          subtitle={isGrammar && state.lang !== 'en' && t(...l.title) !== l.title[1] ? l.title[1] : null}
+          level={l.level}
           detail={
-            l.level + ' · ' + l.minutes + ' ' + t('ນາທີ', 'min') + (state.learning[l.id]?.completed ? ' · ✓' : '') +
+            l.minutes + ' ' + t('ນາທີ', 'min') + (state.learning[l.id]?.completed ? ' · ✓' : '') +
             (state.drafts[l.id]?.trim() ? t(' · ມີຮ່າງ', ' · Draft') : '')
           }
           icon={l.track === 'grammar' ? GraduationCap : BookOpen}
@@ -408,10 +404,7 @@ export function Lesson({ id }) {
                 <Txt size="label" bold color={p.brand}>
                   {t('ແກ້ຈຸດທີ່ມັກຜິດ', 'Common exam trap')}
                 </Txt>
-                <Txt style={{ textDecorationLine: 'line-through' }}>
-                  {l.contrast[0]}
-                </Txt>
-                <Txt bold>✓ {l.contrast[1]}</Txt>
+                <AnswerFeedback ok={false} value={l.contrast[0]} answer={l.contrast[1]} />
               </View>
             )}
           </Card>
@@ -436,8 +429,9 @@ export function Lesson({ id }) {
           <Bar value={idx} total={l.checks.length} />
           {l.passage && idx===0 && <>
             <Muted>{t('ເລືອກຫຼັກຖານ','Select a sentence as evidence','เลือกประโยคที่เป็นหลักฐาน')}</Muted>
-            {l.sentences.map(sentence=><Btn key={sentence} selected={sentence===evidence} onPress={()=>pick(sentence)}>{sentence}</Btn>)}
-            {!!evidence && choice!==null && <Txt>{evidence===l.evidence?'✓':'×'} · {l.evidence}</Txt>}
+            {l.sentences.map(sentence => <AnswerOption key={sentence} selected={sentence === evidence}
+              checked={!!evidence && choice !== null} correct={sentence === l.evidence}
+              onPress={() => pick(sentence)}>{sentence}</AnswerOption>)}
           </>}
           <Reveal kind="slide" replay={idx}>
             <Txt size="section" bold>
@@ -445,8 +439,10 @@ export function Lesson({ id }) {
             </Txt>
           </Reveal>
           {q.options.map((opt, i) => (
-            <Btn
+            <AnswerOption
               key={opt}
+              checked={choice !== null}
+              correct={i === q.answer}
               selected={choice === i}
               disabled={choice === q.answer}
               onPress={() => {
@@ -456,19 +452,16 @@ export function Lesson({ id }) {
               }}
             >
               {opt}
-            </Btn>
+            </AnswerOption>
           ))}
-          {choice!==null && choice!==q.answer && l.track==='grammar' && <FollowUp key={idx} lessonId={id} lang={lang} exclude={[id+'-'+idx]}/>}
           {choice !== null && (
             <Reveal kind="pop" replay={choice}>
               <View accessibilityLiveRegion="polite" className="gap-2">
-                <Txt bold color={p.brand}>
-                  {choice === q.answer ? t('ຖືກຕ້ອງ', 'Correct') : t('ລອງອີກຄັ້ງ', 'Try again')}
-                </Txt>
                 <Txt>{explain(q.why[0], q.why[1], q.th || q.why[2] || lessonThai[id])}</Txt>
               </View>
             </Reveal>
           )}
+          {choice!==null && choice!==q.answer && l.track==='grammar' && <FollowUp key={idx} lessonId={id} lang={lang} exclude={[id+'-'+idx]}/>}
           <Row>
             {choice === q.answer && (
               <Btn
@@ -526,7 +519,7 @@ export function Flashcards({ id }) {
   }
   return (
     <>
-      <Heading title={t('ບັດທົບທວນ', 'Flashcards')} />
+      <Heading title={t('ບັດຄຳ', 'Flashcards')} />
       <DeckFilters lessons={course} value={filters} onChange={selection => {
         setFilters(selection)
         setQueue(deck(selection))
@@ -534,9 +527,13 @@ export function Flashcards({ id }) {
       }} />
       {card ? (
         <Card>
-          <Muted>
-            {t(...card.l.title)} · {queue.length} {t('ບັດທີ່ເຫຼືອ', 'remaining')}
-          </Muted>
+          <Row>
+            <LevelBadge level={card.l.level} />
+            <Muted style={{ flexGrow: 1, flexShrink: 1 }}>
+              {t(...card.l.title)} · {queue.length} {t('ບັດທີ່ເຫຼືອ', 'remaining')}
+            </Muted>
+            <Listen text={card.ex.text} />
+          </Row>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={back ? t(...card.ex.note) : card.ex.text}

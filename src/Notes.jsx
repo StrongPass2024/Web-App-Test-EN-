@@ -15,12 +15,12 @@ function newId() {
   return Array.from(getRandomBytes(16), byte => byte.toString(16).padStart(2, '0')).join('')
 }
 
-const colors = [
-  ['ມ່ວງ', 'Lavender', '#9d90f5', '#efecff', '#393452'],
-  ['ເຫຼືອງ', 'Honey', '#efb43f', '#fff3ce', '#473b2c'],
-  ['ຂຽວ', 'Mint', '#53b899', '#def7ed', '#23433e'],
-  ['ບົວ', 'Rose', '#ef8ba1', '#ffe7ed', '#4e3242'],
-  ['ຟ້າ', 'Sky', '#6aadee', '#e1f1ff', '#263e56'],
+const noteColors = p => [
+  ['ມ່ວງ', 'Lavender', p.plumInk, p.plum],
+  ['ເຫຼືອງ', 'Honey', p.honeyInk, p.honey],
+  ['ຂຽວ', 'Mint', p.leafInk, p.leaf],
+  ['ບົວ', 'Rose', p.peachInk, p.peach],
+  ['ຟ້າ', 'Sky', p.skyInk, p.sky],
 ]
 
 function Field({ inputRef, label, style, ...props }) {
@@ -137,7 +137,7 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'sh
 
 const NotePreview = memo(function NotePreview({ item, active, open }) {
   const { p, t, state } = useStudy()
-  const color = colors[item.color]
+  const color = noteColors(p)[item.color]
   const progress = item.tasks.filter(task => task.done).length
   const [firstLine, ...rest] = item.body.trim().split('\n')
   const title = item.title.trim() || firstLine || t('ບໍ່ມີຊື່', 'Untitled')
@@ -149,7 +149,7 @@ const NotePreview = memo(function NotePreview({ item, active, open }) {
       className="gap-1 rounded-xl p-3"
       style={({ pressed }) => ({
         borderWidth: 1, borderColor: active ? color[2] : p.line,
-        backgroundColor: active || pressed ? color[state.dark ? 4 : 3] : p.card,
+        backgroundColor: active || pressed ? color[3] : p.card,
       })}
     >
       <View className="flex-row items-center gap-2">
@@ -180,7 +180,7 @@ function NoteList({ results, tab, query, filter, selected, open, split }) {
   ))
   return (
     <Card style={{ width: split ? '34%' : '100%', minWidth: split ? 288 : undefined }}>
-      <View className="flex-row items-center gap-2 rounded-lg px-2.5"
+      <View dataSet={{ searchField: 'true' }} className="flex-row items-center gap-2 rounded-xl px-2.5"
         style={{ backgroundColor: p.input, borderWidth: 1, borderColor: p.line }}>
         <Search size={17} color={p.dim} />
         <Field label={t('ຄົ້ນຫາບັນທຶກ ຫຼື #ແທັກ', 'Search notes or #tags')}
@@ -194,7 +194,7 @@ function NoteList({ results, tab, query, filter, selected, open, split }) {
           ['trash', Trash2, t('ຖັງຂີ້ເຫຍື້ອ', 'Trash')],
         ].map(([key, Icon, label]) => (
           <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: tab === key }}
-            onPress={() => filter(key, '')} className="flex-row items-center justify-center gap-1 rounded-lg"
+            onPress={() => filter(key, '')} className="flex-row items-center justify-center gap-1 rounded-xl"
             style={({ pressed }) => ({
               flex: key === 'all' ? 0.8 : 1.2, minHeight: 38, backgroundColor: tab === key || pressed ? p.tint : p.card,
             })}>
@@ -226,7 +226,8 @@ function NoteList({ results, tab, query, filter, selected, open, split }) {
 }
 
 function Templates({ change }) {
-  const { t } = useStudy()
+  const { t, p } = useStudy()
+  const colors = noteColors(p)
   const templates = [
     [BookA, t('ຄຳສັບ', 'Vocabulary'), 2,
       t('ຄຳສັບ\n\nຄວາມໝາຍ\n\nປະໂຫຍກຕົວຢ່າງ\n', 'Word or phrase\n\nMeaning\n\nExample sentence\n')],
@@ -246,12 +247,12 @@ function Templates({ change }) {
               t('ລອງເຮັດຂໍ້ສອບ', 'Take a practice test'),
             ].map(text => ({ id: newId(), text, done: false })),
           })}
-          className="flex-row items-center gap-2 px-3 py-2 rounded-lg"
+          className="flex-row items-center gap-2 px-3 py-2 rounded-xl"
           style={({ pressed }) => ({
-            backgroundColor: colors[color][3], opacity: pressed ? 0.7 : 1,
+            backgroundColor: colors[color][3], borderRadius: 12,
           })}>
-          <Icon size={16} color="#413a70" />
-          <Txt bold size="label" color="#342f5e">{title}</Txt>
+          <Icon size={16} color={colors[color][2]} />
+          <Txt bold size="label" color={colors[color][2]}>{title}</Txt>
         </Pressable>
       ))}
     </Row>
@@ -278,8 +279,8 @@ function Checklist({ tasks, change, readOnly }) {
             onPress={() => edit(task.id, { done: !task.done })} hitSlop={6}
             className="items-center justify-center rounded-md"
             style={{ width: 21, height: 21, borderWidth: 1.5, borderColor: task.done ? p.brand : p.dim,
-              backgroundColor: task.done ? p.brand : p.card }}>
-            {task.done && <Check size={15} color={p.card} />}
+              backgroundColor: task.done ? p.action : p.card }}>
+            {task.done && <Check size={15} color={p.onAccent} />}
           </Pressable>
           <Field label={t('ລາຍການ', 'Task')} value={task.text} editable={!readOnly}
             autoFocus={focus.current === task.id} onChangeText={text => edit(task.id, { text })}
@@ -307,7 +308,8 @@ function Editor({ note, change, move, purge, titleRef, split }) {
   const [confirm, setConfirm] = useState(false)
   const lesson = note.lessonId && course.find(item => item.id === note.lessonId)
   const readOnly = note.trashed
-  const tint = colors[note.color][state.dark ? 4 : 3]
+  const colors = noteColors(p)
+  const tint = colors[note.color][3]
   const templates = !readOnly && !hasContent(note) && !note.tasks.length
   return (
     <Card style={{ flex: split ? 1 : undefined, minWidth: 0, padding: 0, overflow: 'hidden', gap: 0 }}>
@@ -317,7 +319,7 @@ function Editor({ note, change, move, purge, titleRef, split }) {
           confirm ? <Row>
             <Txt bold>{t('ລຶບຖາວອນບໍ? ຈະກູ້ຄືນບໍ່ໄດ້.', 'Delete forever? This cannot be undone.')}</Txt>
             <Btn onPress={() => setConfirm(false)}>{t('ຍົກເລີກ', 'Cancel')}</Btn>
-            <Btn primary style={{ backgroundColor: '#ac2943', borderColor: '#ac2943' }} onPress={purge}>
+            <Btn primary style={{ backgroundColor: p.danger, borderColor: p.danger }} onPress={purge}>
               {t('ລຶບຖາວອນ', 'Delete forever')}
             </Btn>
           </Row> : <>
@@ -333,7 +335,7 @@ function Editor({ note, change, move, purge, titleRef, split }) {
                 style={{ width: 34, height: 36 }}>
                 <View className="rounded-full items-center justify-center"
                   style={{ backgroundColor: swatch, height: 24, width: 24 }}>
-                  {note.color === index && <Check strokeWidth={3} size={15} color="#242044" />}
+                  {note.color === index && <Check strokeWidth={3} size={15} color={p.onAccent} />}
                 </View>
               </Pressable>
             ))}
@@ -357,7 +359,7 @@ function Editor({ note, change, move, purge, titleRef, split }) {
         )}
         <Field inputRef={titleRef} label={t('ຊື່ບັນທຶກ', 'Note title')} value={note.title}
           editable={!readOnly} onChangeText={title => change({ title })}
-          style={{ fontSize: ui.type.section * ui.scale, lineHeight: ui.type.section * ui.scale * 1.5, fontWeight: '700',
+          style={{ fontSize: ui.type.section * ui.scale, lineHeight: ui.type.section * ui.scale * 1.65, fontWeight: '700',
             fontFamily: font(true) }} />
         <View className="flex-row items-center gap-2 pb-2" style={{ borderBottomWidth: 1, borderColor: p.line }}>
           <Tag size={16} color={p.dim} />

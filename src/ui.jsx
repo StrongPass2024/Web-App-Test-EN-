@@ -1,32 +1,13 @@
-import React, { createContext, useContext } from 'react'
+import React, { createContext, useContext, useState } from 'react'
 import { useMotionValue, Reveal } from './Motion'
 import { Animated, Platform, Pressable, Text, TextInput, View } from 'react-native'
-import { ArrowRight, ChevronRight } from 'lucide-react-native'
+import { ArrowRight, ChevronRight, Search } from 'lucide-react-native'
 import { levels } from './standards'
 export const StudyContext = createContext(null)
 export const useStudy = () => useContext(StudyContext)
-export const light = {
-  page: '#f6f7fc',
-  card: '#ffffff',
-  ink: '#20223e',
-  dim: '#5f6480',
-  line: '#dfe2ef',
-  brand: '#5042bf',
-  tint: '#eeecff',
-  input: '#f9faff',
-}
-export const night = {
-  page: '#181928',
-  card: '#222337',
-  ink: '#f5f3ff',
-  dim: '#b8b7cc',
-  line: '#434358',
-  brand: '#bbb3ff',
-  tint: '#35304c',
-  input: '#2b2b41',
-}
+export { light, night } from './theme'
 export const font = (bold = false) => Platform.OS === 'web'
-  ? '"Noto Sans Lao", "Noto Sans Thai", "Lao UI", "Phetsarath OT", sans-serif'
+  ? 'var(--font)'
   : bold ? 'FolioBold' : 'Folio'
 // Shared by the app shell, standard components and custom editors.
 export function getMetrics(wide, largeText) {
@@ -40,15 +21,15 @@ export function getMetrics(wide, largeText) {
     caption: 12,
   }
   const iconSize = wide ? 34 : 36
-  const controlRadius = 8
+  const controlRadius = Platform.OS === 'web' ? 'var(--radius-control)' : 12
   return {
     scale, type,
     page: { maxWidth: 1080, padding: wide ? 18 : 12, gap: wide ? 12 : 10 },
-    card: { borderRadius: 12, padding: wide ? 14 : 12 },
+    card: { borderRadius: Platform.OS === 'web' ? 'var(--radius-card)' : 16, padding: wide ? 14 : 12 },
     controlHeight: wide ? 38 : 40,
     controlRadius,
     iconButton: { width: iconSize, height: iconSize, borderRadius: controlRadius },
-    fieldText: { fontFamily: font(), fontSize: type.body * scale, lineHeight: type.body * scale * 1.5 },
+    fieldText: { fontFamily: font(), fontSize: type.body * scale, lineHeight: Math.ceil(type.body * scale * 1.65) },
   }
 }
 export function Txt({ children, size = 'body', bold = false, color, style, ...rest }) {
@@ -62,7 +43,7 @@ export function Txt({ children, size = 'body', bold = false, color, style, ...re
           fontSize,
           maxWidth: '100%',
           ...(Platform.OS==='web' && {overflowWrap:'anywhere'}),
-          lineHeight: Math.ceil(fontSize * (size === 'title' ? 1.25 : 1.5)),
+          lineHeight: Math.ceil(fontSize * 1.65),
           fontFamily: font(bold),
           color: color || p.ink,
           fontWeight: bold ? '700' : '400',
@@ -113,16 +94,22 @@ export function Btn({
   selected,
   disabled = false,
   icon: Icon,
+  color,
+  live,
   style,
   label,
+  level,
 }) {
   const { p, ui } = useStudy()
-  const ink = primary ? '#fff' : selected ? p.brand : p.ink
+  const tone = level && levelTone(p, level)
+  const ink = primary ? p.onAccent : tone ? tone.ink : selected ? p.brand : p.ink
   return (
     <Pressable
       accessibilityRole="button"
+      dataSet={primary && Platform.OS === 'web' ? { primary: 'true' } : undefined}
       aria-pressed={Platform.OS==='web' ? selected : undefined}
       accessibilityLabel={label}
+      accessibilityLiveRegion={live}
       accessibilityState={{ disabled, ...(selected!==undefined && { selected }) }}
       disabled={disabled}
       onPress={onPress}
@@ -134,17 +121,18 @@ export function Btn({
           minWidth: ui.controlHeight,
           paddingHorizontal: 10,
           paddingVertical: 6,
-          borderRadius: ui.controlRadius,
+          borderRadius: tone ? 999 : ui.controlRadius,
           borderWidth: 1,
-          borderColor: primary ? '#5147c7' : selected || hovered ? p.brand : p.line,
-          backgroundColor: primary ? (hovered ? '#4439b4' : '#5147c7') : selected ? p.tint : p.card,
-          opacity: disabled ? 0.45 : pressed ? 0.72 : 1,
+          borderColor: primary ? 'transparent' : selected ? ink : hovered ? p.accent : p.line,
+          backgroundColor: primary ? (hovered || pressed ? p.actionHover : p.action)
+            : tone ? tone.bg : selected ? p.tint : hovered || pressed ? p.hover : p.input,
+          ...(disabled && { backgroundColor: p.input, borderColor: p.line }),
         },
         style,
       ]}
     >
-      {Icon && <Icon size={16} color={ink} />}
-      <Txt size="label" color={ink} bold style={{ flexShrink: 1, textAlign:'center' }}>
+      {Icon && <Icon size={16} color={color || (disabled ? p.dim : ink)} />}
+      <Txt size="label" color={color || (disabled ? p.dim : ink)} bold style={{ flexShrink: 1, textAlign:'center' }}>
         {children}
       </Txt>
     </Pressable>
@@ -153,43 +141,68 @@ export function Btn({
 export function Row({ children }) {
   return <View className="flex-row flex-wrap items-center gap-1.5" style={{maxWidth:'100%'}}>{children}</View>
 }
+const levelTones = { A1: 'leaf', A2: 'sage', B1: 'sky', B2: 'blue', C1: 'peach', C2: 'plum' }
+function levelTone(p, level) {
+  const name = levelTones[level]
+  return name ? { bg: p[name], ink: p[name + 'Ink'] } : { bg: p.tint, ink: p.brand }
+}
+
+export function LevelBadge({ level }) {
+  const { p } = useStudy()
+  const tone = levelTone(p, level)
+  return <View style={{ alignSelf: 'center', paddingHorizontal: 8, paddingVertical: 2,
+    borderRadius: 999, backgroundColor: tone.bg }}>
+    <Txt bold size="caption" color={tone.ink}>{level}</Txt>
+  </View>
+}
+
 export function LevelFilter({ value, onChange, options = levels }) {
   const { t, wide, state } = useStudy()
   const compact = !wide && !state.preferences.largeText
   const all = t('ທຸກລະດັບ', 'All levels')
   return <View style={{flexDirection:'row', flexWrap:'wrap', gap:compact?3:6}}>
     {['', ...options].map(level =>
-      <Btn key={level} selected={level === value} label={level || all} onPress={() => onChange(level)}
+      <Btn key={level} level={level} selected={level === value} label={level || all} onPress={() => onChange(level)}
         style={compact ? {flex:level ? 1 : 1.65, minWidth:0, paddingHorizontal:2} : undefined}>
         {level || (compact ? t('ທັງໝົດ','All') : all)}
       </Btn>
     )}
   </View>
 }
-export function Input({ label, ...props }) {
+export function Input({ label, search = false, ...props }) {
   const { p, ui } = useStudy()
+  const [focused, setFocused] = useState(false)
   return (
     <View className="gap-1">
       <Txt bold size="label">
         {label}
       </Txt>
+      <View style={{ justifyContent: 'center' }}>
       <TextInput
         accessibilityLabel={label}
+        placeholder={search ? label : undefined}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         placeholderTextColor={p.dim}
         {...props}
         style={{
           color: p.ink,
-          backgroundColor: p.input,
+          backgroundColor: p.card,
           borderWidth: 1,
-          borderColor: p.line,
+          borderColor: focused ? p.accent : p.line,
           borderRadius: ui.controlRadius,
           ...ui.fieldText,
-          paddingHorizontal: 10,
+          paddingLeft: search ? 38 : 10,
+          paddingRight: 10,
           paddingVertical: 6,
           minHeight: props.multiline ? 100 : ui.controlHeight,
           textAlignVertical: props.multiline ? 'top' : 'center',
         }}
       />
+      {search && <View pointerEvents="none" style={{ position: 'absolute', left: 12 }}>
+        <Search size={17} color={focused ? p.brand : p.dim} />
+      </View>}
+      </View>
     </View>
   )
 }
@@ -202,7 +215,7 @@ export function LinkGrid({ children }) {
     ))}
   </View>
 }
-export function LinkRow({ title, detail, onPress, icon: Icon = ArrowRight, accent, order }) {
+export function LinkRow({ title, subtitle, level, detail, onPress, icon: Icon = ArrowRight, accent, order }) {
   const { p, ui } = useStudy()
   const row = (
     <Pressable
@@ -225,7 +238,8 @@ export function LinkRow({ title, detail, onPress, icon: Icon = ArrowRight, accen
         <Txt bold size="subtitle">
           {title}
         </Txt>
-        {detail && <Muted size="caption">{detail}</Muted>}
+        {subtitle && <Muted>{subtitle}</Muted>}
+        {detail && <Row>{level && <LevelBadge level={level} />}<Muted size="caption" style={{ flexShrink: 1 }}>{detail}</Muted></Row>}
       </View>
       <ChevronRight size={16} color={p.dim} />
     </Pressable>
@@ -254,7 +268,7 @@ export function Bar({ value, total }) {
         style={{
           height: '100%',
           borderRadius: 99,
-          backgroundColor: '#5147cb',
+          backgroundColor: p.accent,
           width: fraction.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }),
         }}
       />

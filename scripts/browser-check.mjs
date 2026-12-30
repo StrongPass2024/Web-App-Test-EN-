@@ -27,7 +27,7 @@ const menu = {
   'My notes':'notes', 'Grammar lab':'grammar', 'Lesson library':'courses', 'Read & write':'path/reading',
   'Word bank':'words', 'Mock exams':'library', 'Mistake notebook':'mistakes', Flashcards:'cards',
   'Sentence builder':'build', 'Speaking studio':'speak', 'Listening studio':'listen',
-  'My progress':'history', 'Teacher studio':'studio', Overview:'learn',
+  'My progress':'history', 'Teacher studio':'studio', 'About & Guide':'about', Overview:'learn',
 }
 
 async function checkNavigationLayout(browser, url) {
@@ -35,6 +35,8 @@ async function checkNavigationLayout(browser, url) {
   page.setDefaultTimeout(7500)
   const button = name => page.getByRole('button', { name, exact: true }).first()
   const nav = page.locator('#folio-navigation')
+  const practice = nav.getByRole('button', { name: 'Practice', exact: true })
+  const destinations = nav.locator('button:not([aria-expanded])')
   async function checkOnScreen(name) {
     const bounds = await button(name).boundingBox()
     const { width, height } = page.viewportSize()
@@ -46,20 +48,81 @@ async function checkNavigationLayout(browser, url) {
     await page.goto(url)
     await button('Switch to English').tap()
     for (const name of ['Home', 'Learn', 'Words', 'Tests', 'Progress']) await checkOnScreen(name)
+    const search = page.getByLabel('Search menus and lessons', { exact: true })
+    const results = page.locator('#folio-search-results')
+    const lessons = page.locator('#folio-lesson-results')
+    await checkOnScreen('Search all lessons')
+    await button('Search all lessons').tap()
+    await search.waitFor()
+    assert.ok(await search.evaluate(el => el === document.activeElement))
+    await search.fill('present simple')
+    await lessons.getByRole('button', { name: /Present simple/ }).first().tap()
+    await page.waitForURL(url + '#lesson/g-present-simple')
+    await search.waitFor({ state: 'detached' })
+    await button('Search all lessons').tap()
+    await button('Close search').tap()
+    await search.waitFor({ state: 'detached' })
     await button('Open menu').tap()
     await nav.waitFor()
-    assert.equal(await nav.getByRole('button').count(), Object.keys(menu).length)
-    await nav.getByRole('button', { name: 'Grammar lab' }).tap()
-    await nav.waitFor({ state: 'detached' })
+    assert.equal(await destinations.count(), Object.keys(menu).length)
+    await practice.tap()
+    assert.equal(await practice.getAttribute('aria-expanded'), 'false')
+    assert.equal(await destinations.count(), Object.keys(menu).length - 4)
+    await practice.tap()
+    assert.equal(await practice.getAttribute('aria-expanded'), 'true')
+    await search.fill('gram')
+    await results.getByRole('button', { name: 'Grammar lab' }).tap()
+    await search.waitFor({ state: 'detached' })
     await page.waitForURL(url + '#grammar')
     await page.setViewportSize({ width: 1280, height: 800 })
     await nav.waitFor()
+    await page.keyboard.press('Control+k')
+    assert.ok(await search.evaluate(el => el === document.activeElement))
+    const field = await search.locator('..').boundingBox()
+    assert.ok(field.height <= 40 && field.width <= 280)
+    await search.fill('xyz')
+    await results.getByText('No matching menus or lessons').waitFor()
+    await button('Clear menu search').click()
+    await results.waitFor({ state: 'detached' })
+    assert.equal(await destinations.count(), Object.keys(menu).length)
+    await practice.click()
+    assert.equal(await nav.getByText('Flashcards').count(), 0)
+    await search.fill('FLASH')
+    await search.press('Enter')
+    await page.waitForURL(url + '#cards')
+    assert.equal(await search.inputValue(), '')
+    assert.equal(await nav.locator('[aria-current="page"]').innerText(), 'Flashcards')
+    assert.equal(await practice.getAttribute('aria-expanded'), 'true')
+    const highlight = () => practice.evaluate(el => getComputedStyle(el).getPropertyValue('--accent-soft'))
+    const lightColor = await highlight()
+    await button('Change theme').click()
+    assert.notEqual(await highlight(), lightColor)
+    await button('Change theme').click()
+    assert.equal(await highlight(), lightColor)
     await checkOnScreen('Lesson library')
     await button('Lesson library').click()
     await page.waitForURL(url + '#courses')
+    await search.fill('cafe')
+    await lessons.waitFor()
+    await search.press('Escape')
+    await results.waitFor({ state: 'detached' })
+    assert.equal(await search.inputValue(), '')
+    await search.fill('A1')
+    await lessons.getByRole('button', { name: 'Show more lessons' }).click()
+    assert.ok(await lessons.getByRole('button').count() > 9)
+    await search.fill('present simple')
+    await search.press('Enter')
+    await page.waitForURL(url + '#lesson/g-present-simple')
+    assert.equal(await search.inputValue(), '')
     await page.setViewportSize({ width: 320, height: 640 })
     await button('Open menu').waitFor()
     await checkOnScreen('Progress')
+    await checkOnScreen('Search all lessons')
+    await button('Open menu').tap()
+    await search.fill('ที่ร้านกาแฟ')
+    await lessons.getByRole('button', { name: /At the café/ }).tap()
+    await page.waitForURL(url + '#lesson/at-the-cafe')
+    await search.waitFor({ state: 'detached' })
   } finally {
     await page.close()
   }
@@ -80,8 +143,9 @@ async function checkStartupRecovery(browser) {
   const target = url + '?view=mobile#courses'
   try {
     await page.goto(target, { waitUntil: 'commit' })
-    const retry = page.getByRole('button', { name: 'ลองอีกครั้ง' })
+    const retry = page.getByRole('button', { name: 'Try again' })
     await retry.waitFor()
+    assert.equal(await page.locator('#startup').getAttribute('lang'), 'en')
     assert.equal(loads.length, 2)
     assert.ok(loads[1].searchParams.has('folio-retry'))
     await page.evaluate(() => localStorage.setItem('folio-english-1:lang', '"en"'))
@@ -89,7 +153,7 @@ async function checkStartupRecovery(browser) {
     await page.getByRole('heading', { name: 'Lesson library' }).waitFor()
     await page.waitForURL(target)
     assert.equal(loads.length, 3)
-    assert.equal(await page.locator('#startup').count(), 0)
+    await page.locator('#startup').waitFor({ state: 'detached' })
 
     // A single missing bundle must also recover without a manual reload.
     // Use a distinct query so this isn't just a change of the URL fragment.
@@ -97,6 +161,31 @@ async function checkStartupRecovery(browser) {
     await page.getByRole('heading', { name: 'My notes' }).waitFor()
     await page.waitForURL(url + '?view=notes#notes')
     assert.equal(loads.length, 5)
+
+    // Hold back the bundle to inspect the English splash before React takes over.
+    await page.evaluate(() => {
+      localStorage.setItem('folio-english-1:lang', '"th"')
+      localStorage.setItem('folio-english-1:dark', 'true')
+    })
+    let release
+    const waiting = new Promise(resolve => { release = resolve })
+    await page.route(entry, async route => {
+      await waiting
+      await route.fallback()
+    })
+    const splash = page.locator('#startup')
+    try {
+      await page.emulateMedia({ reducedMotion: 'no-preference' })
+      await page.goto(url + '?view=slow#courses', { waitUntil: 'commit' })
+      await splash.getByText('Loading your lessons…').waitFor()
+      assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark')
+      const animation = () => splash.locator('.leaf').evaluate(el => getComputedStyle(el).animationName)
+      assert.equal(await animation(), 'turn-page')
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      assert.equal(await animation(), 'none')
+    } finally { release() }
+    await splash.waitFor({ state: 'detached' })
+    await page.getByRole('heading', { name: 'คลังบทเรียน' }).waitFor()
   } finally {
     await page.close()
   }
@@ -148,6 +237,19 @@ async function checkSavedProgress(browser) {
   await voice.locator('option[value="test-en"]').waitFor({ state: 'attached' })
   assert.equal(await voice.inputValue(), 'test-en')
   assert.equal(await page.evaluate(() => localStorage.getItem('folio-english-1:session')), session)
+
+  // Speaking and listening both have an A1 lesson called "At the café".
+  for (const id of ['speaking-A1', 'speaking-A1', 'listening-A1']) {
+    assert.ok(practice.begin(sets.find(s => s.id === id), bank))
+    practice.finish()
+    practice.state.session.results[0].at = at
+  }
+  await page.evaluate(data => localStorage.setItem('folio-english-1:session', data), JSON.stringify(practice.state.session))
+  await page.reload()
+  await page.goto(url + '#history')
+  for (const label of ['Listening · A1 × 3', 'Speaking · A1 × 2']) {
+    await page.getByText('Repeated misses · At the café · ' + label, { exact: true }).waitFor()
+  }
   await page.close()
 }
 
@@ -168,7 +270,7 @@ async function run(channel) {
     assert.deepEqual(await input.evaluate(el => {
       const style = getComputedStyle(el)
       return [style.fontSize, style.borderRadius, el.getBoundingClientRect().height]
-    }), ['14px', '8px', controlHeight])
+    }), ['14px', '12px', controlHeight])
     assert.equal((await button('C2').boundingBox()).height, controlHeight)
   }
   const stored = key => page.evaluate(k => JSON.parse(localStorage.getItem('folio-english-1:' + k)), key)
@@ -253,13 +355,14 @@ async function run(channel) {
     }
     await page.emulateMedia({ reducedMotion: 'reduce' })
     assert.equal(await pageMotion(), 'none')
-    console.log(channel, 'Lao font + 14 menu transitions + reduced motion')
+    console.log(channel, 'Lao font +', Object.keys(menu).length, 'menu transitions + reduced motion')
     await click('Listening studio')
     await click('A cheese sandwich')
     await page.reload()
     await click('Check answer')
     await page.reload()
     await button('Try again').waitFor()
+    await button('A cheese sandwich · Correct').waitFor()
     assert.equal((await stored('audioQuiz')).cafe.checked,true)
     await click('Overview')
     await click('7-day plan')
@@ -332,7 +435,9 @@ async function run(channel) {
     await click(languageButtons.en)
     await page.getByText(/Match be to the subject/).waitFor()
     await click('Try the questions')
-    await click('are')
+    await click('is')
+    await button('is · Incorrect').waitFor()
+    await click('are · Correct')
     await page.reload()
     await click('Continue')
     await click('Is')
@@ -356,19 +461,37 @@ async function run(channel) {
     await click('Flag')
     await click('Unsure')
     const { items, deadline } = (await stored('session')).active
-    await click(items[0].options[0])
+    await click(items[0].key[0])
+    assert.equal(await page.locator('[data-verdict]').count(), 0)
+    assert.equal(await page.getByRole('button', { name: / · (Correct|Incorrect)$/ }).count(), 0)
     await click('Next')
     await page.reload()
     await button('Previous').waitFor()
     const a = (await stored('session')).active
     assert.equal(a.deadline, deadline)
     assert.equal(a.index, 1)
-    assert.equal(a.answers[items[0].id], items[0].options[0])
+    assert.equal(a.answers[items[0].id], items[0].key[0])
     assert.equal(a.flags[items[0].id], true)
     assert.equal(a.unsure[items[0].id],true)
+    await click(items[1].options.find(option => !items[1].key.includes(option)))
+    assert.equal(await page.getByRole('button', { name: / · (Correct|Incorrect)$/ }).count(), 0)
     await click('Submit test')
+    assert.equal(await page.locator('[data-verdict]').count(), 0)
     await click('Confirm submission')
     await button('Incorrect only').waitFor()
+    await page.getByText('Answer sheet', { exact: true }).waitFor()
+    await button('1 · Correct').waitFor()
+    await click('2 · Incorrect')
+    assert.equal(await page.getByRole('button', { name: /^\d+ · (Correct|Incorrect)$/ }).count(), items.length)
+    assert.ok(await page.locator('[data-verdict="correct"]').getByText(items[1].key[0], { exact: true }).count() >= 2)
+    await click('Practise mistakes')
+    await click(items[0].key[0])
+    await click('Check answer')
+    await button(items[0].key[0] + ' · Correct').waitFor()
+    await click('Continue')
+    await click(items[1].options.find(option => !items[1].key.includes(option)))
+    await click('Check answer')
+    await button(items[1].key[0] + ' · Correct').waitFor()
     assert.equal((await stored('session')).results.length, 1)
     await click('Mock exams')
     await click(/A1 Writing/i)

@@ -1,7 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { course, grammarBank, mocks, missedQuestions } from '../src/curriculum.js'
+import { course, grammarBank, mocks, missedQuestions, searchLessons } from '../src/curriculum.js'
 import { createPractice } from '../src/practice.js'
+test('lesson search ranks titles first and accepts multilingual titles, level and example text', () => {
+  assert.equal(searchLessons('   '), course)
+  assert.equal(searchLessons('  PRESENT   simple ')[0].id, 'g-present-simple')
+  for (const query of ['ຢູ່ຮ້ານກາເຟ', 'ที่ร้านกาแฟ', 'cafe', 'A1 café', 'hot chocolate']) {
+    assert.equal(searchLessons(query)[0].id, 'at-the-cafe', query)
+  }
+  assert.deepEqual(searchLessons('b2'), course.filter(l => l.level === 'B2'))
+  assert.deepEqual(searchLessons('no-such-lesson'), [])
+})
+
 test('each level tests six distinct grammar rules with new contexts as well as recall', () => {
   assert.equal(new Set(course.map((l) => l.id)).size, course.length)
   assert.equal(course.length, 108)

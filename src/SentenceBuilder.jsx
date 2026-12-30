@@ -4,12 +4,19 @@ import { ArrowRight, Check, RotateCcw } from 'lucide-react-native'
 import { Achievement, Reveal } from './Motion'
 import DeckFilters, { filterDeck } from './DeckFilters'
 import { course } from './curriculum'
+import { practiceSentences } from './sentencePractice'
+import { AnswerFeedback } from './AnswerFeedback'
 import { shuffle } from './practice'
-import { Bar, Btn, Card, Heading, Input, Muted, Row, Txt, useStudy } from './ui'
+import { Bar, Btn, Card, Heading, Input, LevelBadge, Muted, Row, Txt, useStudy } from './ui'
 
 const grammar = course.filter(l => l.track === 'grammar')
 const alternatives = {
   'Is she ready?':['Is she ready now?'],
+  'I was reading when you called.':['When you called, I was reading.'],
+  'If you hurry, you will catch the bus.':['You will catch the bus if you hurry.'],
+  'If I had time, I would travel.':['I would travel if I had time.'],
+  'If we had hurried, we would have caught the train.':['We would have caught the train if we had hurried.'],
+  'If we had left earlier, we would be home now.':['We would be home now if we had left earlier.'],
   "She doesn't like tea.":['She does not like tea.'],
   'We arrived on Tuesday.':['On Tuesday, we arrived.'],
   "You mustn't copy answers.":['You must not copy answers.'],
@@ -20,11 +27,11 @@ const alternatives = {
   'She told me that it was late.':['She told me it was late.'],
 }
 const normal=text=>text.toLowerCase().replace(/’/g,"'").replace(/[.,?!]/g,'').trim().replace(/\s+/g,' ')
-function makeRound(lesson) {
-  const words = lesson.contrast[1].split(/\s+/)
+function makeRound(prompt) {
+  const words = prompt.target.split(/\s+/)
   const ids = shuffle(words.map((_, i) => i))
   if (ids.every((id, i) => words[id] === words[i])) ids.push(ids.shift())
-  return { lesson, words, ids }
+  return { ...prompt, words, ids }
 }
 export default function SentenceBuilder() {
   const { p, t, state, go, activity } = useStudy()
@@ -33,13 +40,14 @@ export default function SentenceBuilder() {
   const [fix,toggle]=useState(false)
   const [answer,write]=useState('')
   const [filters, setFilters] = useState({ level: state.level || current?.level || grammar.find(l => !state.learning[l.id]?.completed)?.level || 'A1', topic: '' })
-  const rounds = selection => shuffle(filterDeck(grammar, selection)).map(makeRound)
+  const rounds = selection => shuffle(filterDeck(grammar, selection).flatMap(practiceSentences)).map(makeRound)
   const [deck, setDeck] = useState(() => rounds(filters))
   const [index, setIndex] = useState(0),
     [chosen, setChosen] = useState([]),
     [feedback, setFeedback] = useState('')
   const round = deck[index]
   const completed = feedback === 'correct'
+  const response = fix ? answer : chosen.map(id => round.words[id]).join(' ')
   function choose(next) {
     setChosen(next)
     write('')
@@ -66,16 +74,19 @@ export default function SentenceBuilder() {
       }} />
       {round ? (
         <Card>
-          <Muted>
-            {index + 1} / {deck.length} · {round.lesson.level}
-          </Muted>
-          <Bar value={index} total={deck.length} />
+          <Row>
+            <LevelBadge level={round.lesson.level} />
+            <Muted>{index + 1} / {deck.length}</Muted>
+          </Row>
+          <Bar value={index + Number(completed)} total={deck.length} />
           <Txt bold size="section">
             {t(...round.lesson.title)}
           </Txt>
-          <Btn selected={fix} onPress={()=>{toggle(!fix);choose([])}}>{t('ແກ້ປະໂຫຍກ','Correct the sentence','แก้ประโยคผิด')}</Btn>
-          {fix?<><Txt>{round.lesson.contrast[0]}</Txt>
-            <Input label={t('ຂຽນໃໝ່','Rewrite','เขียนใหม่')} value={answer} editable={!completed} onChangeText={write}/></>:<>
+          <Txt>{t(...round.hint)}</Txt>
+          <Btn style={{alignSelf:'flex-start'}} selected={fix} onPress={()=>{toggle(!fix);choose([])}}>{t('ແກ້ປະໂຫຍກ','Correct the sentence','แก้ประโยคผิด')}</Btn>
+          {fix?<><Txt>{round.wrong}</Txt>
+            <Input label={t('ຂຽນໃໝ່','Rewrite','เขียนใหม่')} value={answer} editable={!completed}
+              onChangeText={text => { write(text); setFeedback('') }}/></>:<>
           <View
             className="rounded-xl p-3 gap-2"
             style={{ backgroundColor: p.tint, minHeight: 72 }}
@@ -109,12 +120,8 @@ export default function SentenceBuilder() {
           </>}
           {feedback !== '' && (
             <Reveal kind="slide">
-              <View accessibilityLiveRegion="polite">
-                <Txt bold>
-                  {completed
-                    ? t('ຖືກຕ້ອງ', 'Correct!')
-                    : t('ລອງກວດລຳດັບຄຳອີກຄັ້ງ', 'Check the word order and try again.')}
-                </Txt>
+              <View style={{ gap: 6 }}>
+                <AnswerFeedback ok={completed} value={response} answer={round.target} />
                 <Muted>
                   {t(...round.lesson.intro)}
                 </Muted>
@@ -133,8 +140,7 @@ export default function SentenceBuilder() {
                   icon={Check}
                   disabled={fix?!answer.trim():chosen.length !== round.words.length}
                   onPress={() => {
-                    const target=round.lesson.contrast[1]
-                    const response=fix?answer:chosen.map(id=>round.words[id]).join(' ')
+                    const target=round.target
                     const correct=[target,...(alternatives[target]||[])].some(v=>normal(v)===normal(response))
                     if (!feedback) activity('Grammar', Number(correct))
                     setFeedback(correct ? 'correct' : 'retry')

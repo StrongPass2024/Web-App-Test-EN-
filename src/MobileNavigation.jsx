@@ -73,13 +73,13 @@ function TabRow({ tabs, current, width, compact }) {
           </View>
           <Animated.View style={{
             width: diameter, height: diameter, borderRadius: diameter / 2,
-            backgroundColor: p.brand, alignItems: 'center', justifyContent: 'center',
+            backgroundColor: p.action, alignItems: 'center', justifyContent: 'center',
             transform: [
               { translateY: lift.interpolate({ inputRange: [0, 0.55, 1], outputRange: [0, -4, 0] }) },
               { scale: lift.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0.9, 1.05, 1] }) },
             ],
           }}>
-            <ActiveIcon size={iconSize + 1} color={p.card} strokeWidth={2.25} />
+            <ActiveIcon size={iconSize + 1} color={p.onAccent} strokeWidth={2.25} />
           </Animated.View>
         </Animated.View>
       )}
@@ -93,7 +93,7 @@ function TabRow({ tabs, current, width, compact }) {
               onPress={() => go(key)}
               style={({ pressed }) => ({
                 flex: 1, paddingTop: labelY, paddingBottom: 8, alignItems: 'center',
-                borderRadius: 18, backgroundColor: pressed ? p.brand + '14' : 'transparent',
+                borderRadius: 18, backgroundColor: pressed ? p.tint : 'transparent',
               })}>
               <Txt bold={active} size="caption" color={active ? p.brand : p.dim}
                 style={{ textAlign: 'center' }}>{label}</Txt>

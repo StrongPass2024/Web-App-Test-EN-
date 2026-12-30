@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="lo">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-    <meta name="theme-color" content="#f7f7fc" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#181928" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#FAF7F4" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#141210" media="(prefers-color-scheme: dark)" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Folio" />
@@ -13,53 +13,135 @@
     <link rel="icon" href="./folio-192.png" />
     <link rel="apple-touch-icon" href="./folio-192.png" />
     <link rel="preload" href="./noto-sans-lao-lao-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="./noto-sans-thai-thai-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="./fonts.css" />
+    <link rel="stylesheet" href="./theme.css" />
     <title>Folio Study Club</title>
     <style>
       html, body, #root { height: 100%; margin: 0 }
       body { overflow: hidden }
       #root { display: flex; flex: 1 }
-      #root :focus-visible, [role="dialog"] :focus-visible { outline: 3px solid #8979ed; outline-offset: -3px }
+      :is(#root, [role="dialog"]) :focus-visible:not(input, textarea) { outline: 2px solid var(--accent-ink); outline-offset: -3px }
       #startup:not([hidden]) {
-        position: fixed; inset: 0; display: flex; flex-direction: column;
-        justify-content: center; align-items: center; gap: 12px; padding: 24px;
-        background: #f6f7fc; color: #20223e; font: 16px/1.5 system-ui, sans-serif; text-align: center;
+        position: fixed; inset: 0; z-index: 1000; overflow: auto;
+        display: flex; align-items: center; flex-direction: column; padding: 20px;
+        background: radial-gradient(ellipse at 8% 0%, var(--hero), transparent 54%),
+          radial-gradient(ellipse at 100% 110%, var(--honey), transparent 52%), var(--bg);
+        color: var(--text); font: 16px/1.65 var(--font); text-align: center;
       }
-      #startup strong { font-size: 26px; color: #5042bf }
-      #startup button { background: #5042bf; color: white; font: inherit; padding: 10px 24px; border-radius: 12px; cursor: pointer }
-      @media (prefers-color-scheme: dark) {
-        #startup:not([hidden]) { background: #181928; color: #f5f3ff }
-        #startup strong { color: #bbb3ff }
+      #startup::before {
+        content: ""; position: absolute; inset: 0; pointer-events: none;
+        background: radial-gradient(var(--border) 1px, transparent 1px) center / 22px 22px;
+        mask-image: radial-gradient(ellipse, transparent 20%, black 90%);
       }
+      #startup .welcome { position: relative; margin: auto; width: min(100%, 360px) }
+      #startup svg { display: block; margin: 0 auto; width: min(100%, 304px, 53vh); height: auto }
+      #startup strong { display: block; font: 700 clamp(36px, 8vw, 50px)/1.15 var(--font); letter-spacing: -.04em }
+      #startup [role="status"] { display: block; margin-top: 9px; font-size: 15px; color: var(--text-muted) }
+      #startup .track {
+        margin: 24px auto 0; width: min(65%, 172px); height: 5px; border-radius: 10px;
+        overflow: hidden; background: var(--accent-soft);
+      }
+      #startup .track::after {
+        content: ""; display: block; height: 100%; width: 48%; margin: auto; border-radius: inherit;
+        background: linear-gradient(90deg, var(--gold), var(--accent));
+      }
+      #startup button {
+        margin-top: 20px; background: var(--action); color: var(--accent-text); border: 0;
+        font: inherit; font-weight: 600; padding: 10px 24px; border-radius: 12px; cursor: pointer;
+      }
+      #startup.failed .track, #startup .leaf { display: none }
+      @media (prefers-reduced-motion: no-preference) {
+        #startup:not(.failed) .book { animation: float-book 3.2s ease-in-out infinite }
+        #startup:not(.failed) .leaf {
+          display: block; transform-origin: 160px 98px; animation: turn-page 2.1s ease-in-out infinite;
+        }
+        #startup:not(.failed) .spark { transform-box: fill-box; transform-origin: center; animation: glint 1.9s ease-in-out infinite }
+        #startup .spark:nth-of-type(even) { animation-delay: -.85s }
+        #startup .track::after { animation: finding 1.55s ease-in-out -.58s infinite }
+      }
+      @keyframes float-book { 50% { transform: translateY(-6px) } }
+      @keyframes turn-page {
+        0%, 8% { transform: perspective(450px) rotateY(0deg); opacity: 0 }
+        15%, 72% { opacity: 1 }
+        42% { transform: perspective(450px) rotateY(-80deg) skewY(-10deg) }
+        80%, 100% { transform: perspective(450px) rotateY(-180deg); opacity: 0 }
+      }
+      @keyframes glint { 50% { transform: scale(.58) rotate(25deg); opacity: .55 } }
+      @keyframes finding { from { transform: translateX(-165%) } to { transform: translateX(165%) } }
     </style>
   </head>
   <body>
     <noscript>Enable JavaScript to use Folio.</noscript>
     <div id="root"></div>
-    <div id="startup" hidden>
-      <strong>Folio</strong>
-      <span role="status"></span>
-      <button type="button" hidden></button>
+    <div id="startup" lang="en" hidden>
+      <div class="welcome">
+        <svg viewBox="0 0 320 198" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="cover" x2=".3" y2="1">
+              <stop stop-color="var(--gold)"/><stop offset="1" stop-color="var(--accent)"/>
+            </linearGradient>
+            <linearGradient id="paper">
+              <stop stop-color="var(--paper)"/><stop offset=".75" stop-color="var(--paper)"/>
+              <stop offset="1" stop-color="var(--paper-edge)"/>
+            </linearGradient>
+            <radialGradient id="shadow">
+              <stop stop-color="var(--binding)" stop-opacity=".22"/><stop offset="1" stop-color="var(--binding)" stop-opacity="0"/>
+            </radialGradient>
+            <path id="glimmer" d="M0-13Q1-2 11 0Q1 2 0 13Q-1 2-11 0Q-1-2 0-13"/>
+          </defs>
+          <ellipse cx="160" cy="170" rx="97" ry="13" fill="url(#shadow)"/>
+          <ellipse cx="160" cy="94" rx="139" ry="51" transform="rotate(-17 160 94)"
+            fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="2 7" stroke-linecap="round"/>
+          <g fill="var(--gold)">
+            <use href="#glimmer" x="63" y="49" class="spark"/>
+            <use href="#glimmer" x="266" y="123" class="spark"/>
+            <circle cx="35" cy="101" r="3"/><circle cx="228" cy="25" r="3"/>
+          </g>
+          <g fill="var(--accent)">
+            <use href="#glimmer" x="186" y="24" class="spark"/>
+            <circle cx="61" cy="156" r="4"/><circle cx="277" cy="78" r="4"/>
+          </g>
+          <g class="book">
+            <g transform="rotate(-6 160 98)">
+              <path d="M70 64Q114 48 160 69Q206 48 250 64V154Q250 160 244 159Q199 150 160 167Q121 150 76 159Q70 160 70 154Z" fill="var(--binding)"/>
+              <path d="M70 59Q114 43 160 64Q206 43 250 59V151Q198 141 160 160Q122 141 70 151Z" fill="url(#cover)" stroke="url(#cover)" stroke-linejoin="round" stroke-width="6"/>
+              <path d="M77 57Q118 43 160 62Q202 43 243 57V146Q200 137 160 155Q120 137 77 146Z" fill="var(--paper-line)"/>
+              <path d="M79 53Q118 39 160 58Q202 39 241 53V141Q200 132 160 150Q120 132 79 141Z" fill="var(--paper-edge)"/>
+              <path d="M80 48Q120 34 160 55V145Q121 125 80 136Z" fill="url(#paper)"/>
+              <path d="M80 48Q120 34 160 55V145Q121 125 80 136Z" fill="url(#paper)" transform="translate(320 0) scale(-1 1)"/>
+              <text x="94" y="98" fill="var(--binding)" font-family="Georgia, serif" font-weight="bold" font-size="36">Aa</text>
+              <g fill="none" stroke="var(--paper-line)" stroke-width="3.5" stroke-linecap="round">
+                <path d="M95 110Q118 106 142 114M95 120Q112 117 128 121"/>
+                <path d="M178 80Q202 73 225 76M178 92Q202 85 225 88M178 104Q202 97 225 100M178 116Q190 112 205 111"/>
+              </g>
+              <path d="M202 43H216V69L209 64L202 70Z" fill="var(--gold)"/>
+              <g class="leaf">
+                <path d="M160 55Q200 34 240 48V136Q199 125 160 145Z" fill="var(--paper)" stroke="var(--paper-edge)"/>
+                <path d="M177 76Q202 67 224 70M177 89Q202 80 224 83M177 102Q193 96 208 96" stroke="var(--paper-line)" stroke-width="3" fill="none" stroke-linecap="round"/>
+              </g>
+            </g>
+          </g>
+        </svg>
+        <strong>Folio</strong>
+        <span role="status">Loading your lessons…</span>
+        <div class="track" aria-hidden="true"></div>
+        <button type="button" hidden>Try again</button>
+      </div>
     </div>
     <script>
       // This must run before Expo's hashed entry script, even when that file is missing.
       (function () {
         const panel = document.getElementById('startup')
-        const status = panel.querySelector('span')
+        const status = panel.querySelector('[role="status"]')
         const retry = panel.querySelector('button')
-        const messages = {
-          th: ['กำลังเปิดบทเรียน…', 'ยังเปิดเว็บไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง', 'ลองอีกครั้ง'],
-          lo: ['ກຳລັງໂຫຼດ…', 'ຍັງເປີດເວັບບໍ່ໄດ້ ກວດກາການເຊື່ອມຕໍ່ແລ້ວລອງໃໝ່', 'ລອງໃໝ່'],
-          en: ['Loading lessons…', 'Folio could not start. Check your connection and try again.', 'Try again']
-        }
-        const lang = navigator.language.split('-')[0]
-        panel.lang = messages[lang] ? lang : 'en'
-        const copy = messages[panel.lang]
+        try {
+          document.documentElement.dataset.theme = localStorage.getItem('folio-english-1:dark') === 'true' ? 'dark' : 'light'
+        } catch { /* The app can still start when storage is unavailable. */ }
         panel.hidden = false
-        status.textContent = copy[0]
-        retry.textContent = copy[2]
         function showRetry() {
-          status.textContent = copy[1]
+          panel.classList.add('failed')
+          status.textContent = 'Folio could not start. Check your connection and try again.'
           retry.hidden = false
         }
         function refresh() {
@@ -86,7 +168,12 @@
           observer.disconnect()
           clearTimeout(timer)
           window.removeEventListener('error', onError, true)
-          panel.remove()
+          panel.style.pointerEvents = 'none'
+          panel.setAttribute('aria-hidden', 'true')
+          if (panel.animate && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+            const fade = panel.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 280, easing: 'ease-out' })
+            fade.finished.finally(() => panel.remove())
+          } else panel.remove()
           const url = new URL(location.href)
           if (url.searchParams.has('folio-retry')) {
             url.searchParams.delete('folio-retry')

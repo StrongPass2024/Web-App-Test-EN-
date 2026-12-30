@@ -77,6 +77,18 @@ test('all built-in exams, notes, word records and an active writing test survive
   assert.deepEqual(createPractice(store).state, JSON.parse(JSON.stringify(state)))
 })
 
+test('word quiz backups keep wrong answers and accept older rounds without them', () => {
+  const { practice: { state } } = setup()
+  const card = { id: 'book', options: ['book', 'pen'] }
+  state.wordRound = { spelling: false, deck: [card], missed: ['book'], index: 1, value: '', result: null }
+  const restore = () => parseFile(JSON.stringify(backup(state))).wordRound
+  assert.deepEqual(restore(), state.wordRound)
+  card.response = 'pen'
+  assert.equal(restore().deck[0].response, 'pen')
+  card.response = {}
+  assert.throws(restore)
+})
+
 test('invalid nested records, answer keys and foreign formats are rejected', () => {
   const { practice: p } = setup()
   for (const corrupt of [

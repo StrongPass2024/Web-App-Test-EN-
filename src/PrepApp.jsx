@@ -1,11 +1,10 @@
 import {Mission} from './PracticeTools'
 import SaveInfo from './SaveInfo'
 import { UpdateNotice } from './Offline'
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   AppState,
   BackHandler,
-  SafeAreaView,
   Platform,
   Pressable,
   ScrollView,
@@ -17,33 +16,23 @@ import { useFonts } from 'expo-font'
 import { randomUUID } from 'expo-crypto'
 import {
   BookOpen,
-  BookOpenCheck,
   BookMarked,
   BookA,
-  ListChecks,
-  ChevronRight,
-  ClipboardCheck,
-  GraduationCap,
   Grid2X2,
-  Headphones,
-  Layers,
   Menu,
-  Mic,
-  X,
   Moon,
-  NotebookPen,
-  NotebookTabs,
   Sun,
   Timer,
 } from 'lucide-react-native'
 import { Drawer, MotionProvider, PageEntrance, Reveal } from './Motion'
 import { MobileTabs } from './MobileNavigation'
+import Sidebar, { HeaderSearch, navigation } from './Sidebar'
 import '../global.css'
 import { createPractice } from './practice'
 import { connect } from './connect'
 import { course } from './curriculum'
 import { deviceStore, initialRoute, pushRoute, listenRoute } from './deviceStore'
-import { StudyContext, getMetrics, Txt, Muted, Btn, Bar, light, night } from './ui'
+import { StudyContext, getMetrics, Txt, Muted, Btn, light, night } from './ui'
 import { Dashboard, Directory, Lesson, Flashcards } from './Study'
 import { TestLibrary, Exam, Journal, Mistakes } from './Tests'
 import Placement from './Placement'
@@ -53,34 +42,20 @@ import Words from './Words'
 import SentenceBuilder from './SentenceBuilder'
 import Author from './Author'
 import Notes from './Notes'
+import About from './About'
 const languages = [
   ['lo', 'ລາວ', 'ປ່ຽນເປັນພາສາລາວ'],
   ['en', 'EN', 'Switch to English'],
   ['th', 'ไทย', 'เปลี่ยนเป็นภาษาไทย'],
-]
-const navigation = [
-  ['learn', Grid2X2, 'ໜ້າຫຼັກ', 'Overview'],
-  ['notes', NotebookTabs, 'ບັນທຶກຂອງຂ້ອຍ', 'My notes'],
-  ['grammar', BookOpenCheck, 'ໄວຍາກອນ', 'Grammar lab'],
-  ['courses', BookOpen, 'ບົດຮຽນ', 'Lesson library'],
-  ['path/reading', NotebookPen, 'ອ່ານແລະຂຽນ', 'Read & write'],
-  ['words', BookA, 'ຄັງຄຳສັບ', 'Word bank'],
-  ['library', Timer, 'ຝຶກສອບ', 'Mock exams'],
-  ['mistakes', NotebookPen, 'ຂໍ້ທີ່ພາດ', 'Mistake notebook'],
-  ['cards', Layers, 'ບັດຄຳ', 'Flashcards'],
-  ['build', ListChecks, 'ຮຽງປະໂຫຍກ', 'Sentence builder'],
-  ['speak', Mic, 'ຝຶກເວົ້າ', 'Speaking studio'],
-  ['listen', Headphones, 'ຝຶກຟັງ', 'Listening studio'],
-  ['history', BookMarked, 'ຜົນການຮຽນ', 'My progress'],
-  ['studio', GraduationCap, 'ຫ້ອງຄູ', 'Teacher studio'],
 ]
 export default function PrepApp() {
   const [practice, setPractice] = useState(null),
     [, redraw] = useState(0),
     [route, setRoute] = useState(initialRoute)
   const [menuOpen, setMenuOpen] = useState(false)
+  const menuSearch = useRef(null)
   const [slowListening, setSlowListening] = useState(false)
-  const closeMenu = () => setMenuOpen(false)
+  const closeMenu = useCallback(() => setMenuOpen(false), [])
   const refresh = useCallback(() => redraw((v) => v + 1), [])
   const web = Platform.OS === 'web',
     stack = useRef([]),
@@ -95,16 +70,18 @@ export default function PrepApp() {
   const { width } = useWindowDimensions()
   const wide = width >= 990
   useEffect(() => {
-    if (wide) setMenuOpen(false)
-  }, [wide])
+    if (wide) closeMenu()
+  }, [wide, closeMenu])
   const go = useCallback(
     (to) => {
-      setMenuOpen(false)
+      closeMenu()
+      if (web && document.activeElement?.closest('#folio-navigation') &&
+        (to === route || !document.activeElement.matches(':focus-visible'))) document.activeElement.blur()
       if (!web && to !== route) stack.current.push(route)
       pushRoute(to)
       setRoute(to)
     },
-    [route, web],
+    [route, web, closeMenu],
   )
   useEffect(() => {
     let live = true
@@ -147,18 +124,18 @@ export default function PrepApp() {
     return () => window.removeEventListener('beforeunload', protect)
   }, [web, practice])
   useEffect(() => {
-    setMenuOpen(false)
+    closeMenu()
     const restore = /^(words|courses|grammar|path|library)(\/|$)/.test(route)
     scroll.current?.scrollTo({ y: restore ? view.y || 0 : 0, animated: false })
     if (web) {
       window.scrollTo(0, 0)
       const heading = document.querySelector('#root [role="heading"]')
-      if (heading && document.activeElement?.getAttribute('role') === 'button') {
+      if (heading && document.activeElement?.matches('button, [role="button"]')) {
         heading.tabIndex = -1
         heading.focus({ preventScroll: true })
       }
     }
-  }, [route, web])
+  }, [route, web, closeMenu])
   useEffect(() => {
     if (web) return
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -197,11 +174,11 @@ export default function PrepApp() {
     }
   }, [practice, route, go, refresh])
   const dark = practice?.state.dark
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!web || dark === undefined) return
-    const color = dark ? night.page : light.page
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+    const color = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()
     document.querySelectorAll('meta[name="theme-color"]').forEach(meta => { meta.content = color })
-    document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
   }, [web, dark])
   const lang = practice?.state.lang
   useEffect(() => {
@@ -226,7 +203,8 @@ export default function PrepApp() {
       exam: 'library',
       result: 'history',
     }[page] || page
-  const current = navigation.find((n) => n[0] === selected) || navigation[0]
+  const current = navigation.find(item => item.key === selected) || navigation[0]
+  const SectionIcon = current.icon
   const save = (key) => {
     practice.save(key)
     refresh()
@@ -245,13 +223,6 @@ export default function PrepApp() {
     state.dark = !state.dark
     save('dark')
   }
-  const sections = {
-    learn: t('ພາບລວມ', 'Personal', 'ส่วนตัว'),
-    grammar: t('ຮຽນ', 'Study', 'เรียน'),
-    library: t('ທົດສອບ', 'Assessment', 'สอบ'),
-    cards: t('ຝຶກຝົນ', 'Practice', 'ฝึกฝน'),
-    history: t('ຕິດຕາມຜົນ', 'Progress & tools', 'ผลและเครื่องมือ'),
-  }
   const tabs = [
     ['learn', Grid2X2, 'ໜ້າຫຼັກ', 'Home', 'หน้าหลัก'],
     ['courses', BookOpen, 'ຮຽນ', 'Learn', 'เรียน'],
@@ -259,48 +230,20 @@ export default function PrepApp() {
     ['library', Timer, 'ສອບ', 'Tests', 'สอบ'],
     ['history', BookMarked, 'ຜົນ', 'Progress', 'ผลเรียน'],
   ]
-  const nav = (
-    <View nativeID="folio-navigation" style={{ gap: 2 }}>
-      {navigation.map(([key, Icon, lo, en]) => {
-        const active = selected === key
-        return (
-          <React.Fragment key={key}>
-            {sections[key] && (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10,
-                marginHorizontal: 10, marginTop: wide ? 6 : 12, marginBottom: 3 }}>
-                <Txt bold size="caption" color={p.dim}>{sections[key]}</Txt>
-                <View style={{ flex: 1, height: 1, backgroundColor: p.line }} />
-              </View>
-            )}
-            <Pressable accessibilityRole="button" accessibilityState={{ selected: active }}
-              aria-current={active ? 'page' : undefined} onPress={() => go(key)}
-              style={({ pressed, hovered }) => ({
-                flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10,
-                minHeight: wide ? 36 : 44, paddingVertical: 6, borderRadius: 12,
-                backgroundColor: active ? p.brand : pressed || hovered ? p.tint : 'transparent',
-              })}>
-              <Icon size={19} color={active ? p.card : p.brand} />
-              <Txt size={wide ? 'label' : 'body'} style={{ flex: 1 }} bold={active} color={active ? p.card : p.ink}>
-                {t(lo, en)}
-              </Txt>
-              {active && <ChevronRight size={16} color={p.card} />}
-            </Pressable>
-          </React.Fragment>
-        )
-      })}
-    </View>
-  )
   const logo = (
     <View
       className="flex-row items-center gap-2"
     >
-      <View className="rounded-lg bg-iris p-1.5">
-        <BookOpen size={19} strokeWidth={2.4} color="#fff2a9" />
+      <View className="rounded-lg p-1.5" style={{ backgroundColor: p.action }}>
+        <BookOpen size={19} strokeWidth={2.4} color={p.onAccent} />
       </View>
       <Txt bold size={20} style={{ letterSpacing: -0.8 }}>
         Folio
       </Txt>
     </View>
+  )
+  const sidebar = (
+    <Sidebar selected={selected} searchRef={menuSearch} logo={logo} onClose={closeMenu} />
   )
   return (
     <MotionProvider>
@@ -315,81 +258,23 @@ export default function PrepApp() {
         >
           {!wide && (
             <Drawer open={menuOpen} onClose={closeMenu}>
-                <SafeAreaView style={{ flex: 1, backgroundColor: p.card,
-                  borderTopRightRadius: 22, borderBottomRightRadius: 22, overflow: 'hidden' }}>
-                  <View
-                    style={{ padding: 12, borderBottomWidth: 1, borderColor: p.line,
-                      flexDirection: 'row', alignItems: 'center', gap: 12 }}
-                  >
-                    <View style={{ backgroundColor: p.brand, padding: 9, borderRadius: 12 }}>
-                      <BookOpen size={22} color={p.card} />
-                    </View>
-                    <Txt bold size="section" style={{ flex: 1 }}>
-                      {t('ເມນູ', 'Menu')}
-                    </Txt>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={t('ປິດເມນູ', 'Close menu')}
-                      onPress={closeMenu}
-                      style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: p.tint,
-                        alignItems: 'center', justifyContent: 'center' }}
-                    >
-                      <X size={20} color={p.brand} />
-                    </Pressable>
-                  </View>
-                  <ScrollView
-                    style={{ flex: 1 }}
-                    keyboardShouldPersistTaps="handled"
-                    contentContainerStyle={{ padding: 10, paddingBottom: 20, gap: 2 }}
-                  >
-                    {nav}
-                  </ScrollView>
-                </SafeAreaView>
+              {sidebar}
             </Drawer>
           )}
           <StatusBar barStyle={state.dark ? 'light-content' : 'dark-content'} />
           <View style={{ flex: 1, flexDirection: 'row', minHeight: 0 }}>
-            {wide && (
-              <View
-                style={{
-                  width: state.preferences.largeText ? 246 : 220,
-                  borderRightWidth: 1,
-                  borderColor: p.line,
-                  backgroundColor: p.card,
-                }}
-                className="py-3 px-2.5 gap-2"
-              >
-                {logo}
-                <ScrollView style={{ flex: 1, minHeight: 0 }}>
-                  {nav}
-                </ScrollView>
-                <View className="gap-1 rounded-xl p-2.5" style={{ backgroundColor: p.tint }}>
-                  <View className="flex-row items-center gap-1.5">
-                    <ClipboardCheck color={p.brand} size={16} />
-                    <Txt bold size="caption" style={{flexShrink:1}}>
-                      {t('ບົດຮຽນທີ່ຈົບ', 'Lessons completed')}
-                    </Txt>
-                  </View>
-                  <Bar value={completed} total={course.length} />
-                  <Muted size="caption">
-                    {completed} / {course.length}
-                  </Muted>
-                </View>
-              </View>
-            )}
+            {wide && sidebar}
             <View style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
               <View
                 className="flex-row flex-wrap items-center justify-between"
-                style={{ backgroundColor: p.card, borderBottomWidth: 1, borderColor: p.line,
+                style={{ zIndex: 1, backgroundColor: p.card, borderBottomWidth: 1, borderColor: p.line,
                   minHeight: 50, paddingHorizontal: ui.page.padding, paddingVertical: 4 }}
               >
                 {wide ? (
                   <View className="flex-row items-center gap-2">
-                    <BookOpen size={16} color={p.dim} />
-                    <Muted>{t('ພາສາອັງກິດ', 'English')}</Muted>
-                    <ChevronRight size={14} color={p.dim} />
+                    <SectionIcon size={18} color={p.brand} />
                     <Txt bold>
-                      {t(current[2], current[3])}
+                      {t(...current.label)}
                     </Txt>
                   </View>
                 ) : (
@@ -401,17 +286,18 @@ export default function PrepApp() {
                       onPress={() => setMenuOpen(true)}
                       className="items-center justify-center"
                       style={({ pressed }) => ({
-                        width: 44, height: 44, borderRadius: 14,
+                        width: 44, height: 44, borderRadius: ui.controlRadius,
                         backgroundColor: pressed ? p.line : p.tint,
                       })}
                     >
                       <Menu size={22} color={p.brand} />
                     </Pressable>
-                    {width >= 360 && !state.preferences.largeText && logo}
+                    {width >= 375 && !state.preferences.largeText && logo}
                   </View>
                 )}
                 <View className="flex-row items-center">
-                  <View className="flex-row rounded-full" style={{ backgroundColor: p.page, padding: 2 }}>
+                  <HeaderSearch key={route} drawerSearch={menuOpen ? menuSearch : null} />
+                  <View className="flex-row rounded-full" style={{ backgroundColor: p.input, padding: 2 }}>
                     {languages.map(([code, label, action]) => {
                       const active = lang === code
                       return <Pressable
@@ -424,10 +310,10 @@ export default function PrepApp() {
                         className="items-center justify-center rounded-full"
                         style={({ pressed, hovered }) => ({
                           minHeight: 36, minWidth: 40, paddingHorizontal: 6,
-                          backgroundColor: active ? p.brand : pressed || hovered ? p.tint : 'transparent',
+                          backgroundColor: active ? p.action : pressed || hovered ? p.hover : 'transparent',
                         })}
                       >
-                        <Txt bold size="label" color={active ? p.card : p.dim}>{label}</Txt>
+                        <Txt bold size="label" color={active ? p.onAccent : p.dim}>{label}</Txt>
                       </Pressable>
                     })}
                   </View>
@@ -467,7 +353,7 @@ export default function PrepApp() {
                       {web && page !== 'history' && <Btn onPress={() => go('history')}>{t('ສຳຮອງຂໍ້ມູນ', 'Data & Backup')}</Btn>}
                     </View>
                   )}
-                  {page === 'mission' ? <Mission/> : page === 'lesson' ? (
+                  {page === 'about' ? <About guide={id === 'guide'} /> : page === 'mission' ? <Mission/> : page === 'lesson' ? (
                     <Lesson id={id} />
                   ) : page === 'placement' ? (
                     <Placement mode={id} />

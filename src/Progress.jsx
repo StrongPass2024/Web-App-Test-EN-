@@ -16,7 +16,7 @@ function DailyBar({ count = 0, goal, order }) {
   return (
     <View style={{ height: 64, width: '60%', maxWidth: 36, borderRadius: 8, overflow: 'hidden',
       justifyContent: 'flex-end', backgroundColor: p.tint }}>
-      <Animated.View style={{ backgroundColor: p.brand, height }} />
+      <Animated.View style={{ backgroundColor: p.accent, height }} />
     </View>
   )
 }
@@ -33,7 +33,7 @@ export default function Progress() {
   const [week, setWeek] = useState(0)
   const today = studyDay()
   const weekly=weekSummary(state.session.results,today)
-  function missedTopic(id) {
+  function missedTitle(id) {
     const lesson = course.find(l => l.id === id) || listeningLessons.find(l => 'listen-' + l.id === id)
     if (lesson) return t(...lesson.title)
     const q = weekly.missedQuestions.get(id)
@@ -41,6 +41,18 @@ export default function Progress() {
       return t('ຝຶກຟັງເບື້ອງຕົ້ນ', 'Listening starter', 'แบบฝึกฟังเบื้องต้น') + ' ' + q.level
     }
     return `${skillName(q.skill)} ${q.level} · ${q.prompt}`
+  }
+  const topics = weekly.repeated.map(([id, count]) => ({ id, count, title: missedTitle(id) }))
+  function missedTopic({ id, title }) {
+    const duplicates = topics.filter(topic => topic.title === title)
+    if (duplicates.length === 1) return title
+    const detail = key => {
+      const q = weekly.missedQuestions.get(key)
+      return [skillName(q.skill), q.level].filter(Boolean).join(' · ')
+    }
+    const same = duplicates.filter(topic => detail(topic.id) === detail(id))
+    const number = same.length > 1 ? ' · ' + (same.findIndex(topic => topic.id === id) + 1) : ''
+    return title + ' · ' + detail(id) + number
   }
   const done=course.filter(l=>state.learning[l.id]?.completed)
   const summary = skillSummary(state)
@@ -73,8 +85,8 @@ export default function Progress() {
       <Txt bold>{t('ຜົນສອບ 7 ມື້','Exams · last seven days','ผลสอบ 7 วันล่าสุด')}</Txt>
       {!weekly.changes.length && <Muted>{t('ຍັງບໍ່ມີຄະແນນ','No graded tests yet','ยังไม่มีผลสอบที่ให้คะแนน')}</Muted>}
       {weekly.changes.map(v=><Txt key={v.skill}>{skillName(v.skill)} · {v.hits}/{v.n} {v.delta===null?'':(v.delta>0?'+':'')+v.delta+' '+t('ຈຸດເປີເຊັນ','percentage points vs last week','จุดเปอร์เซ็นต์เทียบสัปดาห์ก่อน')}</Txt>)}
-      {weekly.repeated.map(([id,n])=>
-        <Muted key={id}>{t('ຜິດຊ້ຳ','Repeated misses','ผิดซ้ำ')} · {missedTopic(id)} × {n}</Muted>
+      {topics.map(topic=>
+        <Muted key={topic.id}>{t('ຜິດຊ້ຳ','Repeated misses','ผิดซ้ำ')} · {missedTopic(topic)} × {topic.count}</Muted>
       )}
       <Txt bold>{t('ສັ່ງອາຫານ · ກວດເອງ','Ordering lunch · self-check','สั่งอาหาร · ประเมินด้วยตัวเอง')} · {goals.length}/3</Txt>
       <Row>{steps.map((label,i)=><Btn key={i} selected={goals.includes(i)} onPress={()=>{
@@ -92,6 +104,12 @@ export default function Progress() {
         <Txt bold size="section">{t('ຝຶກຕິດຕໍ່ກັນ', 'Daily streak')}</Txt>
         <Txt bold color={p.brand} size="section">{days} {t('ມື້', days === 1 ? 'day' : 'days', 'วัน')}</Txt>
       </Row>
+      <View style={{ flexDirection: 'row', gap: 5 }}>
+        {Array.from({ length: 7 }, (_, i) => (
+          <View key={i} style={{ flex: 1, height: 7, borderRadius: 999,
+            backgroundColor: i < days ? p.accent : p.tint }} />
+        ))}
+      </View>
       <Txt bold>{t('ເປົ້າໝາຍຄຳສັບປະຈຳວັນ', 'Daily word goal')} · {wordGoal}</Txt>
       <Row>{[5,10,15,20,30].map(n => <Btn key={n} selected={n === wordGoal}
         label={t('ເປົ້າໝາຍ', 'Goal', 'เป้าหมาย') + ' ' + n} onPress={() => {

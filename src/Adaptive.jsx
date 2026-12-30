@@ -3,6 +3,7 @@ import { advance, correct, placementLength } from './adaptive'
 import { skills } from './standards'
 import { ListeningPlayer } from './Listening'
 import { Reveal } from './Motion'
+import { AnswerFeedback } from './AnswerFeedback'
 import { Bar, Btn, Card, Heading, Muted, Txt, useStudy } from './ui'
 
 export default function Adaptive() {
@@ -37,9 +38,8 @@ export default function Adaptive() {
 
     </Card>
     {!q && a.items.map((item,i) => <Card key={item.id}>
-      <Txt bold>{correct(a,i) ? '✓ ' : '× '}{item.prompt}</Txt>
-      <Txt>{t('ຄຳຕອບຂອງເຈົ້າ','Your answer')} · {a.answers[i]}</Txt>
-      <Txt>{t('ຄຳຕອບທີ່ຖືກ','Correct answer')} · {item.key[0]}</Txt>
+      <Txt bold>{i + 1}. {item.prompt}</Txt>
+      <AnswerFeedback ok={correct(a,i)} value={a.answers[i]} answer={item.key[0]} />
       <Muted>{explanation(item)}</Muted>
       {!correct(a,i) && item.lessonId && <Btn onPress={() => go('lesson/' + item.lessonId)}>{t('ທົບທວນບົດຮຽນ','Review lesson')}</Btn>}
     </Card>)}

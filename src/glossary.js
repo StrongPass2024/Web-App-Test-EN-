@@ -1,3 +1,4 @@
+import { starterGlosses } from './starterGlosses.js'
 import { examGlosses } from './examGlosses.js'
 import { readings } from './reading.js'
 
@@ -70,6 +71,7 @@ for (const [text, entries] of translations) {
 add('book',{sense:1,lo:'ຈອງ',th:'จอง',en:'reserve in advance',sentence:'Can I book a table for two?',
   lao:'ຂ້ອຍຂໍຈອງໂຕະສຳລັບສອງຄົນໄດ້ບໍ?',thai:'ขอจองโต๊ะสำหรับสองคนได้ไหม'})
 for (const [level,word,en,lo,th] of examGlosses) if (word !== 'cat') add(word,{level,en,lo,th})
+for (const [word, lo, th] of starterGlosses) add(word, { sense: 0, lo, th })
 export const glossesFor = word => notes.get(word) || []
 const dictionaries = new WeakMap()
 export function dictionary(words) {
