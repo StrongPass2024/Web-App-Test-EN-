@@ -1,12 +1,58 @@
-import {Platform} from 'react-native'
 import {printReport} from './reports'
 import React, { useState } from 'react'
-import { Animated, View } from 'react-native'
+import { Animated, Platform, Pressable, View, useWindowDimensions } from 'react-native'
+import { Check, Type } from 'lucide-react-native'
 import { useMotionValue } from '../../components/Motion'
 import { Bar, Btn, Card, Muted, Row, Txt, useStudy } from '../../components/ui'
 import { course } from '../../content/curriculum'
 import { listeningLessons } from '../../content/listening'
 import { calendarMonth, calendarTitle, skillSummary, streak, studyDay, weekSummary } from './progress.js'
+
+export function DisplaySettings() {
+  const { state, t, p, save, ui, accent } = useStudy()
+  const prefs = state.preferences
+  const narrow = useWindowDimensions().width < 540
+  const compact = narrow && !prefs.largeText
+  const colors = [
+    ['lavender', t('ສີມ່ວງລາເວນເດີ', 'Lavender', 'สีลาเวนเดอร์')],
+    ['teal', t('ສີຂຽວອົມຟ້າ', 'Teal', 'สีเขียวอมฟ้า')],
+    ['indigo', t('ສີຄາມ', 'Indigo', 'สีคราม')],
+  ]
+  return <Card>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+      <Txt bold size="section">{t('ການສະແດງຜົນ ແລະ ການເຂົ້າເຖິງ', 'Display & accessibility', 'การแสดงผลและการช่วยการเข้าถึง')}</Txt>
+      <Btn icon={Type} selected={!!prefs.largeText} onPress={() => {
+        prefs.largeText = !prefs.largeText
+        save('preferences')
+      }}>{t('ຂະໜາດໂຕໜັງສື', 'Text size', 'ขนาดตัวอักษร')} · {prefs.largeText ? '100%' : '200%'}</Btn>
+    </View>
+    {Platform.OS === 'web' && <Row>
+      <Txt bold size="label" style={narrow ? { width: '100%' } : { marginRight: 6 }}>{t('ສີເນັ້ນ', 'Accent color', 'สีเน้น')}</Txt>
+      {colors.map(([value, label]) => {
+        const selected = accent === value
+        return <Pressable key={value} accessibilityRole="button" accessibilityLabel={label} aria-pressed={selected}
+          onPress={() => {
+            prefs.accent = value
+            save('preferences')
+          }}
+          style={({ hovered, pressed }) => ({
+            flexDirection: compact ? 'column' : 'row', alignItems: 'center', gap: compact ? 3 : 8,
+            paddingVertical: 6, paddingLeft: 6, paddingRight: compact ? 6 : 12,
+            maxWidth: '100%', minHeight: ui.controlHeight, borderRadius: compact ? ui.controlRadius : 24, borderWidth: 1,
+            ...(compact ? { flex: 1, alignSelf: 'stretch' } : narrow && { width: '100%' }),
+            borderColor: selected ? p.accent : p.line,
+            backgroundColor: selected ? p.tint : hovered || pressed ? p.hover : p.card,
+          })}>
+          <View dataSet={{ swatch: value }} style={{ width: 28, height: 28, borderRadius: 14,
+            backgroundColor: p.accent, alignItems: 'center', justifyContent: 'center' }}>
+            {selected && <Check size={18} strokeWidth={3} color={p.onAccent} />}
+          </View>
+          <Txt size="label" bold={selected} style={{ flexShrink: 1, textAlign: 'center' }}>{label}</Txt>
+        </Pressable>
+      })}
+    </Row>}
+  </Card>
+}
 
 function DailyBar({ count = 0, goal, order }) {
   const { p } = useStudy()
@@ -32,6 +78,8 @@ export default function Progress() {
   const { wordGoal } = state.preferences
   const [week, setWeek] = useState(0)
   const today = studyDay()
+  const review = state.review[today]
+  const dictations = Object.values(state.dictation)
   const weekly=weekSummary(state.session.results,today)
   function missedTitle(id) {
     const lesson = course.find(l => l.id === id) || listeningLessons.find(l => 'listen-' + l.id === id)
@@ -79,9 +127,6 @@ export default function Progress() {
   const end = today - week * 7
   return <>
     <Card>
-      <Btn selected={!!state.preferences.largeText} onPress={()=>{state.preferences.largeText=!state.preferences.largeText;save('preferences')}}>
-        {t('ຂະໜາດໂຕໜັງສື','Text size','ขนาดตัวอักษร')} · {state.preferences.largeText?'100%':'200%'}
-      </Btn>
       <Txt bold>{t('ຜົນສອບ 7 ມື້','Exams · last seven days','ผลสอบ 7 วันล่าสุด')}</Txt>
       {!weekly.changes.length && <Muted>{t('ຍັງບໍ່ມີຄະແນນ','No graded tests yet','ยังไม่มีผลสอบที่ให้คะแนน')}</Muted>}
       {weekly.changes.map(v=><Txt key={v.skill}>{skillName(v.skill)} · {v.hits}/{v.n} {v.delta===null?'':(v.delta>0?'+':'')+v.delta+' '+t('ຈຸດເປີເຊັນ','percentage points vs last week','จุดเปอร์เซ็นต์เทียบสัปดาห์ก่อน')}</Txt>)}
@@ -102,8 +147,10 @@ export default function Progress() {
     <Card>
       <Row>
         <Txt bold size="section">{t('ຝຶກຕິດຕໍ່ກັນ', 'Daily streak')}</Txt>
-        <Txt bold color={p.brand} size="section">{days} {t('ມື້', days === 1 ? 'day' : 'days', 'วัน')}</Txt>
+        <Txt bold color={p.accent} size="section">{days} {t('ມື້', days === 1 ? 'day' : 'days', 'วัน')}</Txt>
       </Row>
+      {review && <Txt>{t('ທົບທວນມື້ນີ້', "Today's review", 'ทบทวนวันนี้')} · {review.rounds} {t('ຮອບ', review.rounds === 1 ? 'round' : 'rounds', 'รอบ')} · {review.correct}/{review.total}</Txt>}
+      {!!dictations.length && <Txt>{t('ຂຽນຕາມສຽງ', 'Dictation', 'เขียนตามเสียง')} · {dictations.reduce((n, r) => n + r.correct, 0)}/{dictations.reduce((n, r) => n + r.attempts, 0)}</Txt>}
       <View style={{ flexDirection: 'row', gap: 5 }}>
         {Array.from({ length: 7 }, (_, i) => (
           <View key={i} style={{ flex: 1, height: 7, borderRadius: 999,
@@ -122,7 +169,7 @@ export default function Progress() {
           const count = state.daily[day]
           const date = new Date(day * 86400000)
           return <View key={day} style={{ flex: 1, gap: 5, alignItems: 'center' }}>
-            <Txt bold size="caption" color={p.brand}>{count === undefined ? '–' : count >= wordGoal ? '✓ ' + count : count}</Txt>
+            <Txt bold size="caption" color={p.accent}>{count === undefined ? '–' : count >= wordGoal ? '✓ ' + count : count}</Txt>
             <DailyBar count={count} goal={wordGoal} order={i} />
             <Muted size="caption">{date.getUTCDate()}/{date.getUTCMonth() + 1}</Muted>
           </View>
@@ -139,7 +186,7 @@ export default function Progress() {
       <Muted>{t('ສະແດງຄຳຕອບຖືກ, ລາຍການກວດວຽກຂຽນ ແລະ ຄຳເວົ້າທີ່ກົງກັນ.', 'Based on correct answers, writing checklist completion and matched spoken words.')}</Muted>
       {summary.map(({ skill, total, correct, percent }) => <View key={skill} style={{ gap: 6 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Txt bold color={skill === weakest?.skill ? p.brand : p.ink}>{skillName(skill)}</Txt>
+          <Txt bold color={skill === weakest?.skill ? p.accent : p.ink}>{skillName(skill)}</Txt>
           <Muted>{total ? correct + '/' + total + ' · ' + percent + '%' : '—'}</Muted>
         </View>
         <Bar value={correct} total={total || 1} />

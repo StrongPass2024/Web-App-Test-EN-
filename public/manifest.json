@@ -5,8 +5,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "theme_color": "#E85D3F",
-  "background_color": "#FAF7F4",
+  "theme_color": "#6D4AFF",
+  "background_color": "#F7F6FC",
   "icons": [
     { "src": "./folio-16.png", "type": "image/png", "sizes": "16x16" },
     { "src": "./folio-32.png", "type": "image/png", "sizes": "32x32" },

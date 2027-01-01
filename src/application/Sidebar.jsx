@@ -39,24 +39,25 @@ function MenuRow({ item, active, nested, expanded, onPress }) {
   const { p, t, ui, wide } = useStudy()
   const Icon = item.icon
   const Chevron = expanded ? ChevronUp : ChevronDown
-  const color = active ? p.brand : p.ink
+  const color = active ? p.accent : p.ink
 
   return (
     <Pressable accessibilityRole="button" onPress={onPress}
       accessibilityState={item.children ? { expanded } : { selected: active }}
       aria-expanded={expanded} aria-current={active && !item.children ? 'page' : undefined}
-      style={({ pressed }) => ({
+      style={({ pressed, hovered }) => ({
         flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: wide ? 36 : 44,
-        paddingVertical: 6, paddingHorizontal: 11, borderRadius: ui.controlRadius,
-        backgroundColor: active ? p.tint : pressed ? p.hover : 'transparent',
+        paddingVertical: active ? 2 : 6, paddingHorizontal: 11, borderRadius: ui.controlRadius,
+        backgroundColor: active ? p.tint : pressed || hovered ? p.hover : 'transparent',
       })}>
       {active && <View style={{ position: 'absolute', left: nested ? -2 : 0, top: 6, bottom: 6,
         width: 3, borderRadius: 3, backgroundColor: p.accent }} />}
-      {!nested && <Icon size={18} strokeWidth={active ? 2 : 1.6} color={active ? p.brand : p.dim} />}
-      <Txt color={color} bold={active} style={{ flex: 1 }}>
+      {!nested && <Icon size={18} strokeWidth={active ? 2 : 1.6} color={active ? p.accent : p.dim} />}
+      {/* Violet on the soft selection fill meets AA at large bold text size. */}
+      <Txt color={color} size={active && ui.scale === 1 ? 19 : 'body'} bold={active} style={{ flex: 1 }}>
         {t(...item.label)}
       </Txt>
-      {item.children && <Chevron size={16} strokeWidth={1.8} color={active ? p.brand : p.dim} />}
+      {item.children && <Chevron size={16} strokeWidth={1.8} color={active ? p.accent : p.dim} />}
     </Pressable>
   )
 }
@@ -254,7 +255,7 @@ function SearchBox({ searchRef, inline, onClose, children }) {
           style={inline ? {
             position: 'absolute', right: 0, top: height + 8, width: 336, maxHeight,
             borderRadius: ui.card.borderRadius, borderWidth: 1, borderColor: p.line,
-            backgroundColor: p.card, boxShadow: '0 8px 24px rgba(31, 20, 17, 0.12)',
+            backgroundColor: p.card, boxShadow: 'var(--popup-shadow)',
           } : drawer ? { flex: 1 } : { maxHeight, marginTop: 6 }}
           contentContainerStyle={{ padding: 6 }}>
           {!menuFirst && lessonList}

@@ -9,6 +9,7 @@ import { font, Btn, Card, Heading, Muted, Row, Txt, useStudy } from '../../compo
 import { course } from '../../content/curriculum'
 import { blankNote, hasContent, noteTags, removeFromTrash, updateNotebook, visibleNotes } from './notebook'
 import NoteArt from './NoteArt'
+import { shortDate } from '../../i18n/dates'
 
 // Local IDs also need to work on a phone opening the development server over HTTP.
 function newId() {
@@ -19,7 +20,7 @@ const noteColors = p => [
   ['ມ່ວງ', 'Lavender', p.plumInk, p.plum],
   ['ເຫຼືອງ', 'Honey', p.honeyInk, p.honey],
   ['ຂຽວ', 'Mint', p.leafInk, p.leaf],
-  ['ບົວ', 'Rose', p.peachInk, p.peach],
+  ['ບົວ', 'Rose', p.roseInk, p.rose],
   ['ຟ້າ', 'Sky', p.skyInk, p.sky],
 ]
 
@@ -133,8 +134,6 @@ export function LessonNote({ lesson }) {
   )
 }
 
-const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
-
 const NotePreview = memo(function NotePreview({ item, active, open }) {
   const { p, t, state } = useStudy()
   const color = noteColors(p)[item.color]
@@ -159,7 +158,7 @@ const NotePreview = memo(function NotePreview({ item, active, open }) {
       </View>
       {!!preview && <Muted numberOfLines={2}>{preview}</Muted>}
       <View className="flex-row items-center gap-2 mt-1">
-        <Muted size="caption">{dateFormat.format(item.updatedAt)}</Muted>
+        <Muted size="caption">{shortDate(item.updatedAt, state.lang)}</Muted>
         {!!item.tasks.length && <Muted size="caption">✓ {progress}/{item.tasks.length}</Muted>}
         <Txt numberOfLines={1} style={{ flex: 1 }} color={p.brand} size="caption">
           {noteTags(item.tags).map(tag => '#' + tag).join(' ')}

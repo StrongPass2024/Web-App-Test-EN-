@@ -81,6 +81,7 @@ export function Card({ children, style, className = '' }) {
   return (
     <View
       className={className}
+      dataSet={Platform.OS === 'web' ? { card: 'true' } : undefined}
       style={[ui.card, { borderWidth: 1, borderColor: p.line, backgroundColor: p.card, gap: 10 }, style]}
     >
       {children}
@@ -141,7 +142,7 @@ export function Btn({
 export function Row({ children }) {
   return <View className="flex-row flex-wrap items-center gap-1.5" style={{maxWidth:'100%'}}>{children}</View>
 }
-const levelTones = { A1: 'leaf', A2: 'sage', B1: 'sky', B2: 'blue', C1: 'peach', C2: 'plum' }
+const levelTones = { A1: 'leaf', A2: 'sage', B1: 'sky', B2: 'blue', C1: 'plum', C2: 'rose' }
 function levelTone(p, level) {
   const name = levelTones[level]
   return name ? { bg: p[name], ink: p[name + 'Ink'] } : { bg: p.tint, ink: p.brand }

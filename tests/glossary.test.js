@@ -2,12 +2,34 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { course } from '../src/content/curriculum.js'
-import { translations, passageParts } from '../src/features/words/glossary.js'
+import { dictionary, glossesFor, translations, passageParts } from '../src/features/words/glossary.js'
+import { translation } from '../src/features/teacher/quality.js'
 import { markWord, selectWords } from '../src/features/words/wordPractice.js'
 import { calendarMonth, studyDay } from '../src/features/progress/progress.js'
 import { createPractice } from '../src/core/practice.js'
 import { backup,parseFile } from '../src/core/storageBackup.js'
 const words = JSON.parse(readFileSync('public/words.json'))
+test('all bundled glosses keep Lao and Thai separate, including B1 acceptable and copied revisions', () => {
+  const { index, list } = dictionary(words)
+  for (const { word } of list) for (const { lo, th } of glossesFor(word)) {
+    assert.notEqual(lo.trim().normalize(), th.trim().normalize(), word)
+    assert.match(lo, /[ກ-ໝ]/, word)
+    assert.doesNotMatch(lo, /[ก-ฮ]/, word)
+    assert.match(th, /[ก-ฮ]/, word)
+    assert.doesNotMatch(th, /[ກ-ໝ]/, word)
+  }
+  const word = index.get('acceptable')
+  assert.equal(word.level, 'B1')
+  const original = word.meanings[0]
+  const copy = { word: word.id, field: 'meanings', original, lang: 'lo', value: 'ยอมรับได้', status: 'published' }
+  for (const changes of [[], [copy]]) {
+    const pair = ['lo', 'th'].map(lang => translation(word, 'meanings', original, lang, changes))
+    assert.equal(pair.join(' · '), 'ຍອມຮັບໄດ້ · ยอมรับได้')
+  }
+  assert.equal(copy.value, 'ยอมรับได้')
+  assert.equal(translation(word, 'meanings', original, 'lo', [{ ...copy, value: 'ໃຊ້ໄດ້' }]), 'ໃຊ້ໄດ້')
+})
+
 test('all dictionary keys including prototype can be saved and restored together', () => {
   const {state} = createPractice({getItem:()=>null})
   state.words = Object.fromEntries(words.map(w=>[w.id,{saved:true}]))

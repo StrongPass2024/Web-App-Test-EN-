@@ -35,6 +35,8 @@ export function ExportTest({ prepare }) {
 export function BackupSummary({incoming}) {
   const {state,t}=useStudy()
   const labels = {
+    review:t('ມື້ທີ່ທົບທວນ','Review days','วันที่ทบทวน'), dictation:t('ຂຽນຕາມສຽງ','Dictation','เขียนตามเสียง'),
+    flashcards:t('ບັດຄຳ','Flashcards','บัตรคำ'),
     notes:t('ບັນທຶກ','Notes','โน้ต'),archive:t('ສະສົມ','Portfolio','ผลงาน'),revisions:t('ຄຳແປ','Translations','คำแปล'),
     results:t('ຜົນສອບ','Results','ผลสอบ'),lessons:t('ບົດຮຽນ','Lessons','บทเรียน'),
     words:t('ຄຳສັບ','Words','คำศัพท์'),drafts:t('ຮ່າງ','Drafts','ร่าง'),questions:t('ຄຳຖາມ','Questions','คำถาม'),sets:t('ຊຸດຝຶກ','Tests','ชุดฝึก'),

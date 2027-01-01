@@ -4,22 +4,10 @@ import { checks } from './storageBackup.js'
 import { thai } from '../i18n/thai.js'
 import { thaiSetTitle } from '../features/exams/mockExams.js'
 export { levels, skills } from './standards.js'
+export { shortDate as examDate } from '../i18n/dates.js'
 
 const copy = value => JSON.parse(JSON.stringify(value))
 const prefix = 'folio-english-1:'
-const laoShortMonths = [
-  'ມ.ກ.', 'ກ.ພ.', 'ມ.ນ.', 'ມ.ສ.', 'ພ.ພ.', 'ມ.ຖ.',
-  'ກ.ລ.', 'ສ.ຫ.', 'ກ.ຍ.', 'ຕ.ລ.', 'ພ.ຈ.', 'ທ.ວ.',
-]
-export function examDate(at, lang) {
-  if (lang === 'lo') {
-    const date = new Date(at)
-    return `${date.getDate()} ${laoShortMonths[date.getMonth()]} ${date.getFullYear()}`
-  }
-  return new Intl.DateTimeFormat(lang === 'th' ? 'th-TH' : 'en-GB', {
-    calendar: 'gregory', day: 'numeric', month: 'short', year: 'numeric',
-  }).format(at)
-}
 export const hasAnswer = value => Array.isArray(value) ? value.length > 0 : Boolean(String(value ?? '').trim())
 const normalize = value => String(value).normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase()
 
@@ -73,6 +61,9 @@ export function createPractice(storage, makeId = () => crypto.randomUUID()) {
     archive: read('archive', []),
     revisions: read('revisions', []),
     words: read('words', {}),
+    flashcards: read('flashcards', {}),
+    review: read('review', {}),
+    dictation: read('dictation', {}),
     listening: read('listening', {}),
     lang: read('lang', 'lo'), dark: read('dark', false), placement: read('placement', null),
     notesLang: read('notesLang', 'auto'),
@@ -165,6 +156,16 @@ export function createPractice(storage, makeId = () => crypto.randomUUID()) {
       save('scores')
     }
   }
+  // Save the exercise, skill scores and daily credit in the same transaction.
+  function recordPractice(changes, attempts = [], day = studyDay()) {
+    const scores = { ...state.scores }
+    for (const { skill, ok } of attempts) {
+      const old = scores[skill] || { correct: 0, total: 0 }
+      scores[skill] = { correct: old.correct + Number(ok), total: old.total + 1 }
+    }
+    const count = changes.words ? Object.values(changes.words).filter(w => w.last === day).length : state.daily[day] ?? 0
+    return commit({ ...changes, ...(attempts.length && { scores }), daily: { ...state.daily, [day]: count } })
+  }
   function save(key) {
     if (commit({ [key]: state[key] })) return true
     dirty.add(key)
@@ -214,5 +215,5 @@ export function createPractice(storage, makeId = () => crypto.randomUUID()) {
   function checkDeadline() {
     if (state.session.active && Date.now() >= state.session.active.deadline) return finish(true)
   }
-  return { state, watchSave, saving, conflicts, resolve, save, retry, dirty, blocked, onChange, activity, commit, t, skillName, title, laoTitle, explanation, attempts, begin, finish, checkDeadline }
+  return { state, watchSave, saving, conflicts, resolve, save, retry, dirty, blocked, onChange, activity, recordPractice, commit, t, skillName, title, laoTitle, explanation, attempts, begin, finish, checkDeadline }
 }

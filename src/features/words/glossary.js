@@ -65,8 +65,13 @@ function add(word, entry) {
 }
 for (const [text, entries] of translations) {
   const word = Object.hasOwn(forms,text) ? forms[text] : text
-  for (const g of entries) add(word,{...g, text, level:g.lesson?.level,
-    sense: !g.lesson && ['book','cat'].includes(word) ? 0 : undefined})
+  for (const g of entries) {
+    // Only link examples whose sense matches the dictionary headword.
+    const firstSense = g.lesson
+      ? g.lesson.id === 'read-deadline' && word === 'acceptable'
+      : ['book', 'cat'].includes(word)
+    add(word, { ...g, text, level: g.lesson?.level, sense: firstSense ? 0 : undefined })
+  }
 }
 add('book',{sense:1,lo:'ຈອງ',th:'จอง',en:'reserve in advance',sentence:'Can I book a table for two?',
   lao:'ຂ້ອຍຂໍຈອງໂຕະສຳລັບສອງຄົນໄດ້ບໍ?',thai:'ขอจองโต๊ะสำหรับสองคนได้ไหม'})

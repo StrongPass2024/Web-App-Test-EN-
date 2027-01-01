@@ -1,5 +1,6 @@
 import Listen from '../audio/Listen'
 import Recall from './Recall'
+import { ReviewCard } from './DailyReview'
 import {Versions,FollowUp,Dialogue} from './PracticeTools'
 import {lessonThai} from '../../i18n/lessonThai'
 import React, { useEffect, useState } from 'react'
@@ -25,7 +26,7 @@ import { paths } from '../../content/paths'
 import { levels, shuffle } from '../../core/practice'
 import { readings } from '../../content/reading'
 import { listeningLessons } from '../../content/listening'
-import { wordStats, wordCount, supplementalCount } from '../words/wordPractice'
+import { wordStats, wordCount, supplementalCount, markWord } from '../words/wordPractice'
 import { Bar, Btn, Card, Heading, Input, LevelBadge, LevelFilter, LinkGrid, LinkRow, Muted, Row, Txt, useStudy } from '../../components/ui'
 import { Achievement, FlipSurface, Reveal } from '../../components/Motion'
 import WritingReview from './WritingReview'
@@ -39,8 +40,8 @@ import Tutor from './Tutor'
 import { plan } from '../progress/planner'
 import { AnswerFeedback, AnswerOption } from '../../components/AnswerFeedback'
 const spaces = [
-  ['grammar', BookOpen, 'Grammar lab', 'ໄວຍາກອນ', 'peach'],
-  ['library', Timer, 'Mock exams', 'ຫ້ອງຝຶກສອບ', 'honey'],
+  ['grammar', BookOpen, 'Grammar lab', 'ໄວຍາກອນ', 'plum'],
+  ['library', Timer, 'Mock exams', 'ຫ້ອງຝຶກສອບ', 'blue'],
   ['mistakes', NotebookPen, 'Mistake notebook', 'ປຶ້ມຂໍ້ທີ່ພາດ', 'leaf'],
 ]
 export function Dashboard() {
@@ -62,6 +63,7 @@ export function Dashboard() {
           {t('ບັນທຶກຂອງຂ້ອຍ', 'My notes')}
         </Btn>}
       />
+      <ReviewCard />
       {!state.preferences.purpose && <Card style={large && {flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between'}}>
         <Txt bold>{t('ເປົ້າໝາຍຂອງເຈົ້າ','What are you learning for?','อยากเรียนไปใช้เรื่องอะไร')}</Txt>
         <Row>{[t('ຊີວິດປະຈຳວັນ','Everyday English','ชีวิตประจำวัน'),t('ກຽມສອບ','Exam preparation','เตรียมสอบ'),t('ຮຽນຕາມຫ້ອງ','Classwork','เรียนตามห้อง'),t('ຂ້າມ','Skip')].map((label,i)=>
@@ -500,20 +502,23 @@ export function Lesson({ id }) {
   )
 }
 export function Flashcards({ id }) {
-  const { t, p, activity } = useStudy()
+  const { t, p, state, recordPractice, refresh } = useStudy()
   const lesson = course.find(l => l.id === id)
   const [filters, setFilters] = useState({ level: lesson?.level || '', topic: lesson?.id || '' })
   const deck = (selection = filters) =>
     shuffle(
       filterDeck(course, selection).flatMap((l) =>
-        l.examples.map((ex) => ({ l, ex })),
+        l.examples.map((ex, i) => ({ l, ex, id: l.id + '-' + i })),
       ),
     )
   const [queue, setQueue] = useState(deck),
     [back, flip] = useState(false),
     card = queue[0]
   const rate = (again) => {
-    activity()
+    const flashcards = { ...state.flashcards, [card.id]: markWord(state.flashcards[card.id], !again) }
+    const saved = recordPractice({ flashcards })
+    refresh()
+    if (!saved) return
     setQueue(again ? [...queue.slice(1), card] : queue.slice(1))
     flip(false)
   }

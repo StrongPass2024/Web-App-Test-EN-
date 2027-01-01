@@ -10,6 +10,7 @@ import {audioUrl,useAudioManifest} from '../audio/useAudioManifest'
 import {course} from '../../content/curriculum'
 import {levels} from '../../core/standards'
 import {validQuestion} from '../../core/storageBackup'
+import { dateTime } from '../../i18n/dates'
 import {placement} from '../placement/placementTest'
 import {placementBank} from '../placement/placementBank'
 
@@ -60,7 +61,7 @@ function Editor({w,lang,original,field}) {
         state.revisions.unshift({id:randomUUID(),word:w.id,original,field,lang,status,value,source,rights,reviewer,at:Date.now()})
         save('revisions')
       }}>{label}</Btn>)}</Row>
-    {history.map(r=><Muted key={r.id}>{new Date(r.at).toLocaleString()} · {labels[r.status]} · {r.value} · {r.source} · {r.rights} · {r.reviewer}</Muted>)}
+    {history.map(r=><Muted key={r.id}>{dateTime(r.at, state.lang)} · {labels[r.status]} · {r.value} · {r.source} · {r.rights} · {r.reviewer}</Muted>)}
   </View>
 }
 

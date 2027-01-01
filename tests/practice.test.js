@@ -2,6 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createPractice, examDate, isCorrect } from '../src/core/practice.js'
+import { shortDate, dateTime } from '../src/i18n/dates.js'
 import { calendarTitle } from '../src/features/progress/progress.js'
 
 function makeStorage() {
@@ -114,11 +115,19 @@ test('Lao calendar titles use UTC months and exam dates use local time', () => {
   const short = 'ມ.ກ. ກ.ພ. ມ.ນ. ມ.ສ. ພ.ພ. ມ.ຖ. ກ.ລ. ສ.ຫ. ກ.ຍ. ຕ.ລ. ພ.ຈ. ທ.ວ.'.split(' ')
   for (let month = 0; month < 12; month++) {
     assert.equal(calendarTitle(Date.UTC(2026, month, 1), 'lo'), full[month] + ' 2026')
+    assert.equal(shortDate(Date.UTC(2026, month, 1), 'lo', { utc: true, year: false }), '1 ' + short[month])
     assert.equal(examDate(new Date(2026, month, 1).getTime(), 'lo'), '1 ' + short[month] + ' 2026')
+    assert.ok(dateTime(new Date(2026, month, 1), 'lo').startsWith('1 ' + short[month] + ' 2026 · '))
   }
 })
 
 test('exam dates use the Gregorian year in all languages', () => {
   const at = new Date(2026, 11, 24).getTime()
   for (const lang of ['lo', 'en', 'th']) assert.match(examDate(at, lang), /2026/)
+})
+
+test('study dates use the selected language without the year or a time zone shift', () => {
+  for (const [lang, expected] of [['lo', '1 ມ.ກ.'], ['th', '1 ม.ค.'], ['en', '1 Jan']]) {
+    assert.equal(shortDate(Date.UTC(2027, 0, 1), lang, { utc: true, year: false }), expected)
+  }
 })

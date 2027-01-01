@@ -9,7 +9,7 @@ import { Check, CircleDot, Clock3, Flag, NotebookPen, Timer, Trophy } from 'luci
 import { AnswerFeedback, AnswerMark, AnswerOption, SheetCell } from '../../components/AnswerFeedback'
 import { Achievement, Reveal } from '../../components/Motion'
 import { course, missedQuestions } from '../../content/curriculum'
-import Progress from '../progress/Progress.jsx'
+import Progress, { DisplaySettings } from '../progress/Progress.jsx'
 import DataBackup from '../account/DataBackup'
 import Account from '../account/Account'
 import Rewards from '../progress/Rewards'
@@ -18,6 +18,7 @@ import WritingReview from '../study/WritingReview'
 import { examLibrary, examSkills } from './mockExams'
 import ExamFilters from './ExamFilters'
 import { ListeningPlayer } from '../audio/Listening'
+import { dictationMisses, dictationRoute } from '../audio/dictation'
 import { Voice } from '../audio/Speaking'
 import { pronunciation } from '../audio/speechPractice'
 import { examDate, hasAnswer, isCorrect } from '../../core/practice'
@@ -152,7 +153,7 @@ export function TestLibrary() {
     </>
   )
 }
-function Question({ q, value, change, disabled, checked, t, retry = false }) {
+export function Question({ q, value, change, disabled, checked, t, retry = false }) {
   if (q.type === 'speaking') {
     if (disabled) return <Txt bold>{q.prompt}</Txt>
     return <Voice ex={{ text: q.prompt }} answer={value} onAnswer={change} />
@@ -202,7 +203,7 @@ function Options({ q, value, change, disabled, checked, t }) {
   )
 }
 
-function GradedAnswer({ q, value, ok = isCorrect(q, value) }) {
+export function GradedAnswer({ q, value, ok = isCorrect(q, value) }) {
   const { t } = useStudy()
   let response = value
   if (q.type === 'speaking' && value) {
@@ -508,6 +509,7 @@ export function Journal({ id }) {
   return (
     <>
       <Heading title={t('ຜົນການຮຽນ', 'My progress')} />
+      <DisplaySettings />
       <Account />
       <Offline />
       <Card>
@@ -556,6 +558,7 @@ export function Journal({ id }) {
 export function Mistakes() {
   const { p, state, t, go, explanation, activity, saving } = useStudy(),
     rows = missedQuestions(state.session.results,true),
+    dictations = dictationMisses(state.dictation),
     [index, setIndex] = useState(0),
     [value, setValue] = useState(''),
     [checked, setChecked] = useState(false)
@@ -570,6 +573,13 @@ export function Mistakes() {
           'Retry questions you missed on your most recent attempt at each one.',
         )}
       />
+      {!!dictations.length && <Card>
+        <Txt bold size="section">{t('ຂຽນຕາມສຽງ', 'Dictation', 'เขียนตามเสียง')} · {dictations.length}</Txt>
+        {dictations.map(({ id, lesson, index }) => <LinkRow key={id}
+          title={t(...lesson.title) + ' · ' + t('ປະໂຫຍກ', 'Sentence', 'ประโยค') + ' ' + (index + 1)}
+          level={lesson.level} detail={state.dictation[id].matched + ' / ' + state.dictation[id].total}
+          onPress={() => go(dictationRoute(lesson, index))} />)}
+      </Card>}
       {q ? (
         <Card>
           <Muted>
@@ -606,7 +616,7 @@ export function Mistakes() {
             </Btn>
           )}
         </Card>
-      ) : (
+      ) : dictations.length && !rows.length ? null : (
         <Card>
           <NotebookPen size={24} color={p.dim} />
           <Txt bold>

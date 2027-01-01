@@ -42,6 +42,7 @@ import Speaking from '../features/audio/Speaking'
 import Listening from '../features/audio/Listening'
 import Words from '../features/words/Words'
 import SentenceBuilder from '../features/study/SentenceBuilder'
+import DailyReview from '../features/study/DailyReview'
 import Author from '../features/teacher/Author'
 import Notes from '../features/notes/Notes'
 import About from './About'
@@ -177,12 +178,16 @@ export default function PrepApp() {
     }
   }, [practice, route, go, refresh, web])
   const dark = practice?.state.dark
+  // Render previous defaults as Lavender without rewriting a saved preference or backup.
+  const savedAccent = practice?.state.preferences.accent
+  const accent = savedAccent === 'teal' || savedAccent === 'indigo' ? savedAccent : 'lavender'
   useLayoutEffect(() => {
     if (!web || dark === undefined) return
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+    document.documentElement.dataset.accent = accent
     const color = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()
     document.querySelectorAll('meta[name="theme-color"]').forEach(meta => { meta.content = color })
-  }, [web, dark])
+  }, [web, dark, accent])
   const lang = practice?.state.lang
   useEffect(() => {
     if (web && lang) {
@@ -197,10 +202,11 @@ export default function PrepApp() {
   </View>
   const { state, t } = practice,
     p = state.dark ? night : light,
-    [page, id] = route.split('/')
+    [page, id, mode, part] = route.split('/')
   const selected =
     {
       placement: 'learn',
+      review: 'learn',
       path: id === 'reading' ? 'path/reading' : 'courses',
       lesson: ({ grammar: 'grammar', reading: 'path/reading' })[course.find(l => l.id === id)?.track] || 'courses',
       exam: 'library',
@@ -220,7 +226,7 @@ export default function PrepApp() {
   }
   const ctx = {
     ...practice, view, remember, p, go, refresh, save, setLanguage, persist: practice.save, completed, wide, ui,
-    slowListening, setSlowListening,
+    slowListening, setSlowListening, accent,
   }
   const theme = () => {
     state.dark = !state.dark
@@ -237,11 +243,8 @@ export default function PrepApp() {
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
       <Image accessible={false} source={web ? { uri: './folio-192.png' } : require('../../public/folio-192.png')}
         style={{ width: 32, height: 32, borderRadius: 9 }} />
-      <Txt bold size={19} color="#FFF" accessibilityLabel="Folio" style={{
-        backgroundColor: '#000', borderRadius: 9, overflow: 'hidden', paddingHorizontal: 7,
-        fontWeight: '800', letterSpacing: -0.8,
-      }}>
-        Fo<Text style={{ color: '#FFD633' }}>lio</Text>
+      <Txt bold size={21} accessibilityLabel="Folio" style={{ fontWeight: '800', letterSpacing: -0.8 }}>
+        Fo<Text style={{ color: p.accent }}>lio</Text>
       </Txt>
     </View>
   )
@@ -360,6 +363,8 @@ export default function PrepApp() {
                     <Lesson id={id} />
                   ) : page === 'placement' ? (
                     <Placement mode={id} />
+                  ) : page === 'review' ? (
+                    <DailyReview scrollToTop={() => scroll.current?.scrollTo({ y: 0, animated: false })} />
                   ) : page === 'notes' ? (
                     <Notes id={id} scrollToTop={() => scroll.current?.scrollTo({ y: 0, animated: false })} />
                   ) : ['grammar', 'courses', 'path'].includes(page) ? (
@@ -379,7 +384,7 @@ export default function PrepApp() {
                   ) : page === 'build' ? (
                     <SentenceBuilder />
                   ) : page === 'listen' ? (
-                    <Listening id={id} />
+                    <Listening id={id} mode={mode} part={part} />
                   ) : page === 'speak' ? (
                     <Speaking id={id} />
                   ) : page === 'studio' ? (

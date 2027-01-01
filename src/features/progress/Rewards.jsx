@@ -4,12 +4,15 @@ import { Award, CheckCircle2, MapPin } from 'lucide-react-native'
 import { achievements } from './achievements'
 import { Bar, Btn, Card, Input, Muted, Row, Txt, useStudy } from '../../components/ui'
 import { printReport } from './reports'
+import { shortDate } from '../../i18n/dates'
 
 export default function Rewards() {
   const {state,go,p,t,cloud} = useStudy()
   const [name,setName] = useState(cloud?.profile?.display_name || '')
   const a = achievements(state)
   const goal = state.preferences.wordGoal
+  const weeklyGoal = 4
+  const weeklyProgress = Math.min(weeklyGoal, a.thisWeek)
   const badges = [
     [a.done >= 1,t('ບົດທຳອິດ','First lesson','บทแรก')],
     [a.words >= 50,t('ຝຶກ 50 ຄຳ','50 words practised','ฝึกครบ 50 คำ')],
@@ -35,8 +38,8 @@ export default function Rewards() {
         {t('ຄຳສັບ','Vocabulary')} · {a.todayWords}/{goal}
       </Btn>
     </Row>
-    <Txt bold>{t('ຝຶກ 4 ມື້ຕໍ່ອາທິດ','Weekly challenge · study on 4 days','เป้ารายสัปดาห์ · เรียน 4 วัน')} · {a.thisWeek} {a.thisWeek>=4?'✓':''}</Txt>
-    <Bar value={Math.min(4,a.thisWeek)} total={4}/>
+    <Txt bold>{t('ເປົ້າໝາຍປະຈຳອາທິດ', 'Weekly challenge', 'เป้ารายสัปดาห์')} · {weeklyProgress}/{weeklyGoal} {t('ມື້', 'days', 'วัน')}{weeklyProgress === weeklyGoal ? ' ✓' : ''}</Txt>
+    <Bar value={weeklyProgress} total={weeklyGoal}/>
     <Row><MapPin color={p.brand} size={19}/><Txt bold>{t('ແຜນທີ່ການຮຽນ','Course map','แผนที่การเรียน')}</Txt></Row>
     <Row>{a.stages.map(m=><Btn key={m.level} level={m.level} selected={!m.next} onPress={()=>go(m.next ? 'lesson/'+m.next : 'courses')}>
       {m.level} · {m.count}/{m.total}
@@ -44,7 +47,7 @@ export default function Rewards() {
     {a.complete && Platform.OS==='web' && <>
       <Input label={t('ຊື່','Name','ชื่อ')} value={name} maxLength={80} onChangeText={setName}/>
       <Btn primary disabled={!name.trim()} onPress={()=>printReport('Folio · Certificate of completion',[
-        [name.trim()],['English practice · A1–C2 · '+a.done+' lessons completed'],['Issued '+new Date().toLocaleDateString()],
+        [name.trim()],['English practice · A1–C2 · '+a.done+' lessons completed'],['Issued '+shortDate(Date.now(), state.lang)],
         ['For personal learning records only. This is not a CEFR qualification.']
       ])}>{t('ພິມໃບຢັ້ງຢືນ','Print certificate','พิมพ์ใบจบหลักสูตร')}</Btn>
     </>}

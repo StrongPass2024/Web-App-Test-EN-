@@ -12,6 +12,8 @@ test('the Folio favicons, touch icon and PWA icons resolve within the Pages dire
   const manifestUrl = links.get('manifest')
   assert.equal(manifestUrl.href, new URL('manifest.json', root).href)
   const manifest = JSON.parse(await readFile(new URL('manifest.json', directory), 'utf8'))
+  assert.equal(manifest.theme_color, '#6D4AFF')
+  assert.equal(manifest.background_color, '#F7F6FC')
   for (const key of ['start_url', 'scope']) assert.equal(new URL(manifest[key], manifestUrl).href, root.href)
 
   const icons = new Map()

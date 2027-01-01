@@ -1,7 +1,13 @@
 import {glossesFor,normalizeTerm,lemma} from '../words/glossary.js'
 export function translation(w,field,original,lang,revisions=[]) {
   const match = revisions.find(r=>r.word===w.id && r.lang===lang && r.original===original && r.field===field && r.status==='published')
-  if (match) return match.value
+  // A copied Thai revision must not hide the Lao gloss. Keep the revision intact for editing.
+  if (match) {
+    const copiedThai = lang === 'lo' && /[\u0e01-\u0e5b]/.test(match.value) &&
+      !/[\u0e80-\u0eff]/.test(match.value) &&
+      match.value.trim() === translation(w, field, original, 'th', revisions)?.trim()
+    if (!copiedThai) return match.value
+  }
   const notes = glossesFor(w.word)
   if (field==='examples') return notes.find(g=>g.sentence===original)?.[lang==='lo'?'lao':'thai']
   const i=w.meanings.indexOf(original)

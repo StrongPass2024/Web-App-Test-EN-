@@ -4,98 +4,132 @@
   --radius-card: 16px;
   --radius-control: 12px;
   --radius-pill: 999px;
-  /* Darker coral for small type and white button labels at AA contrast. */
-  --bg: #FAF7F4;
+  --bg: #F7F6FC;
   --surface: #FFFFFF;
-  --surface-2: #F2ECE6;
-  --surface-hover: #EAE2DA;
-  --border: #E6DDD4;
-  --text: #1F1A17;
-  --text-muted: #695F58;
-  --accent: #E85D3F;
-  --accent-hover: #D14A2E;
-  --accent-soft: #FFF0EC;
+  --surface-2: #EFEBF8;
+  --surface-hover: #E5DFF4;
+  --border: #DFD9EE;
+  --text: #1E1B2E;
+  --text-muted: #635E7A;
+  --accent: #6D4AFF;
+  --accent-hover: #5B38EB;
+  --accent-soft: #EFEBFF;
   --accent-text: #FFFFFF;
   --success: #15803D;
   --success-soft: #F0FDF4;
-  --warning: #C2410C;
+  --warning: #B45309;
   --danger: #B91C1C;
   --danger-soft: #FEF2F2;
-  --accent-ink: #AA321C;
-  --action: #C84329;
-  --action-hover: #AF341E;
-  --leaf: #E1F2E3;
-  --leaf-ink: #215B39;
-  --sage: #DDEEE0;
-  --sage-ink: #285839;
-  --sky: #E3EFF6;
-  --sky-ink: #325674;
-  --blue: #E0E9F6;
-  --blue-ink: #284A76;
-  --peach: #FFE4D9;
-  --peach-ink: #8D311D;
-  --plum: #F3E3EB;
-  --plum-ink: #763254;
-  --honey: #FFEFCE;
-  --honey-ink: #75410C;
-  --scrim: rgba(31,20,17,0.46);
-  --paper: #FFFAF3;
-  --paper-edge: #F3C497;
-  --binding: #81311F;
-  --gold: #F6AA45;
-  --paper-line: #CCA788;
-  --hero: #FFE6DA;
-  --hero-detail: rgba(232,93,63,0.08);
+  --leaf: #E1F9EF;
+  --leaf-ink: #166044;
+  --sage: #D3F5EF;
+  --sage-ink: #115B57;
+  --sky: #E3F0FF;
+  --sky-ink: #294F8B;
+  --blue: #E5E7FF;
+  --blue-ink: #3B418F;
+  --plum: #F1E5FF;
+  --plum-ink: #643698;
+  --rose: #FCE5F3;
+  --rose-ink: #8D2D66;
+  --honey: #FFF8D9;
+  --honey-ink: #72500F;
+  --scrim: rgba(25, 20, 52, 0.44);
+  --paper: #FDFCFF;
+  --paper-edge: #C6BCFA;
+  --binding: #49349B;
+  --paper-line: #ADA0D7;
+  --sparkle: #8B6CEC;
+  --hero: #EAE5FF;
+  --hero-detail: rgba(109, 74, 255, 0.07);
+  --accent-ink: var(--accent-hover);
+  --action: var(--accent);
+  --action-hover: var(--accent-hover);
+  --card-shadow: 0 2px 6px rgba(56, 38, 110, 0.04), 0 6px 20px rgba(56, 38, 110, 0.025);
+  --popup-shadow: 0 10px 32px rgba(43, 29, 88, 0.14);
 }
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #141210;
-  --surface: #1E1B18;
-  --surface-2: #292521;
-  --surface-hover: #332E29;
-  --border: #3B352F;
-  --text: #F7F3EE;
-  --text-muted: #B5AAA0;
-  --accent: #FB7B5C;
-  --accent-hover: #FC9379;
-  --accent-soft: rgba(251,123,92,0.16);
-  --accent-text: #1F1411;
+  --bg: #12101A;
+  --surface: #1B1826;
+  --surface-2: #262235;
+  --surface-hover: #312C43;
+  --border: #36304A;
+  --text: #F4F2FA;
+  --text-muted: #ABA5C4;
+  --accent: #A78BFA;
+  --accent-hover: #C4B5FD;
+  --accent-soft: rgba(167, 139, 250, 0.16);
+  --accent-text: #1B1433;
   --success: #4ADE80;
   --success-soft: #142E20;
   --warning: #FBBF24;
   --danger: #F87171;
-  --danger-soft: #361D20;
-  --accent-ink: var(--accent);
-  --action: var(--accent);
-  --action-hover: var(--accent-hover);
-  --leaf: #183526;
-  --leaf-ink: #9FE1AC;
-  --sage: #22372B;
-  --sage-ink: #B4EAC2;
-  --sky: #1D3244;
-  --sky-ink: #A8D6F7;
-  --blue: #25334B;
-  --blue-ink: #B2D5FF;
-  --peach: #442923;
-  --peach-ink: #FFB8A3;
-  --plum: #402838;
-  --plum-ink: #F6BEDD;
-  --honey: #3D2D1E;
-  --honey-ink: #FFD699;
-  --scrim: rgba(10,8,7,0.70);
-  --paper: #FFFAF3;
-  --paper-edge: #F3C497;
-  --binding: #812D20;
-  --gold: #F6AA45;
-  --paper-line: #CCA788;
-  --hero: #3E261F;
-  --hero-detail: rgba(251,123,92,0.07);
+  --danger-soft: #361D2A;
+  --leaf: #143632;
+  --leaf-ink: #96F0C7;
+  --sage: #193936;
+  --sage-ink: #8BE6DE;
+  --sky: #1E2E4A;
+  --sky-ink: #ADDBFF;
+  --blue: #2B2B51;
+  --blue-ink: #C3C9FF;
+  --plum: #36254F;
+  --plum-ink: #DCC0FF;
+  --rose: #47233D;
+  --rose-ink: #FFC1E8;
+  --honey: #352B1E;
+  --honey-ink: #FFE29A;
+  --scrim: rgba(8, 6, 20, 0.72);
+  --sparkle: #CAB7FF;
+  --hero: #2C2349;
+  --hero-detail: rgba(167, 139, 250, 0.09);
+  --card-shadow: none;
+  --popup-shadow: 0 10px 32px rgba(8, 6, 20, 0.36);
+}
+/* Swatches keep their own color even when another accent is selected. */
+[data-swatch="lavender"] {
+  --accent: #6D4AFF;
+  --accent-hover: #5B38EB;
+  --accent-soft: #EFEBFF;
+  --accent-text: #FFFFFF;
+}
+[data-accent="teal"], [data-swatch="teal"] {
+  --accent: #0F766E;
+  --accent-hover: #115E59;
+  --accent-soft: #CCFBF1;
+  --accent-text: #FFFFFF;
+}
+[data-accent="indigo"], [data-swatch="indigo"] {
+  --accent: #4338CA;
+  --accent-hover: #3730A3;
+  --accent-soft: #EEF2FF;
+  --accent-text: #FFFFFF;
+}
+[data-theme="dark"] [data-swatch="lavender"] {
+  --accent: #A78BFA;
+  --accent-hover: #C4B5FD;
+  --accent-soft: rgba(167, 139, 250, 0.16);
+  --accent-text: #1B1433;
+}
+[data-theme="dark"][data-accent="teal"], [data-theme="dark"] [data-swatch="teal"] {
+  --accent: #2DD4BF;
+  --accent-hover: #5EEAD4;
+  --accent-soft: rgba(45, 212, 191, 0.16);
+  --accent-text: #042F2E;
+}
+[data-theme="dark"][data-accent="indigo"], [data-theme="dark"] [data-swatch="indigo"] {
+  --accent: #818CF8;
+  --accent-hover: #A5B4FC;
+  --accent-soft: rgba(129, 140, 248, 0.18);
+  --accent-text: #1E1B4B;
 }
 body, button, input, textarea, select, option, button * {
   font-family: var(--font) !important;
   line-height: 1.65;
 }
 body { background: var(--bg); color: var(--text) }
+[data-card], [data-motion="link"] { box-shadow: var(--card-shadow) }
 /* Give fields with a leading icon a single focus ring around the whole control. */
 :where(#root, [role="dialog"]) :is(input, textarea, select):focus {
   outline: 2px solid var(--accent);
@@ -113,6 +147,7 @@ body { background: var(--bg); color: var(--text) }
 }
 :where(#root, [role="dialog"]) button[data-primary="true"]:enabled:hover {
   translate: 0 -1px;
+  box-shadow: 0 5px 16px rgba(109, 74, 255, 0.22);
 }
 @media (prefers-reduced-motion: reduce) {
   :where(#root, [role="dialog"]) button[data-primary="true"]:enabled:hover { translate: none }

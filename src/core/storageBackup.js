@@ -17,6 +17,9 @@ const map = (v, valid, validKey = id) => object(v) && Object.entries(v).every(([
 // "prototype" is an actual C1 headword. Accept it only as a dictionary ID.
 const wordId = k => k === 'prototype' || id(k)
 const optional = v => v === undefined || string(v)
+const dayKey = day => /^\d+$/.test(day) && int(+day, 0, 100000000)
+const scheduled = w => int(w.stage, 0, 6) && int(w.last) && int(w.due) &&
+  (w.misses === undefined || int(w.misses)) && (w.recalledAt === undefined || int(w.recalledAt) && bool(w.retained))
 
 export function validQuestion(q, snapshot = false) {
   if (!object(q) || !id(q.id) || !levels.includes(q.level) || !text(q.prompt) ||
@@ -93,6 +96,9 @@ export const checks = {
   lang: v => ['lo', 'en', 'th'].includes(v),
   preferences: v => object(v) && int(v.wordGoal, 1, 100) && optional(v.goal) && (v.quiet===undefined || bool(v.quiet)) && optional(v.explain) && optional(v.purpose) &&
     (v.largeText===undefined || bool(v.largeText)) &&
+    (v.accent === undefined || ['lavender', 'teal', 'indigo', 'coral'].includes(v.accent)) &&
+    (v.dictationSpeed === undefined || [0.75, 1, 1.25].includes(v.dictationSpeed)) &&
+    (v.ignorePunctuation === undefined || bool(v.ignorePunctuation)) &&
     (v.ordering===undefined || unique(v.ordering) && v.ordering.every(i=>int(i,0,2))) &&
     (v.rest===undefined || unique(v.rest) && v.rest.every(d=>int(d))) &&
     (v.order===undefined || map(v.order,id,k=>/^\d+$/.test(k))) &&
@@ -104,6 +110,12 @@ export const checks = {
   voice: string,
   drafts: v => map(v, string),
   listening: v => map(v, bool),
+  flashcards: v => map(v, w => object(w) && scheduled(w)),
+  review: v => map(v, r => object(r) && int(r.rounds, 1) && int(r.total, 5 * r.rounds, 7 * r.rounds) &&
+    int(r.correct, 0, r.total) && int(r.skipped, 0, r.total - r.correct) &&
+    int(r.lastTotal, 5, 7) && int(r.lastScore, 0, r.lastTotal), dayKey),
+  dictation: v => map(v, r => object(r) && int(r.attempts, 1) && int(r.correct, 0, r.attempts) &&
+    int(r.total, 1) && int(r.matched, 0, r.total) && int(r.at, 0, 8640000000000000)),
   audioQuiz: v => map(v, a => object(a) && string(a.option) && bool(a.checked)),
   wordRound: v => v === null || (object(v) && bool(v.spelling) && string(v.value) &&
     (v.result === null || bool(v.result)) && list(v.deck, d => object(d) && wordId(d.id) && optional(d.response) && unique(d.options) && d.options.every(text)) &&
@@ -116,7 +128,7 @@ export const checks = {
   words: v => map(v, w => object(w) && (w.recalledAt===undefined || int(w.recalledAt) && bool(w.retained)) && (w.saved === undefined || bool(w.saved)) && (w.misses === undefined || int(w.misses)) &&
       (w.stage === undefined && w.last === undefined && w.due === undefined || int(w.stage, 0, 6) && int(w.last) && int(w.due)), wordId),
   rubrics: v => map(v, values => unique(values) && values.every(i => int(i, 0, 3))),
-  daily: v => map(v, (count, day) => int(count) && /^\d+$/.test(day) && int(+day, 0, 100000000)),
+  daily: v => map(v, count => int(count), dayKey),
   scores: v => map(v, (s, skill) => [...skills, 'Speaking'].includes(skill) && object(s) && int(s.total, 1) && int(s.correct, 0, s.total)),
 }
 const keys = Object.keys(checks)
@@ -151,6 +163,10 @@ export function parseFile(source, testsOnly = false) {
     if (!Object.hasOwn(d,'archive')) d.archive=[]
     if (!Object.hasOwn(d,'revisions')) d.revisions=[]
   }
+  // Earlier v1–v3 exports predate these optional practice records.
+  if (object(d) && file.format === 'folio-backup' && [1,2,3].includes(file.version)) {
+    for (const key of ['review', 'dictation', 'flashcards']) if (!Object.hasOwn(d, key)) d[key] = {}
+  }
   if (file?.format === 'folio-backup' && file.version === 1 && object(d)) {
     d.placement ??= null
     d.adaptive ??= null
@@ -179,7 +195,8 @@ export function mergeTest(current, incoming, makeId) {
 export function resetProgress(state) {
   const bookmarks = Object.entries(state.words).filter(([, w]) => w.saved).map(([k]) => [k, { saved: true }])
   return { session: { active: null, results: [] }, placement: null, adaptive: null, learning: {}, listening: {}, spoken: {}, words: Object.fromEntries(bookmarks),
-    wordRound: null, audioQuiz: {}, daily: {}, scores: {}, rubrics: {}, level: '' }
+    wordRound: null, audioQuiz: {}, daily: {}, scores: {}, rubrics: {}, level: '',
+    review: {}, dictation: {}, flashcards: {} }
 }
 
 // Count stable IDs. A changed item with an existing ID is an overlap, never a new record.
@@ -187,6 +204,7 @@ export function compareBackup(current,incoming) {
   const groups = data => ({
     notes:data.notes, archive:data.archive, revisions:data.revisions, results:data.session.results,
     lessons:Object.keys(data.learning), words:Object.keys(data.words), drafts:Object.keys(data.drafts),
+    review:Object.keys(data.review), dictation:Object.keys(data.dictation), flashcards:Object.keys(data.flashcards),
     questions:data.catalog.questions, sets:data.catalog.sets,
   })
   const old = groups(current)
@@ -202,7 +220,7 @@ export function compareBackup(current,incoming) {
 export function mergeGuest(account,guest) {
   const union = (a,b)=>[...new Map([...b,...a].map(item=>[item.id,item])).values()]
   const next = {...account}
-  for (const key of ['learning','drafts','words','spoken','listening','audioQuiz','rubrics','daily']) {
+  for (const key of ['learning','drafts','words','spoken','listening','audioQuiz','rubrics','daily','review','dictation','flashcards']) {
     next[key]={...guest[key],...account[key]}
   }
   for (const key of ['notes','archive','revisions']) next[key]=union(account[key],guest[key])

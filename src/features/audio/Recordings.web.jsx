@@ -1,5 +1,6 @@
 import React,{useEffect,useState} from 'react'
 import {Btn,Card,Muted,Txt,useStudy} from '../../components/ui'
+import { dateTime } from '../../i18n/dates'
 
 // Audio stays in this browser and never enters the JSON backup or sync queue.
 async function files(owner) {
@@ -27,7 +28,7 @@ export function KeepClip({clip,phrase}) {
   </>
 }
 export default function Recordings(){
-  const {cloud,t}=useStudy()
+  const {cloud,t,state}=useStudy()
   const owner=cloud?.user?.id || 'guest'
   const [items,list]=useState([])
   const [error,fail]=useState(false)
@@ -53,7 +54,7 @@ export default function Recordings(){
   return <Card>
     <Txt bold>{t('ສຽງໃນເຄື່ອງ','Local recordings','เสียงที่เก็บในเครื่อง')}</Txt>
     {items.map(item=><React.Fragment key={item.url}>
-      <Muted>{item.name} · {new Date(item.at).toLocaleString()}</Muted>
+      <Muted>{item.name} · {dateTime(item.at, state.lang)}</Muted>
       <audio controls preload="none" src={item.url} style={{maxWidth:'100%'}}/>
       <Btn onPress={async()=>{
         try {

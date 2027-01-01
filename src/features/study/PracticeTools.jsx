@@ -9,6 +9,7 @@ import {useAudioManifest} from '../audio/useAudioManifest'
 import {audioEntry} from '../audio/audioCatalog'
 import {course,grammarBank} from '../../content/curriculum'
 import {shuffle} from '../../core/practice'
+import { dateTime } from '../../i18n/dates'
 import { AnswerFeedback, AnswerOption } from '../../components/AnswerFeedback'
 
 export function Versions({lesson,value}) {
@@ -22,7 +23,7 @@ export function Versions({lesson,value}) {
       save('archive')
     }}>{t('ເກັບຮ່າງ','Save a version','เก็บร่างฉบับนี้')}</Btn>
     <Row>{versions.map((v,i)=><Btn key={v.id} selected={id===v.id} onPress={()=>select(id===v.id?'':v.id)}>
-      #{versions.length-i} · {new Date(v.at).toLocaleString()}</Btn>)}</Row>
+      #{versions.length-i} · {dateTime(v.at, state.lang)}</Btn>)}</Row>
     {previous && <>
       <Muted>{t('ກ່ອນແກ້','Before','ก่อนแก้')}</Muted><Txt>{previous.body}</Txt>
       <Muted>{t('ປັດຈຸບັນ','Current','ปัจจุบัน')}</Muted><Txt>{value}</Txt>
@@ -41,7 +42,7 @@ export function Portfolio() {
   return <Card>
     <Txt bold>{t('ແຟ້ມຜົນງານ','My portfolio','แฟ้มผลงาน')}</Txt>
     {items.map(v=><View key={v.id} style={{gap:6}}>
-      <Muted>{v.lesson} · {new Date(v.at).toLocaleString()}</Muted>
+      <Muted>{v.lesson} · {dateTime(v.at, state.lang)}</Muted>
       <Txt>{v.body}</Txt>
       <Btn onPress={()=>{v.saved=false;save('archive')}}>{t('ເອົາອອກ','Remove from portfolio','นำออกจากแฟ้ม')}</Btn>
     </View>)}

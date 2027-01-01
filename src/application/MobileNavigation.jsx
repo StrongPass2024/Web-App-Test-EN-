@@ -93,9 +93,9 @@ function TabRow({ tabs, current, width, compact }) {
               onPress={() => go(key)}
               style={({ pressed }) => ({
                 flex: 1, paddingTop: labelY, paddingBottom: 8, alignItems: 'center',
-                borderRadius: 18, backgroundColor: pressed ? p.tint : 'transparent',
+                borderRadius: 18, backgroundColor: pressed && !active ? p.tint : 'transparent',
               })}>
-              <Txt bold={active} size="caption" color={active ? p.brand : p.dim}
+              <Txt bold={active} size="caption" color={active ? p.accent : p.dim}
                 style={{ textAlign: 'center' }}>{label}</Txt>
             </Pressable>
           )

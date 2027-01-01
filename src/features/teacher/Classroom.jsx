@@ -3,6 +3,7 @@ import { View } from 'react-native'
 import { Btn, Card, Input, Muted, Row, Txt, useStudy } from '../../components/ui'
 import { excel, printReport, reportRows } from '../progress/reports'
 import { examLibrary, testQuestions } from '../exams/mockExams'
+import { dateTime } from '../../i18n/dates'
 
 function Submission({ task, work, learner, send, busy, history }) {
   const {cloud,t} = useStudy()
@@ -93,7 +94,7 @@ function Room({room, data, send, busy}) {
         }
       }}>{t('ມອບວຽກ','Assign','มอบหมาย')}</Btn>
     {tasks.filter(t=>t.room_id===room.id).map(task=><View key={task.id} style={{gap:10}}>
-      <Txt bold>{task.prompt}</Txt><Muted>{new Date(task.due_at).toLocaleString()}</Muted>
+      <Txt bold>{task.prompt}</Txt><Muted>{dateTime(task.due_at, state.lang)}</Muted>
       <Muted>{t('ຍັງບໍ່ສົ່ງ','Pending','ยังไม่ส่ง')} · {group.filter(m=>!work.some(v=>v.task_id===task.id && v.student_id===m.student_id)).length}
         {' · '}{t('ຕ່ຳກວ່າ 50','Below 50','ต่ำกว่า 50')} · {work.filter(v=>v.task_id===task.id && v.score!=null && v.score<50 && group.some(m=>m.student_id===v.student_id)).length}</Muted>
       {group.map(learner=><Submission history={data.history} key={learner.student_id+'-'+work.find(v=>v.task_id===task.id && v.student_id===learner.student_id)?.attempt} learner={learner} task={task} busy={busy} send={send}
@@ -103,7 +104,7 @@ function Room({room, data, send, busy}) {
 }
 
 export default function Classroom() {
-  const {cloud,t} = useStudy()
+  const {cloud,t,state} = useStudy()
   const [data,setData] = useState(null)
   const [code,setCode] = useState('')
   const [name,setName] = useState('')
@@ -144,7 +145,7 @@ export default function Classroom() {
     </Card>
     {data?.rooms.map(room=><Room key={room.id} {...{room,data,send,busy}} />)}
     {data?.tasks.filter(task=>!data.rooms.some(r=>r.id===task.room_id)).map(task=><Card key={task.id}>
-      <Txt bold>{task.prompt}</Txt><Muted>{new Date(task.due_at).toLocaleString()}</Muted>
+      <Txt bold>{task.prompt}</Txt><Muted>{dateTime(task.due_at, state.lang)}</Muted>
       {data.solutions.filter(v=>v.task_id===task.id).map(v=><Txt key={v.task_id}>{t('ຄຳຕອບ','Answer')} · {v.solution}</Txt>)}
       <Submission history={data.history} task={task} work={data.work.find(w=>w.task_id===task.id)} send={send} busy={busy} />
     </Card>)}

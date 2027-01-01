@@ -174,10 +174,10 @@ export function FlipSurface({ back, frontFace, backFace, color }) {
 
 const petals = [
   [-17, -12, light.accent],
-  [1, -21, light.gold],
+  [1, -21, light.sparkle],
   [17, -12, light.success],
-  [21, 7, light.peachInk],
-  [-17, 10, light.gold],
+  [21, 7, light.roseInk],
+  [-17, 10, light.sparkle],
 ]
 export function Achievement({ children }) {
   const v = useMotionValue(1, { from: 0, duration: 620 })

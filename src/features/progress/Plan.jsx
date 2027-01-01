@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { View } from 'react-native'
 import { Btn, Card, Input, Muted, Row, Txt, useStudy } from '../../components/ui'
 import { budgets } from './planner'
+import { shortDate } from '../../i18n/dates'
 
 export default function Plan({ plan }) {
   const { state, save, p, t, go, skillName } = useStudy()
@@ -40,7 +41,7 @@ export default function Plan({ plan }) {
       <Btn disabled={!valid} onPress={() => { Object.assign(prefs,{goal,examDate:date}); save('preferences'); setOpen(false) }}>{t('ບັນທຶກ','Save')}</Btn>
     </>}
     {plan.week.slice(0, open ? 7 : 1).map((item,i) => <View key={item.day} style={{gap:6, paddingTop:8,borderTopWidth:1,borderColor:p.line}}>
-      <Muted>{new Date(item.day*86400000).toLocaleDateString(state.lang,{timeZone:'UTC',day:'numeric',month:'short'})} · {reasons[item.reason]}</Muted>
+      <Muted>{shortDate(item.day * 86400000, state.lang, { utc: true, year: false })} · {reasons[item.reason]}</Muted>
       <Row>
         {item.rest && <Txt bold>{t('ວັນພັກ','Rest day','วันพัก')}</Txt>}
         {!item.rest && open && <Btn selected onPress={() => go('lesson/' + item.lesson.id)}>{t(...item.lesson.title)} · {item.lessonMinutes} {t('ນາທີ','min')}</Btn>}

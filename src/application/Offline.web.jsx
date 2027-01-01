@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { Btn, Card, Muted, Txt, useStudy } from '../components/ui'
+import { dateTime } from '../i18n/dates'
 
 function request(worker,data) {
   return new Promise((resolve,reject)=>{
@@ -46,7 +47,7 @@ export function UpdateNotice() {
 }
 
 export default function Offline({ fallback = null }) {
-  const {t} = useStudy()
+  const {t, state} = useStudy()
   const supported = !__DEV__ && window.isSecureContext && 'serviceWorker' in navigator && 'caches' in window
   const [online,setOnline] = useState(navigator.onLine)
   const [items,setItems]=useState([])
@@ -99,7 +100,7 @@ export default function Offline({ fallback = null }) {
     </Btn>
     {!!items.length && <>
       <Btn onPress={()=>expand(!expanded)}>{t('ໄຟລ໌','Files','ไฟล์')} · {items.filter(i=>i.bytes!==null).length}/{items.length} · {(items.reduce((n,i)=>n+i.bytes,0)/1048576).toFixed(2)} MB</Btn>
-      {items[0].date && <Muted>{new Date(items[0].date).toLocaleString()}</Muted>}
+      {items[0].date && <Muted>{dateTime(items[0].date, state.lang)}</Muted>}
       {items.filter(i=>expanded || i.bytes===null).map(i=><Muted key={i.url}>{i.url.split('/').pop()} · {i.bytes===null?'—':Math.ceil(i.bytes/1024)+' KB'}</Muted>)}
       {items.filter(i=>i.bytes===null).map(i=><Btn key={i.url} disabled={!online} onPress={()=>inspect(navigator.serviceWorker.controller,i.url).catch(()=>setStatus('error'))}>
         {t('ລອງໃໝ່','Retry','ลองใหม่')} · {i.url.split('/').pop()}</Btn>)}

@@ -16,7 +16,7 @@ export default function BookArt({ height = 206 }) {
           strokeDasharray="3 8"
         />
       </G>
-      <G fill={p.gold}>
+      <G fill={p.sparkle}>
         <Path d="m63 38 3 9 9 3-9 3-3 9-3-9-9-3 9-3zM307 143l2 6 7 2-7 2-2 7-2-7-7-2 7-2z" />
         <Circle cx="319" cy="79" r="3" />
         <Circle cx="88" cy="163" r="2" />
@@ -60,7 +60,7 @@ export default function BookArt({ height = 206 }) {
         <Path d="M250 29l15 1v39l-7-5-8 8z" fill={p.accent} />
       </G>
       <G transform="rotate(27 295 119)">
-        <Rect x="290" y="46" width="13" height="97" rx="3" fill={p.gold} />
+        <Rect x="290" y="46" width="13" height="97" rx="3" fill={p.sparkle} />
         <Rect x="290" y="44" width="13" height="10" rx="3" fill={p.accent} />
         <Path d="M290 55h13v6h-13z" fill={p.paperEdge} />
         <Path d="M290 143h13l-6.5 16z" fill={p.paperEdge} />

@@ -57,7 +57,7 @@ function Entry({ word: w, compact, first }) {
     const labels = glosses.map(g => {
       const meaning = w.meanings[g.sense]
       if (!meaning) return g.lo + ' · ' + g.th
-      const prefix = meaning.match(/^[a-z]+\.\s+/)?.[0] || ''
+      const prefix = g.lesson ? '' : meaning.match(/^[a-z]+\.\s+/)?.[0] || ''
       return prefix + translated('meanings', meaning)
     })
     if (changes.length && !glosses.some(g => g.sense === 0)) labels.unshift(translated('meanings', w.meanings[0]))
@@ -65,11 +65,11 @@ function Entry({ word: w, compact, first }) {
   }
   const summary = state.lang === 'en' ? bilingualSummary() : meaningTranslation(w.meanings[0])
   return <View style={{borderTopWidth:first?0:1,borderColor:p.line}}>
-    <View style={{flexDirection:'row',alignItems:'center',backgroundColor:open?p.tint:p.card}}>
+    <View style={{flexDirection:'row',alignItems:'center',backgroundColor:p.card}}>
       <Pressable accessibilityRole="button" aria-expanded={open}
         onPress={() => {remember({openWords:{...view.openWords,[w.id]:!open}});setOpen(!open)}}
-        style={({pressed})=>({flex:1,minWidth:0,minHeight:ui.controlHeight,flexDirection:'row',alignItems:'center',
-          gap:8,paddingLeft:ui.card.padding,paddingVertical:6,backgroundColor:pressed?p.tint:'transparent'})}>
+        style={({pressed,hovered})=>({flex:1,minWidth:0,minHeight:ui.controlHeight,flexDirection:'row',alignItems:'center',
+          gap:8,paddingLeft:ui.card.padding,paddingVertical:6,backgroundColor:pressed || hovered ? p.page : p.card})}>
         <View style={{flex:1,minWidth:0,flexDirection:compact?'column':'row',alignItems:compact?'stretch':'center',gap:compact?1:10}}>
           <View style={{flexDirection:'row',alignItems:'center',gap:10,width:compact?'100%':'30%'}}>
             <LevelBadge level={w.level} />
@@ -78,10 +78,12 @@ function Entry({ word: w, compact, first }) {
           <View style={compact?{}:{flex:1,minWidth:0}}>
             {(state.lang !== 'en' || !compact || !summary || open) &&
               <Muted numberOfLines={open ? undefined : 1}>{formatMeaning(w.meanings[0])}</Muted>}
-            {!!summary && <Txt color={p.brand} numberOfLines={open ? undefined : 1}>{summary}</Txt>}
+            {!!summary && <Txt color={p.accent} numberOfLines={open ? undefined : 1}>{summary}</Txt>}
           </View>
         </View>
-        <Icon size={17} color={p.dim}/>
+        <View style={{ padding: 4, backgroundColor: open ? p.tint : 'transparent', borderRadius: 16 }}>
+          <Icon size={17} color={open ? p.accent : p.dim}/>
+        </View>
       </Pressable>
       <SaveWord word={w} compact/>
     </View>
@@ -89,22 +91,22 @@ function Entry({ word: w, compact, first }) {
       <Muted>{topicName(t, w.topic)}</Muted>
       {w.meanings.slice(1).map((m, i) => <View key={i}>
         <Txt>{formatMeaning(m)}</Txt>
-        {!!meaningTranslation(m) && <Txt color={p.brand}>{meaningTranslation(m)}</Txt>}
+        {!!meaningTranslation(m) && <Txt color={p.accent}>{meaningTranslation(m)}</Txt>}
       </View>)}
       {w.uk && <Muted>UK {w.uk} · US {w.us}</Muted>}
       {glosses.filter(g=>g.en && !g.lesson).map(g=><View key={g.en}>
-        <Txt bold>{formatMeaning(g.en)} · {g.lo} · {g.th}</Txt>
-        {g.sentence && <><Txt>{g.sentence}</Txt><Muted>{g.lao}{'\n'}{g.thai}</Muted></>}
+        <Txt bold>{formatMeaning(g.en)} · <Txt bold color={p.accent}>{g.lo} · {g.th}</Txt></Txt>
+        {g.sentence && <><Txt>{g.sentence}</Txt><Txt size="label" color={p.accent}>{g.lao}{'\n'}{g.thai}</Txt></>}
       </View>)}
       <Row><Listen text={w.word} language="en-GB">UK</Listen><Listen text={w.word} language="en-US">US</Listen></Row>
-      {w.examples.map((example, i) => <View key={i} style={{ ...ui.card, gap: 8, backgroundColor: p.tint }}>
+      {w.examples.map((example, i) => <View key={i} style={{ ...ui.card, gap: 8, backgroundColor: p.page, borderWidth: 1, borderColor: p.line }}>
         <Txt>{example}</Txt>
-        {!!translated('examples',example) && <Muted>{translated('examples',example)}</Muted>}
+        {!!translated('examples',example) && <Txt size="label" color={p.accent}>{translated('examples',example)}</Txt>}
         <Row><Listen text={example} /></Row>
       </View>)}
       {glosses.filter(g => g.lesson).map(g => <View key={g.sentence} style={{gap:6}}>
         <Txt>{g.sentence}</Txt>
-        <Muted>{g.lo} · {g.th}</Muted>
+        <Txt size="label" color={p.accent}>{g.lo} · {g.th}</Txt>
         <Btn onPress={() => go('lesson/' + g.lesson.id)}>{t(...g.lesson.title)}</Btn>
       </View>)}
       {[
@@ -361,7 +363,7 @@ export default function Words({ mode, scrollToTop }) {
     {!words && <Muted>{t('ກຳລັງໂຫຼດຄັງຄຳສັບ…', 'Loading words…')}</Muted>}
     {words && !matches.length && <Muted>{excluded ? t('ຕົວກອງຕັດທຸກຄຳ','No words match these filters.','ตัวกรองตัดผลลัพธ์ทั้งหมด') : t('ບໍ່ພົບຄຳ','No matching word. Check the spelling.','ไม่พบคำ ลองตรวจการสะกด')}</Muted>}
     {!!excluded && !expanded && <Btn onPress={clearFilters}>{t('ລ້າງຕົວກອງ', 'Clear filters')}</Btn>}
-    {!!matches.length && <View style={{backgroundColor:p.card,borderWidth:1,borderColor:p.line,borderRadius:ui.card.borderRadius,overflow:'hidden'}}>
+    {!!matches.length && <View dataSet={{card:'true'}} style={{backgroundColor:p.card,borderWidth:1,borderColor:p.line,borderRadius:ui.card.borderRadius,overflow:'hidden'}}>
       {matches.slice((page-1)*pageSize,page*pageSize).map((w,i)=>
         <Entry key={w.id} word={w} compact={compact} first={i===0}/>)}
     </View>}

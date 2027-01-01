@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-accent="lavender">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-    <meta name="theme-color" content="#FAF7F4" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#141210" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#F7F6FC" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#12101A" media="(prefers-color-scheme: dark)" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Folio" />
@@ -27,7 +27,7 @@
         position: fixed; inset: 0; z-index: 1000; overflow: auto;
         display: flex; align-items: center; flex-direction: column; padding: 20px;
         background: radial-gradient(ellipse at 8% 0%, var(--hero), transparent 54%),
-          radial-gradient(ellipse at 100% 110%, var(--honey), transparent 52%), var(--bg);
+          radial-gradient(ellipse at 100% 110%, var(--blue), transparent 52%), var(--bg);
         color: var(--text); font: 16px/1.65 var(--font); text-align: center;
       }
       #startup::before {
@@ -39,10 +39,10 @@
       #startup svg { display: block; margin: 0 auto; width: min(100%, 304px, 53vh); height: auto }
       #startup strong {
         display: inline-block; padding: .14em .38em; border-radius: .45em;
-        background: #000; color: #fff;
-        font: 800 clamp(36px, 8vw, 50px)/1.25 var(--font); letter-spacing: -.04em;
+        background: transparent; color: var(--text);
+        font: 800 clamp(36px, 8vw, 50px)/1.65 var(--font); letter-spacing: -.04em;
       }
-      #startup strong span { color: #FFD633 }
+      #startup strong span { color: var(--accent) }
       #startup [role="status"] { display: block; margin-top: 9px; font-size: 15px; color: var(--text-muted) }
       #startup .track {
         margin: 24px auto 0; width: min(65%, 172px); height: 5px; border-radius: 10px;
@@ -50,7 +50,7 @@
       }
       #startup .track::after {
         content: ""; display: block; height: 100%; width: 48%; margin: auto; border-radius: inherit;
-        background: linear-gradient(90deg, var(--gold), var(--accent));
+        background: linear-gradient(90deg, var(--sparkle), var(--accent));
       }
       #startup button {
         margin-top: 20px; background: var(--action); color: var(--accent-text); border: 0;
@@ -85,7 +85,7 @@
         <svg viewBox="0 0 320 198" aria-hidden="true" focusable="false">
           <defs>
             <linearGradient id="cover" x2=".3" y2="1">
-              <stop stop-color="var(--gold)"/><stop offset="1" stop-color="var(--accent)"/>
+              <stop stop-color="var(--sparkle)"/><stop offset="1" stop-color="var(--accent)"/>
             </linearGradient>
             <linearGradient id="paper">
               <stop stop-color="var(--paper)"/><stop offset=".75" stop-color="var(--paper)"/>
@@ -99,7 +99,7 @@
           <ellipse cx="160" cy="170" rx="97" ry="13" fill="url(#shadow)"/>
           <ellipse cx="160" cy="94" rx="139" ry="51" transform="rotate(-17 160 94)"
             fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="2 7" stroke-linecap="round"/>
-          <g fill="var(--gold)">
+          <g fill="var(--sparkle)">
             <use href="#glimmer" x="63" y="49" class="spark"/>
             <use href="#glimmer" x="266" y="123" class="spark"/>
             <circle cx="35" cy="101" r="3"/><circle cx="228" cy="25" r="3"/>
@@ -121,7 +121,7 @@
                 <path d="M95 110Q118 106 142 114M95 120Q112 117 128 121"/>
                 <path d="M178 80Q202 73 225 76M178 92Q202 85 225 88M178 104Q202 97 225 100M178 116Q190 112 205 111"/>
               </g>
-              <path d="M202 43H216V69L209 64L202 70Z" fill="var(--gold)"/>
+              <path d="M202 43H216V69L209 64L202 70Z" fill="var(--sparkle)"/>
               <g class="leaf">
                 <path d="M160 55Q200 34 240 48V136Q199 125 160 145Z" fill="var(--paper)" stroke="var(--paper-edge)"/>
                 <path d="M177 76Q202 67 224 70M177 89Q202 80 224 83M177 102Q193 96 208 96" stroke="var(--paper-line)" stroke-width="3" fill="none" stroke-linecap="round"/>
@@ -138,9 +138,10 @@
     <script>
       // This must run before Expo's hashed entry script, even when that file is missing.
       (function () {
-        // Start new visits on Home. Keep the current page on reload and history traversal.
+        // Keep practice links shareable. Other new visits still start on Home.
         const navigation = performance.getEntriesByType('navigation')[0]
         if (navigation?.type === 'navigate' && /^#[a-z]+(?:\/|$)/.test(location.hash) &&
+            !/^#(?:review|listen)(?:\/|$)/.test(location.hash) &&
             !new URLSearchParams(location.search).has('folio-retry')) {
           history.replaceState(history.state, '', '#learn')
         }
@@ -149,6 +150,8 @@
         const retry = panel.querySelector('button')
         try {
           document.documentElement.dataset.theme = localStorage.getItem('folio-english-1:dark') === 'true' ? 'dark' : 'light'
+          const accent = JSON.parse(localStorage.getItem('folio-english-1:preferences'))?.accent
+          if (['lavender', 'teal', 'indigo'].includes(accent)) document.documentElement.dataset.accent = accent
         } catch { /* The app can still start when storage is unavailable. */ }
         panel.hidden = false
         function showRetry() {
